@@ -37,7 +37,7 @@ public sealed partial class UiProgressLabel : UiPart
 
 /// <summary>Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.</summary>
 /// <remarks>
-///     <code source="ProgressDemoExample.cs">https://rask.sh/ui/components/progress/</code>
+///     <code source="ProgressDemoExample.cs">https://rask.sh/docs/components/progress/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Progress.Value(33)
@@ -60,12 +60,12 @@ public sealed partial class UiProgressLabel : UiPart
 ///     ]]></code>
 ///     <para><b>Label</b></para>
 ///     <para>Use <c>ProgressLabel</c> and <c>ProgressValue</c> to add a label and value display.</para>
-///     <code source="ProgressLabelExample.cs">https://rask.sh/ui/components/progress/#label</code>
+///     <code source="ProgressLabelExample.cs">https://rask.sh/docs/components/progress/#label</code>
 ///     <para><b>Controlled</b></para>
 ///     <para>A progress bar that can be controlled by a slider.</para>
-///     <code source="ProgressControlledExample.cs">https://rask.sh/ui/components/progress/#controlled</code>
+///     <code source="ProgressControlledExample.cs">https://rask.sh/docs/components/progress/#controlled</code>
 /// </remarks>
-/// <page address="/ui/components/progress" title="Progress" parts="Progress ProgressTrack ProgressIndicator ProgressLabel ProgressValue" shares="UiBlock" search="Progress component in C#, from shadcn/ui"
+/// <page address="/docs/components/progress" title="Progress" parts="Progress ProgressTrack ProgressIndicator ProgressLabel ProgressValue" shares="UiBlock" search="Progress component in C#, from shadcn/ui"
 ///     description="Displays an indicator showing the completion progress of a task, typically displayed as a progress bar. In C#, with live examples." />
 public sealed partial class UiProgress
 {

@@ -146,70 +146,35 @@ public sealed partial class Markdown : Component
     public string? SourcePath { get; set; }
 
     protected override Component? Render() =>
-        DemoMarkerRegex().IsMatch(Source)
-            ? Div.Class("markdown-body prose")[Segments()]
-            : Div.Class("markdown-body prose")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
+        Div.Class("markdown-body")[Raw.Value(HtmlCache.GetOrAdd((SourcePath, Source), static key => RenderHtml(key)))];
 
-    // Renders the split segments: prose runs become Raw() HTML chunks (each rendered and cached
-    // independently) and each demo segment becomes the resolved demo component. An unknown key renders a
-    // visible warning rather than silently vanishing (the registry-integrity test keeps guides from
-    // shipping one).
-    private IEnumerable<Component> Segments()
-    {
-        var index = 0;
-        foreach (var segment in Split(Source))
+    /// <summary>A run of a guide's Markdown as HTML, its links and pictures resolved against the file it is written in.</summary>
+    internal static string RenderProse(string text, string? sourcePath) =>
+        HtmlCache.GetOrAdd((sourcePath, text), static key => RenderHtml(key));
+
+    /// <summary>
+    ///     A run of a page's Markdown whose headings carry ids that are unique over the whole page: <paramref name="seen" /> holds the ones the runs before it took, and a
+    ///     repeat is numbered as GitHub numbers it (<c>step</c>, <c>step-1</c>), which is also what <see cref="Headings" /> gives the page's sections.
+    /// </summary>
+    internal static string RenderProse(string text, string? sourcePath, Dictionary<string, int> seen) =>
+        HeadingTag().Replace(RenderProse(text, sourcePath), m =>
         {
-            if (!segment.IsDemo)
+            var slug = GitHubSlug(System.Net.WebUtility.HtmlDecode(TagInside().Replace(m.Groups["inner"].Value, "")));
+            if (slug.Length == 0)
             {
-                yield return Raw.Value(HtmlCache.GetOrAdd((SourcePath, segment.Value), static key => RenderHtml(key)));
-                continue;
+                return m.Value;
             }
 
-            yield return Div.Class("guide-demo not-prose").Key($"demo-{index}")[
-                DemoRegistry.Contains(segment.Value)
-                    ? Demo.Name(segment.Value)
-                    : Ui.Callout.Warning.Icon(Ui.IconName.ExclamationCircle).Role("alert").Heading($"Unknown demo “{segment.Value}”.")
-            ];
-            index++;
-        }
-    }
+            var count = seen.GetValueOrDefault(slug);
+            seen[slug] = count + 1;
+            return $"<h{m.Groups["level"].Value} id=\"{(count == 0 ? slug : $"{slug}-{count}")}\">{m.Groups["inner"].Value}</h{m.Groups["level"].Value}>";
+        });
 
-    // A parsed piece of a guide: either a prose run (IsDemo == false, Value is the raw markdown chunk)
-    // or a demo reference (IsDemo == true, Value is the demo key).
-    internal readonly record struct Segment(bool IsDemo, string Value);
+    [GeneratedRegex("<h(?<level>[1-6]) id=\"[^\"]*\">(?<inner>.*?)</h\\k<level>>", RegexOptions.Singleline, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex HeadingTag();
 
-    // Splits markdown at every `<!-- demo:key -->` marker into alternating prose/demo segments, in order.
-    // Markers always sit on their own blank-line-separated line, so each prose chunk is a self-contained
-    // block that renders independently. Blank prose runs (e.g. between two adjacent markers) are dropped.
-    // Pure and static so the segmentation is unit-testable without a render context.
-    internal static IReadOnlyList<Segment> Split(string source)
-    {
-        var segments = new List<Segment>();
-        var pos = 0;
-        foreach (Match m in DemoMarkerRegex().Matches(source))
-        {
-            var prose = source[pos..m.Index];
-            if (prose.Trim().Length > 0)
-            {
-                segments.Add(new Segment(false, prose));
-            }
-
-            segments.Add(new Segment(true, m.Groups["key"].Value));
-            pos = m.Index + m.Length;
-        }
-
-        var tail = source[pos..];
-        if (tail.Trim().Length > 0)
-        {
-            segments.Add(new Segment(false, tail));
-        }
-
-        return segments;
-    }
-
-    // The demo keys a guide references, in document order — used by the registry-integrity test.
-    internal static IReadOnlyList<string> DemoKeys(string source) =>
-        Split(source).Where(s => s.IsDemo).Select(s => s.Value).ToArray();
+    [GeneratedRegex("<[^>]+>", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex TagInside();
 
     internal static string RenderHtml((string? SourcePath, string Text) doc) =>
         HighlightCodeBlocks(RewriteImages(RewriteLinks(global::Markdig.Markdown.ToHtml(doc.Text, Pipeline), doc.SourcePath), doc.SourcePath));
@@ -227,25 +192,12 @@ public sealed partial class Markdown : Component
             return $"<img src=\"{src}\" loading=\"lazy\" decoding=\"async\"";
         });
 
-    // Markdig renders a fenced ```lang block as <pre><code class="language-{lang}">{HTML-encoded source}
-    // </code></pre> with NO highlighting. Tokenize the known languages server-side with the shared
-    // ColorCode highlighter so guide prose code reads the same as the CodeSample demo panes (coloured by
-    // the .markdown-body pre token rules in global.css); unknown languages pass through untouched.
+    // Markdig renders a fenced ```lang block as <pre><code class="language-{lang}">{HTML-encoded source}</code></pre>. The ones the page draws itself (DocBody) are taken out
+    // before; what is left stood in a list. Its colours were made when the docs were generated (Kit's Coloured), and a block with none stays plain.
     internal static string HighlightCodeBlocks(string html) =>
         CodeBlockRegex().Replace(html, m =>
-        {
-            var language = SyntaxHighlighter.LanguageFor(m.Groups["lang"].Value);
-            if (language is null)
-            {
-                return m.Value;
-            }
-
-            var source = System.Net.WebUtility.HtmlDecode(m.Groups["body"].Value);
-            // Keep Markdig's original language class (e.g. language-csharp); the token colours come from
-            // the descendant .markdown-body pre span rules, so the class is just a label.
-            return $"<pre><code class=\"language-{m.Groups["lang"].Value}\">"
-                + SyntaxHighlighter.Highlight(source, language) + "</code></pre>";
-        });
+            $"<pre><code class=\"language-{m.Groups["lang"].Value}\">"
+            + global::Rask.Site.Kit.Coloured.Spans(System.Net.WebUtility.HtmlDecode(m.Groups["body"].Value), m.Groups["lang"].Value) + "</code></pre>");
 
     // Every relative href, resolved by DocLinks against the doc's own folder — the resolver the Markdown twins
     // use too, so a page and its twin cannot disagree. It used to handle ".md" targets only, and read every
@@ -330,8 +282,6 @@ public sealed partial class Markdown : Component
     // covered highlighting every sample in a guide, and a busy core failed a render that was only slow.
     //
     // Matches an HTML-comment demo marker, e.g. `<!-- demo:binding-typed -->` (whitespace-tolerant).
-    [GeneratedRegex(@"<!--\s*demo:\s*(?<key>[a-z0-9][a-z0-9-]*)\s*-->", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
-    private static partial Regex DemoMarkerRegex();
 
     // Matches a relative href="path" with an optional "#fragment": not a scheme (https:, mailto:), not rooted,
     // not a bare "#fragment" — which needs no rewriting.

@@ -43,7 +43,7 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
 
     [Theory]
     [InlineData("/")]
-    [InlineData("/docs/guides/getting-started/")]
+    [InlineData("/docs/getting-started/")]
     public Task The_runtime_is_asked_for_after_the_page_is_painted_and_gives_way(string address) => RunAsync(async () =>
     {
         var priorities = new List<string>();
@@ -84,7 +84,7 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
     [Fact]
     public Task Taking_over_leaves_the_reader_where_he_is() => RunAsync(async () =>
     {
-        await OpenWithNoRuntimeYetAsync($"{Docs}/guides/routing/");
+        await OpenWithNoRuntimeYetAsync($"{Docs}/routing/");
         var link = Page.Locator("main p a").First;
         await link.EvaluateAsync("a => a.focus({ preventScroll: true })");
         await Page.EvaluateAsync("() => scrollTo({ top: 1200, behavior: 'instant' })");
@@ -118,7 +118,7 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
     [Fact]
     public Task A_dialog_opened_and_typed_in_before_the_runtime_stays_as_it_is() => RunAsync(async () =>
     {
-        await OpenWithNoRuntimeYetAsync("/ui/components/dialog/");
+        await OpenWithNoRuntimeYetAsync("/docs/components/dialog/");
         await Page.Locator("[data-slot=dialog-trigger]:visible").First.ClickAsync();
         var typed = Page.Locator("dialog[open] input").First;
         await typed.FillAsync("typed early");

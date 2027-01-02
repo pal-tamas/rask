@@ -32,8 +32,8 @@ public sealed class NoteTests
 | the same rule in the page and in the class | the rule in the value object or the aggregate; the form asks it |
 | `new NoteText("…")` | `NoteText.Create("…")` |
 | a registration in `Program.cs` for its own class | nothing: a class a page asks for is found |
-| settings in code | [`appsettings.json`](https://rask.sh/docs/guides/configuration/), under `Rask` |
-| `try` and `catch` around a save, to show the message | nothing: a [refusal](https://rask.sh/docs/guides/refusals/) shows itself |
+| settings in code | [`appsettings.json`](https://rask.sh/docs/configuration/), under `Rask` |
+| `try` and `catch` around a save, to show the message | nothing: a [refusal](https://rask.sh/docs/refusals/) shows itself |
 
 ## The common mistake
 

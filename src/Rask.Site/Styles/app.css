@@ -1,150 +1,49 @@
 /*
-  The showcase's stylesheet, compiled by Rask.Tailwind by scanning THIS project's own source — which
-  is where every utility name in the demos lives, as C# string literals.
+  The site's stylesheet: Tailwind and shadcn/ui's components (Rask.Ui) in the nova look, compiled into ONE sheet by this project's own build,
+  beside the classes the site's own code writes.
 */
-@import "./vendor/rask-ui.css";
-/* The kit of today: its layer comes last, and is only over what stands inside [data-kit], the UI tab. */
-@import "../../Rask.Site.Kit/Styles/vendor/kit.css";
+@import "../../Rask.Ui/Styles/nova.css";
+@source "../../Rask.Site.Frame";
+@source "../../Rask.Site.Kit";
+@source "..";
+@import "../../Rask.Site.Kit/code.css";
+@import "../../Rask.Site.Frame/Home/home.css";
 
-/*
-  The first import is Tailwind AND Rask.Old's kit: the layer order, the kit's theme (Flux's accent), its `dark` variant — the `dark` class AppearanceScript puts on
-  <html> — and the classes the kit's components write, compiled here beside this project's own. ONE
-  sheet, so a kit `dark:bg-white/4` and this app's `bg-white` are ranked by Tailwind, not by which
-  <link> came last.
-
-  The build writes Styles/vendor/ (src/Rask.Old/build/Rask.Old.targets); nothing in it is committed. The
-  palette used to be copied into this file by hand and held equal by a test — it is the kit's own now.
-*/
-
-/*
-  The guides' typography (#1101): Tailwind's own typography plugin, `prose`, on the rendered docs/*.md.
-  The standalone Tailwind binary bundles it, so the line needs nothing installed.
-*/
-@plugin "@tailwindcss/typography";
-
-@layer base {
-  /*
-    The page's ground. The kit deliberately ships no html/body rules — an application owns its own
-    document — so the one place that decides what colour this site is, is this file. Flux's zinc-50
-    (zinc-900 in the dark) rather than white: cards sit ON something.
-
-    It arrives with the landing page, which set it here because it is a full-bleed marketing document.
-    The showcase leaned on App's BodyClass instead, which colours <body> but leaves the
-    html element behind it unpainted — visible as a flash of white on overscroll.
-  */
-  html,
-  body {
-    background-color: var(--color-zinc-50);
-    color: var(--color-zinc-800);
-  }
-
-  .dark,
-  .dark body {
-    background-color: var(--color-zinc-900);
-    color: var(--color-white);
-  }
+/* The site's typeface, self-hosted: one variable file per subset, preloaded from the head, so the text is drawn in its real face on the first paint. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
-  `prose` on Flux's palette. The plugin colours everything from its own gray scale by default — a
-  fixed light-theme ink that would sit at a few percent contrast in dark mode —
-  so each of its variables is pointed at the zinc step the rest of the site reads, light and dark. Unlayered, so it wins
-  over the plugin's utility-layer defaults whatever order the sheets land in.
-
-  Below the variables, the few things `prose` does not do the way these guides need, each a behaviour a
-  suite or a phone depends on rather than a look:
-  - headings clear the sticky bar when an anchor jumps to them;
-  - a bare URL or a long identifier wraps instead of widening the page;
-  - inline code is tinted, not wrapped in the backticks `prose` adds around it;
-  - a table scrolls inside the column — Markdig emits no wrapper, and a table's minimum content width
-    otherwise widens the whole document on a 390px screen;
-  - a blockquote is the brand-tinted note these guides use it for, not an italic pull quote.
-  Code blocks keep the site's dark ink, because the syntax colours in wwwroot/global.css are tuned for it.
-*/
-.markdown-body.prose {
-    overflow-wrap: break-word;
-  --tw-prose-body: light-dark(var(--color-zinc-800), var(--color-white));
-  --tw-prose-headings: light-dark(var(--color-zinc-800), var(--color-white));
-  --tw-prose-lead: light-dark(var(--color-zinc-500), rgb(255 255 255 / 70%));
-  --tw-prose-links: var(--color-accent-content);
-  --tw-prose-bold: light-dark(var(--color-zinc-800), var(--color-white));
-  --tw-prose-counters: light-dark(var(--color-zinc-500), rgb(255 255 255 / 70%));
-  --tw-prose-bullets: light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
-  --tw-prose-hr: light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
-  --tw-prose-quotes: light-dark(var(--color-zinc-800), var(--color-white));
-  --tw-prose-quote-borders: var(--color-accent);
-  --tw-prose-captions: light-dark(var(--color-zinc-500), rgb(255 255 255 / 70%));
-  --tw-prose-kbd: light-dark(var(--color-zinc-800), var(--color-white));
-  --tw-prose-code: var(--color-accent-content);
-  --tw-prose-pre-code: var(--rask-code-ink);
-  --tw-prose-pre-bg: var(--rask-ink);
-  --tw-prose-th-borders: light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
-  --tw-prose-td-borders: light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
-
-  max-width: 52rem;
-
-  & :where(h1, h2, h3, h4) {
-    scroll-margin-top: calc(var(--nav-h) + 1.25rem);
-  }
-
-  & :where(h2) {
-    border-bottom: 1px solid light-dark(var(--color-zinc-200), rgb(255 255 255 / 10%));
-    padding-bottom: 0.3rem;
-  }
-
-  & :where(a) {
-    overflow-wrap: anywhere;
-  }
-
-  & :where(:not(pre) > code) {
-    background: color-mix(in oklab, var(--color-accent) 8%, transparent);
-    border-radius: 4px;
-    padding: 0.08rem 0.34rem;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-
-  & :where(:not(pre) > code)::before,
-  & :where(:not(pre) > code)::after {
-    content: none;
-  }
-
-  & :where(pre) {
-    border-radius: 0.7rem;
-  }
-
-  /* A table written in the guide's prose. A demo's table is the kit's and sizes itself: made a block, it
-     would lay its columns out by their content whatever widths they were given. */
-  & :where(table:not(.sample-card table)) {
-    display: block;
-    width: max-content;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-
-  /* A name in a table keeps its column as wide as it is: `anywhere` lets the column shrink to a letter. */
-  & :where(:is(td, th) > code) {
-    overflow-wrap: break-word;
-  }
-
-  & :where(blockquote) {
-    background: color-mix(in oklab, var(--color-accent) 8%, transparent);
-    border-radius: 0 0.4rem 0.4rem 0;
-    padding: 0.6rem 1rem;
-    font-style: normal;
-  }
-
-  & :where(blockquote p)::before,
-  & :where(blockquote p)::after {
-    content: none;
-  }
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* A guide's two tables of contents move within its page (GuideChrome: NavLinks to its sections, which the
-   browser follows itself): the move glides, unless the reader asked for less motion. The headings' scroll-margin
-   above keeps the section clear of the sticky bar. */
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.guide) {
-    scroll-behavior: smooth;
-  }
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The document, drawn as a native app draws it; the root has the ground too, or an overscroll shows white behind a dark page. */
+html {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* A page's sections clear the sticky bar when a link jumps to them. */
+:where(h2, h3) {
+  scroll-margin-top: 5rem;
 }

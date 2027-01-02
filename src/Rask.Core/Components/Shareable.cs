@@ -13,11 +13,11 @@ namespace Rask.Core.Components;
 ///         longer one. So <c>Shareable</c> is headless: you render the trigger, any element with a <c>Data</c> step, and spread the
 ///         attribute it hands you onto it. The browser's own code calls <c>navigator.share</c> in the click.
 ///     </para>
-///     <code source="ShareDemo.cs">A share button that works on every host: https://rask.sh/docs/guides/sharing/</code>
+///     <code source="ShareDemo.cs">A share button that works on every host: https://rask.sh/docs/sharing/</code>
 ///     <para>
 ///         Web Share is in Safari and Chrome on phones, and in Edge, not in desktop Firefox. Where it is missing the click does
 ///         nothing, so offer a link to copy as well. To share from code, after an <c>await</c>, call <c>Navigator.Share(…)</c> of
-///         <see href="https://rask.sh/docs/guides/web-apis/">the browser's members</see>: it needs the click's own call stack, so it
+///         <see href="https://rask.sh/docs/web-apis/">the browser's members</see>: it needs the click's own call stack, so it
 ///         exists in a WebAssembly app only.
 ///     </para>
 ///     <para><b>Gesture triggers</b></para>
@@ -27,7 +27,7 @@ namespace Rask.Core.Components;
 ///         the call runs in the click on every host. A step a trigger needs (<c>Template</c> on every one, <c>For</c> or
 ///         <c>Orientation</c> where it applies) comes first, then the optional steps.
 ///     </para>
-///     <code source="GestureBridgeDemo.cs">Every trigger: https://rask.sh/docs/guides/sharing/</code>
+///     <code source="GestureBridgeDemo.cs">Every trigger: https://rask.sh/docs/sharing/</code>
 ///     <para>
 ///         <c>OnStream</c> of <c>Trigger.MediaCapture</c> hands over the started stream as a handle the browser keeps until you
 ///         dispose of it. <c>MediaStream.From(stream)</c> is MDN's <c>MediaStream</c> on it: stop each track to release the camera.
@@ -38,7 +38,7 @@ namespace Rask.Core.Components;
 ///     <para>
 ///         Leaving every field of <see cref="ShareData" /> empty: set at least one of <c>Title</c>, <c>Text</c> and <c>Url</c>. And
 ///         expecting an error from a trigger the device cannot honour: the camera needs HTTPS, the install prompt needs a
-///         <see href="https://rask.sh/docs/guides/pwa/">manifest and a service worker</see>, and the eyedropper is Chromium only.
+///         <see href="https://rask.sh/docs/pwa/">manifest and a service worker</see>, and the eyedropper is Chromium only.
 ///         Where it is missing nothing opens, and the eyedropper answers <c>null</c> and the install prompt <c>unavailable</c>.
 ///     </para>
 /// </remarks>

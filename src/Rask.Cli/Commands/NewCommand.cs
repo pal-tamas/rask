@@ -19,7 +19,7 @@ namespace Rask.Cli.Commands;
 ///     </list>
 ///     <para>
 ///         Everything of <c>server</c> is on. What needs something of yours, such as a mail server or a bucket, waits quietly until
-///         <see href="https://rask.sh/docs/guides/configuration/">appsettings.json</see> names it. The database is the one part you can leave
+///         <see href="https://rask.sh/docs/configuration/">appsettings.json</see> names it. The database is the one part you can leave
 ///         out: <c>--no-data</c> takes with it whatever keeps its rows there, accounts and jobs too.
 ///     </para>
 ///     <para><b>What is where</b></para>
@@ -41,7 +41,7 @@ namespace Rask.Cli.Commands;
 ///     </code>
 ///     <para>
 ///         One folder of <c>Features</c> holds one thing the app does: its aggregate, its pages, its jobs.
-///         <c>Directory.Build.props</c> turns <see href="https://rask.sh/docs/guides/code-analysis/">strict mode</see> on, so a warning stops
+///         <c>Directory.Build.props</c> turns <see href="https://rask.sh/docs/code-analysis/">strict mode</see> on, so a warning stops
 ///         the build. <c>global.json</c> keeps every machine on the .NET SDK Rask is made for.
 ///     </para>
 ///     <para><b>The common mistake</b></para>

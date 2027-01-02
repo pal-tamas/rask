@@ -117,7 +117,7 @@ public sealed partial class UiSheetContent : UiModalContent
 
 /// <summary>Extends the Dialog component to display content that complements the main content of the screen.</summary>
 /// <remarks>
-///     <code source="SheetDemoExample.cs">https://rask.sh/ui/components/sheet/</code>
+///     <code source="SheetDemoExample.cs">https://rask.sh/docs/components/sheet/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Sheet[
@@ -144,11 +144,11 @@ public sealed partial class UiSheetContent : UiModalContent
 ///     <para><b>Side</b></para>
 ///     <para>Use <c>.Side</c> on <c>SheetContent</c> to set the edge of the screen where the sheet appears. Values are <c>top</c>, <c>right</c>,
 ///     <c>bottom</c>, or <c>left</c>.</para>
-///     <code source="SheetSideExample.cs">https://rask.sh/ui/components/sheet/#side</code>
+///     <code source="SheetSideExample.cs">https://rask.sh/docs/components/sheet/#side</code>
 ///     <para><b>No Close Button</b></para>
 ///     <para>Use <c>.ShowCloseButton(false)</c> on <c>SheetContent</c> to hide the close button.</para>
-///     <code source="SheetNoCloseButtonExample.cs">https://rask.sh/ui/components/sheet/#no-close-button</code>
+///     <code source="SheetNoCloseButtonExample.cs">https://rask.sh/docs/components/sheet/#no-close-button</code>
 /// </remarks>
-/// <page address="/ui/components/sheet" title="Sheet" parts="Sheet SheetTrigger SheetClose SheetOverlay SheetContent SheetHeader SheetFooter SheetTitle SheetDescription" shares="UiBlock" search="Sheet component in C#, from shadcn/ui"
+/// <page address="/docs/components/sheet" title="Sheet" parts="Sheet SheetTrigger SheetClose SheetOverlay SheetContent SheetHeader SheetFooter SheetTitle SheetDescription" shares="UiBlock" search="Sheet component in C#, from shadcn/ui"
 ///     description="Extends the Dialog component to display content that complements the main content of the screen. In C#, with live examples of each use and every step it takes." />
 public partial class UiSheet;

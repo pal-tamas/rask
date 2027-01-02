@@ -35,7 +35,7 @@ namespace Rask.Dashboard;
 ///             rows of a durable one</description></item>
 ///         <item><term>Cache, Storage</term><description>Keys, sizes and expiry; files and bytes held, by provider</description></item>
 ///         <item><term>Logs</term><description>A live tail, and a searchable history when
-///             <see href="https://rask.sh/docs/guides/logging/">the log is kept</see></description></item>
+///             <see href="https://rask.sh/docs/logging/">the log is kept</see></description></item>
 ///         <item><term>System</term><description>The SQLite settings, the database size, the recurring jobs and when each last
 ///             ran, and the backup card</description></item>
 ///     </list>

@@ -7,7 +7,7 @@
 #   NUGET.md     packed into every published package, so the nuget.org page
 #
 # Nothing pinned them to each other, and they drifted. So this asserts the two are the SAME CODE; the README's copy is
-# compiled for real by tests/Rask.Generators.Tests/DocSnippetTests.cs. The site's home page shows the files it is
+# written from tests/Rask.Ui.Sample/CounterPage.cs, which compiles (scripts/docs/readme.cs), and mirrored in tests/Rask.Generators.Tests/DocSnippetTests.cs. The site's home page shows the files it is
 # compiled from (tests/Rask.Site.Todo.Tests/Todos), so it has nothing to be held to.
 #
 # Usage:  scripts/tests/front-doors.test.sh   (run by scripts/run-unit-local.sh)
@@ -49,6 +49,11 @@ check "the README block is a whole class"    yes \
     "$(grep -q '^}$' <<<"$readme" && printf yes || printf no)"
 
 check "NUGET.md matches the README"          "$readme" "$nuget"
+
+# Both are written by scripts/docs/readme.cs from the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs), so that is what they must show.
+compiled="$(markdown_counter tests/Rask.Ui.Sample/CounterPage.cs | sed 's/CounterPage/Counter/')"
+check "the compiled Counter was found"       yes "$([ -n "$compiled" ] && printf yes || printf no)"
+check "the README shows the compiled Counter" "$compiled" "$readme"
 
 # --- gate wiring ---------------------------------------------------------------------------------
 echo

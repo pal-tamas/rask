@@ -101,7 +101,7 @@ public sealed partial class UiDrawerContent
 
 /// <summary>A drawer component.</summary>
 /// <remarks>
-///     <code source="DrawerDemoExample.cs">https://rask.sh/ui/components/drawer/</code>
+///     <code source="DrawerDemoExample.cs">https://rask.sh/docs/components/drawer/</code>
 ///     <para>If you installed the previous version, see the <see href="#migrating-from-vaul">migration guide</see>.</para>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
@@ -174,30 +174,30 @@ public sealed partial class UiDrawerContent
 ///     <para><b>Position</b></para>
 ///     <para>Use <c>.SwipeDirection</c> to set the side of the drawer.</para>
 ///     <para>Available options are <c>up</c>, <c>right</c>, <c>down</c>, and <c>left</c>.</para>
-///     <code source="DrawerSidesExample.cs">https://rask.sh/ui/components/drawer/#position</code>
+///     <code source="DrawerSidesExample.cs">https://rask.sh/docs/components/drawer/#position</code>
 ///     <para><b>Swipe Handle</b></para>
 ///     <para>Use <c>showSwipeHandle</c> on <c>Drawer</c> to render a swipe handle.</para>
-///     <code source="DrawerSwipeHandleExample.cs">https://rask.sh/ui/components/drawer/#swipe-handle</code>
+///     <code source="DrawerSwipeHandleExample.cs">https://rask.sh/docs/components/drawer/#swipe-handle</code>
 ///     <para><b>Nested</b></para>
 ///     <para>Open drawers from inside another drawer. Parent drawers stay mounted and stack behind the frontmost drawer.</para>
-///     <code source="DrawerNestedExample.cs">https://rask.sh/ui/components/drawer/#nested</code>
+///     <code source="DrawerNestedExample.cs">https://rask.sh/docs/components/drawer/#nested</code>
 ///     <para><b>Non Modal</b></para>
 ///     <para>Set <c>.Modal(false)</c> to allow interaction with the rest of the page while the drawer is open. Combine with
 ///     <c>disablePointerDismissal</c> to prevent the drawer from closing on outside presses. Use <c>modal="trap-focus"</c> to keep focus inside the
 ///     drawer while leaving scroll and pointer interaction unrestricted.</para>
-///     <code source="DrawerNonModalExample.cs">https://rask.sh/ui/components/drawer/#non-modal</code>
+///     <code source="DrawerNonModalExample.cs">https://rask.sh/docs/components/drawer/#non-modal</code>
 ///     <para><b>Snap Points</b></para>
 ///     <para>Use <c>snapPoints</c> to snap a drawer to preset heights. Numbers between <c>0</c> and <c>1</c> represent fractions of the viewport.
 ///     Numbers greater than <c>1</c> are treated as pixel values. String values support <c>px</c> and <c>rem</c> units. Snap points apply to
 ///     vertical drawers.</para>
 ///     <para>Track the active snap point with the controlled <c>snapPoint</c> and <c>.OnSnapPointChange</c>. At the full snap point, the drawer gets
 ///     a <c>data-expanded</c> attribute you can style with the <c>data-expanded:</c> variant.</para>
-///     <code source="DrawerSnapPointsExample.cs">https://rask.sh/ui/components/drawer/#snap-points</code>
+///     <code source="DrawerSnapPointsExample.cs">https://rask.sh/docs/components/drawer/#snap-points</code>
 ///     <para><b>Responsive</b></para>
 ///     <para>You can combine the <c>Dialog</c> and <c>Drawer</c> components to create a responsive dialog. This renders a <c>Dialog</c> component on
 ///     desktop and a <c>Drawer</c> on mobile.</para>
-///     <code source="DrawerDialogExample.cs">https://rask.sh/ui/components/drawer/#responsive</code>
+///     <code source="DrawerDialogExample.cs">https://rask.sh/docs/components/drawer/#responsive</code>
 /// </remarks>
-/// <page address="/ui/components/drawer" title="Drawer" parts="Drawer DrawerTrigger DrawerClose DrawerOverlay DrawerSwipeHandle DrawerContent DrawerHeader DrawerFooter DrawerTitle DrawerDescription" shares="UiBlock" search="Drawer component in C#, from shadcn/ui"
+/// <page address="/docs/components/drawer" title="Drawer" parts="Drawer DrawerTrigger DrawerClose DrawerOverlay DrawerSwipeHandle DrawerContent DrawerHeader DrawerFooter DrawerTitle DrawerDescription" shares="UiBlock" search="Drawer component in C#, from shadcn/ui"
 ///     description="A drawer component. shadcn/ui's Drawer as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public partial class UiDrawer;

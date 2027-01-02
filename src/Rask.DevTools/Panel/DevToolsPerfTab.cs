@@ -67,13 +67,13 @@ internal sealed partial class DevToolsPerfTab : Component
 
         return Div.Class("flex flex-col gap-3")[
             Div.Class("flex flex-wrap items-center justify-between gap-2")[
-                P.Class("text-xs opacity-60")[
+                P.Class("text-xs text-muted-foreground")[
                     "Server is the handler, the render and the diff; patch is the page applying what arrived."
                 ],
-                Ui.Button.Sm.Title("Forget the interactions timed so far").OnClick(Feed.ClearInteractions)["Clear"]
+                Ui.Button.Outline.Sm.Title("Forget the interactions timed so far").OnClick(Feed.ClearInteractions)["Clear"]
             ],
             interactions.Length == 0
-                ? Ui.Callout.Secondary.Heading("No interactions yet.").Text("Use the page, and each event's handler, render, diff and patch are timed here.")
+                ? DevToolsNothing.Title("No interactions yet.").Text("Use the page, and each event's handler, render, diff and patch are timed here.")
                 : Div.Class("flex flex-col gap-3")[
                     DevToolsFigures[
                         DevToolsFigure.Label("Interactions").Value(Count(interactions.Length)),
@@ -102,7 +102,7 @@ internal sealed partial class DevToolsPerfTab : Component
         {
             var item = interactions[interactions.Length - 1 - i];
             rows[i] = Ui.TableRow.Key(item.Sequence)[
-                Ui.TableCell.Class("tabular-nums opacity-60")[item.Sequence.ToString(CultureInfo.InvariantCulture)],
+                Ui.TableCell.Class("tabular-nums text-muted-foreground")[item.Sequence.ToString(CultureInfo.InvariantCulture)],
                 Ui.TableCell[Trigger(item)],
                 Ui.TableCell.Class("tabular-nums whitespace-nowrap")[item.HandlerTicks is { } handler ? Milliseconds(handler) : ""],
                 Ui.TableCell.Class("tabular-nums whitespace-nowrap")[item.RenderTicks > 0 ? Milliseconds(item.RenderTicks) : ""],
@@ -118,14 +118,14 @@ internal sealed partial class DevToolsPerfTab : Component
         }
 
         return Div.Class("flex flex-col gap-3")[
-            P.Class("text-xs opacity-60")[
+            P.Class("text-xs text-muted-foreground")[
                 shown == interactions.Length
                     ? "Newest first."
                     : $"The newest {Count(shown)} of {Count(interactions.Length)} interactions."
             ],
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn["#"], Ui.TableColumn["Trigger"], Ui.TableColumn["Handler"], Ui.TableColumn["Render"], Ui.TableColumn["Diff"], Ui.TableColumn["Size"], Ui.TableColumn["Patch"], Ui.TableColumn["Total"]],
-                Ui.TableRows[rows]
+                Ui.TableHeader[Ui.TableRow[Ui.TableHead["#"], Ui.TableHead["Trigger"], Ui.TableHead["Handler"], Ui.TableHead["Render"], Ui.TableHead["Diff"], Ui.TableHead["Size"], Ui.TableHead["Patch"], Ui.TableHead["Total"]]],
+                Ui.TableBody[rows]
             ]
         ];
     }
@@ -143,7 +143,7 @@ internal sealed partial class DevToolsPerfTab : Component
 
     private static Component Trigger(DevToolsInteraction item) =>
         Span.Class("flex flex-wrap items-center gap-1")[
-            Ui.Badge.Sm.Class("font-mono max-w-full break-all whitespace-normal!").Color(item.Faulted ? Ui.Color.Red : null)[item.Trigger],
+            Ui.Badge.Variant(item.Faulted ? Ui.BadgeVariant.Destructive : Ui.BadgeVariant.Secondary).Class("h-auto max-w-full font-mono break-all whitespace-normal")[item.Trigger],
             item.Target is { } target ? Span.Class("font-mono")[target] : null,
             item.Faulted ? Span.Class("text-xs")["threw"] : null
         ];
@@ -192,7 +192,7 @@ internal sealed partial class DevToolsPerfTab : Component
                     item.Key is null
                         ? Span.Class("font-mono")[item.Type]
                         : Span.Class("whitespace-nowrap")[
-                            Span.Class("font-mono")[item.Type], " ", Ui.Badge.Sm.Class("font-mono max-w-full break-all whitespace-normal!")[item.Key]
+                            Span.Class("font-mono")[item.Type], " ", Ui.Badge.Outline.Class("h-auto max-w-full font-mono break-all whitespace-normal")[item.Key]
                         ]
                 ],
                 Ui.TableCell.Class("tabular-nums")[Count(item.Renders)],
@@ -203,8 +203,8 @@ internal sealed partial class DevToolsPerfTab : Component
         }
 
         return Ui.Table[
-            Ui.TableColumns[Ui.TableColumn["Component"], Ui.TableColumn["Renders"], Ui.TableColumn["Total"], Ui.TableColumn["Average"], Ui.TableColumn["Slowest"]],
-            Ui.TableRows[rows]
+            Ui.TableHeader[Ui.TableRow[Ui.TableHead["Component"], Ui.TableHead["Renders"], Ui.TableHead["Total"], Ui.TableHead["Average"], Ui.TableHead["Slowest"]]],
+            Ui.TableBody[rows]
         ];
     }
 

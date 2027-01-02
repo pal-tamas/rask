@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>
-/// An app that kept a context of its own moves to <see cref="RaskAppDbContext"/> (https://rask.sh/docs/guides/data/, "Moving an app's own
+/// An app that kept a context of its own moves to <see cref="RaskAppDbContext"/> (https://rask.sh/docs/data/, "Moving an app's own
 /// context to RaskAppDbContext"): its migrations keep their ids, and only their <c>[DbContext]</c> attribute — and the
 /// snapshot's — names the new context. <c>__EFMigrationsHistory</c> has no column for the context, so a database the
 /// old context migrated is, to <see cref="RaskAppDbContext"/>, migrated up to the same migration: nothing runs again,

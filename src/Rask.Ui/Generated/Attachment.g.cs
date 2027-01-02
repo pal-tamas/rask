@@ -43,7 +43,7 @@ public static partial class Ui
 
 /// <summary>Displays a file or image attachment with media, metadata, upload state, and actions.</summary>
 /// <remarks>
-///     <code source="AttachmentDemoExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/</code>
+///     <code source="AttachmentDemoExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/</code>
 ///     <para>The <c>Attachment</c> component displays a file or image attachment, its media, name, and metadata, with optional actions and upload
 ///     state. Use it for files and images in chat composers, message threads, and upload lists.</para>
 ///     <para><b>Usage</b></para>
@@ -91,21 +91,21 @@ public static partial class Ui
 ///     <para><b>Image</b></para>
 ///     <para>Set <c>.Image</c> on <c>AttachmentMedia</c> and render an <c>&lt;img&gt;</c> inside it. Use <c>.Vertical</c> to stack the media above
 ///     the content.</para>
-///     <code source="AttachmentImageExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/#image</code>
+///     <code source="AttachmentImageExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/#image</code>
 ///     <para><b>States</b></para>
 ///     <para>Set <c>state</c> to reflect the upload lifecycle. <c>uploading</c> and <c>processing</c> shimmer the title, and <c>error</c> switches
 ///     to a destructive treatment.</para>
-///     <code source="AttachmentStatesExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/#states</code>
+///     <code source="AttachmentStatesExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/#states</code>
 ///     <para><b>Sizes</b></para>
 ///     <para>Use <c>size</c> to switch between <c>default</c>, <c>sm</c>, and <c>xs</c>.</para>
-///     <code source="AttachmentSizesExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/#sizes</code>
+///     <code source="AttachmentSizesExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/#sizes</code>
 ///     <para><b>Group</b></para>
 ///     <para>Wrap attachments in <c>AttachmentGroup</c> to lay them out in a horizontally scrollable, snapping row with an edge fade.</para>
-///     <code source="AttachmentGroupExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/#group</code>
+///     <code source="AttachmentGroupExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/#group</code>
 ///     <para><b>Trigger</b></para>
 ///     <para>Add an <c>AttachmentTrigger</c> to make the whole card open a link or dialog. It fills the card behind the actions, so the actions stay
 ///     clickable.</para>
-///     <code source="AttachmentTriggerExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/ui/components/attachment/#trigger</code>
+///     <code source="AttachmentTriggerExample.cs" room="theme-blue bg-surface dark:bg-background">https://rask.sh/docs/components/attachment/#trigger</code>
 ///     <code><![CDATA[
 /// Ui.Dialog[
 ///     Ui.Attachment[
@@ -135,7 +135,7 @@ public static partial class Ui
 ///     <para>shadcn's <c>Attachment</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The root attachment container.</para>
 /// </remarks>
-/// <page address="/ui/components/attachment" title="Attachment" parts="Attachment AttachmentMedia AttachmentContent AttachmentTitle AttachmentDescription AttachmentActions AttachmentAction AttachmentTrigger AttachmentGroup" shares="UiBlock" search="Attachment component in C#, from shadcn/ui"
+/// <page address="/docs/components/attachment" title="Attachment" parts="Attachment AttachmentMedia AttachmentContent AttachmentTitle AttachmentDescription AttachmentActions AttachmentAction AttachmentTrigger AttachmentGroup" shares="UiBlock" search="Attachment component in C#, from shadcn/ui"
 ///     description="Displays a file or image attachment with media, metadata, upload state, and actions. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiAttachment : UiPart
 {

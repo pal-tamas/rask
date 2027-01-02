@@ -40,7 +40,7 @@ namespace Rask.Core.Routing;
 ///     <para>
 ///         Write <c>[Route]</c> again for each. <c>Routes</c> links to the first, so an old address goes on working below the new one.
 ///     </para>
-///     <code source="RoutingNestedLayout.cs">A layout with its pages inside: https://rask.sh/docs/guides/routing/</code>
+///     <code source="RoutingNestedLayout.cs">A layout with its pages inside: https://rask.sh/docs/routing/</code>
 ///     <para><b>A list in the query</b></para>
 ///     <para>
 ///         <c>[QueryParam] public IReadOnlyList&lt;string&gt; Drivers</c> is the key repeated with brackets,
@@ -58,10 +58,10 @@ namespace Rask.Core.Routing;
 ///         <c>Product.Find(Id)</c> finds nothing. For a page of your own mark one component <c>[NotFound]</c>.
 ///     </para>
 ///     <para>
-///         Going somewhere in code, redirects and the Back button: <see href="https://rask.sh/docs/guides/navigation/">moving the reader</see>.
+///         Going somewhere in code, redirects and the Back button: <see href="https://rask.sh/docs/navigation/">moving the reader</see>.
 ///     </para>
-///     <code source="RoutingNavigator.cs">Buttons that change this page's query: https://rask.sh/docs/guides/routing/</code>
-///     <code source="RoutingRouteState.cs">The address as it changes: https://rask.sh/docs/guides/routing/</code>
+///     <code source="RoutingNavigator.cs">Buttons that change this page's query: https://rask.sh/docs/routing/</code>
+///     <code source="RoutingRouteState.cs">The address as it changes: https://rask.sh/docs/routing/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         <c>A.Href("/users/1")</c> for a page of the app: it works, and it loads the whole app again. <c>NavLink</c> changes the

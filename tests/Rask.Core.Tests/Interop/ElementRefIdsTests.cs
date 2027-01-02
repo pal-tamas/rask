@@ -42,9 +42,9 @@ public sealed partial class ElementRefIdsTests : ComponentTest
     [Fact]
     public void The_same_page_prerendered_twice_mints_the_same_ids()
     {
-        var first = Mint("/docs/guides/forms/", 50);
+        var first = Mint("/docs/forms/", 50);
 
-        var second = Mint("/docs/guides/forms/", 50);
+        var second = Mint("/docs/forms/", 50);
 
         Assert.Equal(first, second);
     }

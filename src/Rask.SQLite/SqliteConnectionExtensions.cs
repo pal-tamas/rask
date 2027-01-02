@@ -173,7 +173,7 @@ public static class SqliteConnectionExtensions
         // The rollback is retried rather than fire-and-forget: it can itself return
         // SQLITE_BUSY ("cannot rollback transaction - SQL statements in progress") when a
         // GC-orphaned reader's statement is still active on the pooled handle — the same
-        // hazard https://rask.sh/docs/guides/sqlite/ documents for EF's pool return. The busy_timeout was set to 0
+        // hazard https://rask.sh/docs/sqlite/ documents for EF's pool return. The busy_timeout was set to 0
         // just now, so the native handler won't wait for us either; this managed retry is the
         // only thing that does.
         //

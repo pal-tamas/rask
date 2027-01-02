@@ -105,7 +105,7 @@ public sealed class AppStylesheetTests : IDisposable
             new AssemblyName("Styled" + Guid.NewGuid().ToString("N")[..8]), AssemblyBuilderAccess.Run,
             [new CustomAttributeBuilder(constructor, [RaskDocument.StylesheetMetadata, "css/app.css"])]);
 
-        var defaults = RaskDocument.For(styled, kit: true, appStylesheetVersion: () => "0123456789abcdef");
+        var defaults = RaskDocument.For(styled, appStylesheetVersion: () => "0123456789abcdef");
 
         Assert.Equal("css/app.css", defaults.AppStylesheet);
         Assert.Equal("0123456789abcdef", defaults.AppStylesheetVersion?.Invoke());

@@ -13,7 +13,7 @@ namespace Rask.Core;
 ///     <para>
 ///         An <c>ElementRef</c> passes to <c>IJSRuntime</c> and to a component's own scoped script as the live element itself. Typed
 ///         to an element, it also carries that element's members: see
-///         <see href="https://rask.sh/docs/guides/element-refs/">element refs</see>.
+///         <see href="https://rask.sh/docs/element-refs/">element refs</see>.
 ///     </para>
 ///     <para><b>Give the library a leaf</b></para>
 ///     <para>
@@ -237,19 +237,19 @@ public class ElementRef : IElementRef<Element>
 ///                 <c>GetBoundingClientRect()</c> of <c>Element</c>. Each member's comment names its browsers and links to
 ///                 MDN.</description></item>
 ///     </list>
-///     <code source="ElementRefDemo.cs">Focus, dialog and measure: https://rask.sh/docs/guides/element-refs/</code>
+///     <code source="ElementRefDemo.cs">Focus, dialog and measure: https://rask.sh/docs/element-refs/</code>
 ///     <para><b>What is not there</b></para>
 ///     <para>
 ///         The render stays in charge of the page. There is no setter for what a render writes (<c>Open</c>, <c>Id</c>, a
 ///         control's <c>Value</c>), and nothing that rewrites the tree (<c>innerHTML</c>, <c>append</c>, <c>setAttribute</c>): change
 ///         those from state. Keep the ref for what only the live element knows: its size, its focus, a video's position. A member
 ///         that hands back a live <c>Node</c> is left out; give the element to
-///         <see href="https://rask.sh/docs/guides/js-libraries/">a script of your own</see> for that.
+///         <see href="https://rask.sh/docs/js-libraries/">a script of your own</see> for that.
 ///     </para>
 ///     <para>
 ///         A member the browser allows only during a click (<c>RequestFullscreen()</c>, an input's <c>ShowPicker()</c>) exists in a
 ///         WebAssembly app only, and does not compile on a server. A
-///         <see href="https://rask.sh/docs/guides/sharing/#gesture-triggers">trigger</see> runs it in the click from markup.
+///         <see href="https://rask.sh/docs/sharing/#gesture-triggers">trigger</see> runs it in the click from markup.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

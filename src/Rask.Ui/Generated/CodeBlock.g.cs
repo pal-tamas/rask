@@ -32,9 +32,9 @@ public static partial class Ui
 
 /// <summary>Displays code, terminal output and diffs with an optional header, line numbers and a copy button.</summary>
 /// <remarks>
-///     <code source="CodeBlockDemoExample.cs">https://rask.sh/ui/components/code-block/</code>
+///     <code source="CodeBlockDemoExample.cs">https://rask.sh/docs/components/code-block/</code>
 ///     <para><c>CodeBlock</c> displays code, terminal output, logs and diffs. It has a header with a title and actions, line numbers, wrapping, diff
-///     and highlighted lines, and a small size for tool output in a <see href="https://rask.sh/ui/components/trace/">Trace</see>.</para>
+///     and highlighted lines, and a small size for tool output in a <see href="https://rask.sh/docs/components/trace/">Trace</see>.</para>
 ///     <para>Syntax highlighting is optional and lives in a separate hook, so a block that only shows plain output stays small.</para>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
@@ -78,11 +78,11 @@ public static partial class Ui
 ///     </list>
 ///     <para><b>Basic</b></para>
 ///     <para>Pass a string to <c>CodeBlockContent</c>. It renders as one text node, so it stays cheap while output streams.</para>
-///     <code source="CodeBlockBasicExample.cs">https://rask.sh/ui/components/code-block/#basic</code>
+///     <code source="CodeBlockBasicExample.cs">https://rask.sh/docs/components/code-block/#basic</code>
 ///     <para><b>Header</b></para>
 ///     <para><c>CodeBlockHeader</c> holds a <c>CodeBlockTitle</c> and <c>CodeBlockActions</c>. <c>CodeBlockCopyButton</c> copies its
 ///     <c>value</c>.</para>
-///     <code source="CodeBlockHeaderExample.cs">https://rask.sh/ui/components/code-block/#header</code>
+///     <code source="CodeBlockHeaderExample.cs">https://rask.sh/docs/components/code-block/#header</code>
 ///     <para>A long title truncates. To link the title to a file, wrap <c>CodeBlockTitle</c> in an anchor.</para>
 ///     <code><![CDATA[
 /// Ui.CodeBlockHeader[
@@ -93,7 +93,7 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Actions</b></para>
 ///     <para><c>CodeBlockActions</c> holds any number of buttons. For a wrap toggle, keep the state yourself and pass it to <c>wrap</c>.</para>
-///     <code source="CodeBlockActionsExample.cs">https://rask.sh/ui/components/code-block/#actions</code>
+///     <code source="CodeBlockActionsExample.cs">https://rask.sh/docs/components/code-block/#actions</code>
 ///     <code><![CDATA[
 /// private bool Wrap { get; set; }
 /// private const string Output = "…";
@@ -112,34 +112,34 @@ public static partial class Ui
 ///     <para><b>Floating Actions</b></para>
 ///     <para>Without a header, put <c>CodeBlockActions</c> directly inside <c>CodeBlock</c>. The actions float at the top end and stay hidden until
 ///     the block is hovered or focused. They always show on touch screens.</para>
-///     <code source="CodeBlockFloatingActionsExample.cs">https://rask.sh/ui/components/code-block/#floating-actions</code>
+///     <code source="CodeBlockFloatingActionsExample.cs">https://rask.sh/docs/components/code-block/#floating-actions</code>
 ///     <para><b>Line Numbers</b></para>
 ///     <para>Add <c>lineNumbers</c> to <c>CodeBlockContent</c>. A string child is split into lines, and the numbers are not copied with a
 ///     selection.</para>
-///     <code source="CodeBlockLineNumbersExample.cs">https://rask.sh/ui/components/code-block/#line-numbers</code>
+///     <code source="CodeBlockLineNumbersExample.cs">https://rask.sh/docs/components/code-block/#line-numbers</code>
 ///     <para><b>Start Line</b></para>
 ///     <para>Set <c>startLine</c> to number lines from a given line, for a snippet from the middle of a file. The gutter grows to fit the widest
 ///     number.</para>
-///     <code source="CodeBlockStartLineExample.cs">https://rask.sh/ui/components/code-block/#start-line</code>
+///     <code source="CodeBlockStartLineExample.cs">https://rask.sh/docs/components/code-block/#start-line</code>
 ///     <para><b>Wrap</b></para>
 ///     <para>Long lines scroll by default. Add <c>wrap</c> to wrap them, which suits tool output and error messages. To let the reader toggle it,
 ///     see <see href="#actions">Actions</see>.</para>
-///     <code source="CodeBlockWrapExample.cs">https://rask.sh/ui/components/code-block/#wrap</code>
+///     <code source="CodeBlockWrapExample.cs">https://rask.sh/docs/components/code-block/#wrap</code>
 ///     <para><b>Highlighted Lines</b></para>
 ///     <para>Render each line as a <c>CodeBlockLine</c> and set <c>.Highlighted</c> on the lines to call out.</para>
-///     <code source="CodeBlockHighlightedLinesExample.cs">https://rask.sh/ui/components/code-block/#highlighted-lines</code>
+///     <code source="CodeBlockHighlightedLinesExample.cs">https://rask.sh/docs/components/code-block/#highlighted-lines</code>
 ///     <para><b>Diff</b></para>
 ///     <para>Set <c>.Added</c> or <c>.Removed</c> on a <c>CodeBlockLine</c>. Each one adds a <c>+</c> or <c>−</c> marker.</para>
-///     <code source="CodeBlockDiffExample.cs">https://rask.sh/ui/components/code-block/#diff</code>
+///     <code source="CodeBlockDiffExample.cs">https://rask.sh/docs/components/code-block/#diff</code>
 ///     <para><b>Height</b></para>
 ///     <para>Cap the height with a <c>max-h-*</c> class on <c>CodeBlockContent</c>. The content scrolls inside the block.</para>
-///     <code source="CodeBlockHeightExample.cs">https://rask.sh/ui/components/code-block/#height</code>
+///     <code source="CodeBlockHeightExample.cs">https://rask.sh/docs/components/code-block/#height</code>
 ///     <para><c>CodeBlockContent</c> fades its edges with <c>scroll-fade</c> as it scrolls: left and right by default, top and bottom when it wraps.
 ///     Add <c>scroll-fade-y</c> to a capped block that does not wrap.</para>
 ///     <para><b>Show More</b></para>
 ///     <para><c>CodeBlockFooter</c> is a slot below the content. For Show More, cap the content while it is collapsed and put a ghost <c>xs</c>
 ///     <c>Button</c> in the footer.</para>
-///     <code source="CodeBlockShowMoreExample.cs">https://rask.sh/ui/components/code-block/#show-more</code>
+///     <code source="CodeBlockShowMoreExample.cs">https://rask.sh/docs/components/code-block/#show-more</code>
 ///     <code><![CDATA[
 /// private bool Expanded { get; set; }
 /// private readonly string _id = ElementRef.New().Id;
@@ -158,30 +158,30 @@ public static partial class Ui
 ///     <para><b><i>Max Height</i></b></para>
 ///     <para>To keep a long block from taking over the page, raise the cap instead of removing it. The expanded content scrolls, and the edges fade
 ///     as you scroll.</para>
-///     <code source="CodeBlockShowMoreScrollExample.cs">https://rask.sh/ui/components/code-block/#max-height</code>
+///     <code source="CodeBlockShowMoreScrollExample.cs">https://rask.sh/docs/components/code-block/#max-height</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Sm</c> for tool and <see href="#trace">Trace</see> output. It has tighter padding and <c>text-xs</c> text.</para>
-///     <code source="CodeBlockSizeExample.cs">https://rask.sh/ui/components/code-block/#size</code>
+///     <code source="CodeBlockSizeExample.cs">https://rask.sh/docs/components/code-block/#size</code>
 ///     <para><b>Destructive</b></para>
 ///     <para>Use <c>.Destructive</c> for errors and failed output.</para>
-///     <code source="CodeBlockDestructiveExample.cs">https://rask.sh/ui/components/code-block/#destructive</code>
+///     <code source="CodeBlockDestructiveExample.cs">https://rask.sh/docs/components/code-block/#destructive</code>
 ///     <para><b>Trace</b></para>
 ///     <para>Put a <c>CodeBlock</c> with <c>.Sm</c> in <c>TraceCollapsibleContent</c> for tool and terminal output. Add <c>wrap</c> and a
 ///     <c>max-h-64</c> class to <c>CodeBlockContent</c> so long output wraps and scrolls inside the trace. The block sets its own text color, so
 ///     <c>TraceCollapsibleContent</c> does not mute it.</para>
-///     <code source="CodeBlockTraceExample.cs">https://rask.sh/ui/components/code-block/#trace</code>
+///     <code source="CodeBlockTraceExample.cs">https://rask.sh/docs/components/code-block/#trace</code>
 ///     <para><b>Tabs</b></para>
-///     <para>Show several files with <see href="https://rask.sh/ui/components/tabs/">Tabs</see>, one <c>CodeBlock</c> in each
+///     <para>Show several files with <see href="https://rask.sh/docs/components/tabs/">Tabs</see>, one <c>CodeBlock</c> in each
 ///     <c>TabsContent</c>.</para>
-///     <code source="CodeBlockTabsExample.cs">https://rask.sh/ui/components/code-block/#tabs</code>
+///     <code source="CodeBlockTabsExample.cs">https://rask.sh/docs/components/code-block/#tabs</code>
 ///     <para><b>Message</b></para>
-///     <para>Put a <c>CodeBlock</c> between paragraphs inside a <see href="https://rask.sh/ui/components/message/">Message</see>.</para>
-///     <code source="CodeBlockChatExample.cs">https://rask.sh/ui/components/code-block/#message</code>
+///     <para>Put a <c>CodeBlock</c> between paragraphs inside a <see href="https://rask.sh/docs/components/message/">Message</see>.</para>
+///     <code source="CodeBlockChatExample.cs">https://rask.sh/docs/components/code-block/#message</code>
 ///     <para><b>Typeset</b></para>
 ///     <para>A <c>CodeBlock</c> inside a <c>typeset</c> container keeps its own styles and gets the same space above as a paragraph.</para>
-///     <code source="CodeBlockTypesetExample.cs">https://rask.sh/ui/components/code-block/#typeset</code>
+///     <code source="CodeBlockTypesetExample.cs">https://rask.sh/docs/components/code-block/#typeset</code>
 ///     <para><b>Syntax Highlighting</b></para>
-///     <code source="CodeBlockHighlightingExample.cs">https://rask.sh/ui/components/code-block/#syntax-highlighting</code>
+///     <code source="CodeBlockHighlightingExample.cs">https://rask.sh/docs/components/code-block/#syntax-highlighting</code>
 ///     <code><![CDATA[
 /// private const string Snippet = "…";
 ///
@@ -198,15 +198,15 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b><i>Languages</i></b></para>
 ///     <para>A language that is not in the list renders as plain text.</para>
-///     <code source="CodeBlockLanguagesExample.cs">https://rask.sh/ui/components/code-block/#languages</code>
+///     <code source="CodeBlockLanguagesExample.cs">https://rask.sh/docs/components/code-block/#languages</code>
 ///     <para><b><i>Terminal Output</i></b></para>
 ///     <para>Pass <c>"ansi"</c> as the language to render the colors in terminal output. Without it, escape codes show as text.</para>
-///     <code source="CodeBlockAnsiExample.cs">https://rask.sh/ui/components/code-block/#terminal-output</code>
+///     <code source="CodeBlockAnsiExample.cs">https://rask.sh/docs/components/code-block/#terminal-output</code>
 ///     <para>ANSI colors do not carry from one line to the next.</para>
 ///     <para><b><i>Streaming</i></b></para>
-///     <code source="CodeBlockStreamingExample.cs">https://rask.sh/ui/components/code-block/#streaming</code>
+///     <code source="CodeBlockStreamingExample.cs">https://rask.sh/docs/components/code-block/#streaming</code>
 ///     <para><b><i>Markdown</i></b></para>
-///     <code source="CodeBlockMarkdownExample.cs">https://rask.sh/ui/components/code-block/#markdown</code>
+///     <code source="CodeBlockMarkdownExample.cs">https://rask.sh/docs/components/code-block/#markdown</code>
 ///     <para><b>Accessibility</b></para>
 ///     <list type="bullet">
 ///         <item><description><c>CodeBlockContent</c> is a <c>pre</c> with a <c>code</c> element and always sets <c>dir="ltr"</c>, so code reads
@@ -226,7 +226,7 @@ public static partial class Ui
 ///     <para>shadcn's <c>CodeBlock</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The surface that holds the header, the content and the footer.</para>
 /// </remarks>
-/// <page address="/ui/components/code-block" title="Code Block" parts="CodeBlock CodeBlockHeader CodeBlockTitle CodeBlockActions CodeBlockCopyButton CodeBlockContent CodeBlockLine CodeBlockFooter" shares="UiBlock" search="Code Block component in C#, from shadcn/ui"
+/// <page address="/docs/components/code-block" title="Code Block" parts="CodeBlock CodeBlockHeader CodeBlockTitle CodeBlockActions CodeBlockCopyButton CodeBlockContent CodeBlockLine CodeBlockFooter" shares="UiBlock" search="Code Block component in C#, from shadcn/ui"
 ///     description="Displays code, terminal output and diffs with an optional header, line numbers and a copy button. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiCodeBlock : UiPart
 {

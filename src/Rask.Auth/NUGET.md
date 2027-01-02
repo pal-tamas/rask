@@ -1,81 +1,48 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.Auth
 
-Accounts for a [Rask](https://rask.sh) app: **register, sign in, sign out**, plus **email confirmation
-and password reset**.
+Register, sign in and sign out for a Rask app, on by default. Accounts are the app's own User aggregate (PBKDF2 or bcrypt password hashing, passkeys beside the password, one revocable session row per signed-in device, sign-in throttling) and are exposed through Rask's own host-neutral surface — the same IUserProvider, Authorize component and [Authorize] routes work unchanged on the Server and WebAssembly hosts. rask new writes the /login, /register, /logout and /devices pages into the app, and the matching /api/auth endpoints serve the same flows over HTTP. Email confirmation and password reset go out through the app's own mail queue, with /confirm-email, /forgot-password and /reset-password pages scaffolded to match. The first account to register becomes the admin.
 
-The account is the app's own `User : IUser` aggregate — PBKDF2 or bcrypt password hashing, a session
-row per signed-in device you can list and end, throttling rather than lockout, and **passkeys** beside the
-password — behind Rask's own host-neutral surface. The code you write to read
-the current user or gate a page does not change between hosts.
+Signing in at another service: a company's Keycloak or Entra, Auth0, Cognito, Google. The service asks who it is; the session afterwards is the app's own cookie.
 
-```csharp
-// the same three calls on the Server host and in WebAssembly
-public sealed class LoginForm(IAuth auth) : Component
+```cs
+// Program.cs
+builder.Services.AddAuthentication().AddOpenIdConnect(o =>
 {
-    private async Task SubmitAsync(Credentials c) =>
-        await auth.SignIn(c.Email, c.Password, returnUrl: "/");
-}
+    o.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    o.Authority = "https://login.example.com/realms/shop";
+    o.ClientId = "shop";
+    o.ClientSecret = builder.Configuration["Login:ClientSecret"];
+    o.ResponseType = "code";
+    o.TokenValidationParameters.NameClaimType = "preferred_username";
+    o.TokenValidationParameters.RoleClaimType = "roles";
+});
 
-// reading who is signed in — unchanged, and the same everywhere
-public sealed class Header(IUserProvider users) : Component
-{
-    protected override Component Render() =>
-        Authorize()
-            .NotSignedIn[NavLink.Href("/login")["Sign in"]]
-            .Authorized(user => Span[$"Hi, {user.Identity?.Name}"]);
-}
+app.MapGet("/login", (string? returnUrl) => Results.Challenge(
+    new() { RedirectUri = returnUrl ?? "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
+app.MapPost("/logout", () => Results.SignOut(
+    new() { RedirectUri = "/" }, [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
 ```
 
-## Confirming an address, and resetting a password
+Add the service's scheme and sign in through the cookie Rask has. The package is ASP.NET's own, `Microsoft.AspNetCore.Authentication.OpenIdConnect`.
 
-Registering emails a confirmation link; `/forgot-password` emails a reset link. Both go out through
-the app's own mail queue, and `/reset-password` and `/confirm-email` are where those links land —
-pages `rask new` writes into the app, like `/register` and `/login` — a plain form calling `User.SignIn`.
+| Service | Its name claim, its role claim |
+|---|---|
+| Keycloak | `preferred_username`, `roles` with the scope `roles` |
+| Auth0 | `name`, a claim an Action of yours adds |
+| AWS Cognito | `cognito:username`, `cognito:groups` |
+| Duende IdentityServer | `name`, `role` with a scope that carries it |
 
-**Confirmation does not block sign-in by default.** A freshly scaffolded app has no SMTP configured,
-so requiring it out of the box would let the first registration succeed and then be unable to sign in,
-with the email that would fix it being the one that cannot be sent. Turn it on in one line:
+Say that this address is your sign-in page, `"Rask": { "Server": { "SignInPath": "/login" } }`, so that an open page goes there too. Nothing else changes: `[Authorize]` sends a visitor to `/login`, which sends them on, and the roles are the ones the service says. Keep the secret in the environment. How an open page learns that somebody's rights changed there is on [who a live page belongs to](https://rask.sh/docs/live-user/).
 
-```csharp
-app.Configure(c => c.Auth.Configure(o =>
-{
-    o.RequireConfirmedEmail = true;
-    o.PublicOrigin = "https://app.example.com";   // required behind a proxy
-}));
+## The common mistake
+
+A second `AddCookie()`. The cookie is there and Rask sets it up, so yours changes nothing; what [Rask:Auth](https://rask.sh/docs/authentication/#settings) does not say goes into `services.Configure<CookieAuthenticationOptions>(…)`.
+
+## Install
+
+```sh
+dotnet add package Rask.Auth
 ```
 
-`PublicOrigin` matters: an emailed link has to be absolute, and Rask never builds one from a forwarded
-host header — that value is attacker-controlled on a request that reaches the app directly, and a
-reset link built from it would send a working token to a domain of the attacker's choosing.
-
-`/forgot-password` answers the same way whether or not the address has an account, so it cannot be
-used to find out which addresses are registered. A completed reset ends every session for that account.
-
-## The first account is the administrator
-
-The first account to register gets the `admin` role; every one after it gets `user`. There is no
-seeding migration and no create-admin command.
-
-Because an app deployed with an empty user table and an open registration page is a land-grab, the
-**first** registration — and only the first — needs a one-time token, generated while the instance is
-unclaimed and written to the startup log. Every registration after it is an ordinary open one.
-
-The single-winner guarantee is a constant primary key on one row, not a count of the users table: two
-registrations arriving together cannot both award themselves the role, on any database provider.
-
-## Getting started
-
-```csharp
-builder.Services.AddRaskAuth<AppDbContext>();
-```
-
-```csharp
-protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskAuth();
-```
-
-Then `rask db add AddAuth && rask db update`.
-
-In an app on `Rask.Server` this is already wired — auth is always registered, and quiet in an app that declares
-no `User : IUser`.
-
-Full documentation: <https://rask.sh/docs/guides/authentication/>
+The whole guide: https://rask.sh/docs/authentication-providers/

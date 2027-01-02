@@ -82,5 +82,5 @@ the refusal shows as you leave the field.
 `no such table` means the migration is missing, or the app was running when you added it. Run `rask db add AddProduct`
 and start the app again.
 
-Next: [orders, and who may see them](https://rask.sh/docs/guides/03-orders-and-auth/).
+Next: [orders, and who may see them](https://rask.sh/docs/03-orders-and-auth/).
 */

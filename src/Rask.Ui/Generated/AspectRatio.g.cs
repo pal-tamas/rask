@@ -4,22 +4,22 @@ namespace Rask;
 
 /// <summary>Displays content within a desired ratio.</summary>
 /// <remarks>
-///     <code source="AspectRatioDemoExample.cs">https://rask.sh/ui/components/aspect-ratio/</code>
+///     <code source="AspectRatioDemoExample.cs">https://rask.sh/docs/components/aspect-ratio/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.AspectRatio.Ratio(16 / 9.0)[Img.Src("...").Alt("Image").Class("rounded-md object-cover")]
 ///     ]]></code>
 ///     <para><b>Square</b></para>
 ///     <para>A square aspect ratio component using <c>.Ratio(1 / 1)</c>. This is useful for displaying images in a square format.</para>
-///     <code source="AspectRatioSquareExample.cs">https://rask.sh/ui/components/aspect-ratio/#square</code>
+///     <code source="AspectRatioSquareExample.cs">https://rask.sh/docs/components/aspect-ratio/#square</code>
 ///     <para><b>Portrait</b></para>
 ///     <para>A portrait aspect ratio component using <c>.Ratio(9 / 16)</c>. This is useful for displaying images in a portrait format.</para>
-///     <code source="AspectRatioPortraitExample.cs" room="min-h-96">https://rask.sh/ui/components/aspect-ratio/#portrait</code>
+///     <code source="AspectRatioPortraitExample.cs" room="min-h-96">https://rask.sh/docs/components/aspect-ratio/#portrait</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>AspectRatio</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The <c>AspectRatio</c> component displays content within a desired ratio.</para>
 /// </remarks>
-/// <page address="/ui/components/aspect-ratio" title="Aspect Ratio" parts="AspectRatio" shares="UiBlock" search="Aspect Ratio component in C#, from shadcn/ui"
+/// <page address="/docs/components/aspect-ratio" title="Aspect Ratio" parts="AspectRatio" shares="UiBlock" search="Aspect Ratio component in C#, from shadcn/ui"
 ///     description="Displays content within a desired ratio. shadcn/ui's Aspect Ratio as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiAspectRatio : UiPart
 {

@@ -76,7 +76,7 @@ public sealed partial class OperationGenerator
         return held;
     }
 
-    // A typed id, nullable or not: a record struct named …Id holding one Value (https://rask.sh/docs/guides/ids/).
+    // A typed id, nullable or not: a record struct named …Id holding one Value (https://rask.sh/docs/ids/).
     private static bool IsTypedId(ITypeSymbol type)
     {
         var bare = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable

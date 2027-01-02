@@ -3,7 +3,7 @@
 The one instruction file for every AI assistant in this repository (there is no `CLAUDE.md`). It covers
 work **on Rask itself**: the full-stack .NET web framework — UI, data, auth, background work, realtime and
 deploy, all in C#. An assistant writing an app ON Rask reads
-`https://rask.sh/docs/guides/ai-agents/` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
+`https://rask.sh/docs/ai-agents/` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
 
 The files decide: this file, `contributing/` and the code. Keep this file short — rules and pointers; the detail
 lives in `contributing/` (for whoever changes Rask) and the `///` comments (for whoever uses it: today's Rask, in the present tense,
@@ -26,9 +26,9 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component adds only Flux's look: one element stays
   a `UiElement`, several parts make a `Component` that composes Core elements. Binding, validation, refusals, a form's working copy, routing,
   pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
-  so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
+  so a markup-only app gets the same; behaviour Core lacks goes into Core first (the kit's own page, <https://rask.sh/docs/components/>).
 - **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser. WebAssembly is
-  a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `https://rask.sh/docs/guides/render-modes/`): under `auto` a live
+  a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `https://rask.sh/docs/render-modes/`): under `auto` a live
   page switches in place to WASM once it is idle, carrying its state; every call site that reaches the server is
   frozen and runs there; there are no server-only pages. What cannot move is a RASK diagnostic (RASK331–RASK336).
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
@@ -45,17 +45,17 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Expected failures are types** (unions), not exceptions; an exception is for a bug or the impossible.
 - **App tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
   its real command line; a state the public path cannot produce is not tested. That rule is for apps (and
-  `https://rask.sh/docs/guides/testing/`): Rask's own tests may use `InternalsVisibleTo` and reflection.
+  `https://rask.sh/docs/testing/`): Rask's own tests may use `InternalsVisibleTo` and reflection.
 - **No audit trail.** Only the `rask audit` rule checks.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
-  (`https://rask.sh/docs/guides/configuration/`).
-- **Files go to `Rask.Storage`**; the database provider is the default store (`https://rask.sh/docs/guides/file-storage/`).
+  (`https://rask.sh/docs/configuration/`).
+- **Files go to `Rask.Storage`**; the database provider is the default store (`https://rask.sh/docs/file-storage/`).
 - **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
-- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work lands through a pull
+- **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). A `!` header needs a footer line `BREAKING CHANGE: what to write instead`: the changelog prints it. `CHANGELOG.md` is not edited by hand: `scripts/changelog.cs` writes it from the commits at a release, and the site shows what is unreleased. Own work lands through a pull
   request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
   merge button, no second CI run). Fork PRs are reviewed and merged as before.
 - **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
-  `docker builder prune` needs `-a` (`https://rask.sh/docs/guides/deployment/`).
+  `docker builder prune` needs `-a` (`https://rask.sh/docs/deployment/`).
 - **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean
   Code — one responsibility per type and file, small well-named methods, no copied helper
   (`contributing/code-analysis.md#design`).
@@ -72,7 +72,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM
   switch, socket reconnect, layout and visual parity, file upload — plus ONE critical journey per feature
   area. **Anything that touches SQL keeps its provider tests** (SQLite, SQL Server, PostgreSQL;
-  `run-providers-local.sh`). Owner, 2026-12-10; `https://rask.sh/docs/guides/testing/`. Every `src/Rask.Site` change still
+  `run-providers-local.sh`). Owner, 2026-12-10; `https://rask.sh/docs/testing/`. Every `src/Rask.Site` change still
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** the type's `///` comment, `src/Rask.Site`, `README.md`, `NUGET.md` and
   `llms.txt` (written by its test), plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
@@ -103,11 +103,11 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Analyzers, design standard | `contributing/code-analysis.md` |
 | Public names | `contributing/api-style.md` |
 | Writing documentation | `contributing/documentation.md` |
-| Diagnostics (descriptors are the source of truth) | `https://rask.sh/docs/guides/diagnostics/` |
-| DDD: aggregates, value objects, writes | `https://rask.sh/docs/guides/domain/`, `https://rask.sh/docs/guides/data-writes/` |
-| Components, composition, forms | `https://rask.sh/docs/guides/building-components/`, `https://rask.sh/docs/guides/callbacks/`, `https://rask.sh/docs/guides/forms/` |
-| Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `https://rask.sh/docs/guides/js-interop/`, `https://rask.sh/docs/guides/browser-apis/` |
+| Diagnostics (descriptors are the source of truth) | `https://rask.sh/docs/diagnostics/` |
+| DDD: aggregates, value objects, writes | `https://rask.sh/docs/domain/`, `https://rask.sh/docs/data-writes/` |
+| Components, composition, forms | `https://rask.sh/docs/building-components/`, `https://rask.sh/docs/callbacks/`, `https://rask.sh/docs/forms/` |
+| Routing, lifecycle, JS interop | `https://rask.sh/docs/routing/`, `https://rask.sh/docs/lifecycle/`, `https://rask.sh/docs/js-interop/`, `https://rask.sh/docs/browser-apis/` |
 | Live rendering internals | `contributing/live-rendering.md` |
-| Testing an app | `https://rask.sh/docs/guides/testing/` |
-| Deploy, configuration, storage | `https://rask.sh/docs/guides/deployment/`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |
+| Testing an app | `https://rask.sh/docs/testing/` |
+| Deploy, configuration, storage | `https://rask.sh/docs/deployment/`, `https://rask.sh/docs/configuration/`, `https://rask.sh/docs/file-storage/` |
 | Repository settings | `contributing/repository.md` |

@@ -8,8 +8,8 @@ using Rask.Server;
 namespace Rask.Benchmarks;
 
 // A session's render-and-send for an app on RaskApp or the WASM host, whose root carries the host's document
-// defaults — and since toasts are built in, the host's toast outlet after the app. The two benches differ only by
-// that outlet, so their delta is its whole per-frame cost on a page that is showing no toast.
+// defaults and its toast outlet after the app, beside one wired by hand, whose root carries neither: the delta is
+// what both cost a frame on a page that is showing no toast.
 [MemoryDiagnoser]
 public class HostDocumentRenderBenchmarks
 {
@@ -24,9 +24,9 @@ public class HostDocumentRenderBenchmarks
         _withoutToasts = SessionHarness.NewHost();
         _withToasts = SessionHarness.NewHost();
         _plain = SessionHarness.Create(
-            _withoutToasts.GetRequiredService<LiveSessionStore>(), rows: 20, connected: true, Defaults(toasts: false));
+            _withoutToasts.GetRequiredService<LiveSessionStore>(), rows: 20, connected: true, null);
         _toasting = SessionHarness.Create(
-            _withToasts.GetRequiredService<LiveSessionStore>(), rows: 20, connected: true, Defaults(toasts: true));
+            _withToasts.GetRequiredService<LiveSessionStore>(), rows: 20, connected: true, new RaskDocumentDefaults(null));
     }
 
     [GlobalCleanup]
@@ -43,7 +43,4 @@ public class HostDocumentRenderBenchmarks
 
     [Benchmark]
     public void RenderAndSendWithBuiltInToasts() => SessionHarness.Drive(_toasting.Session, _toasting.App, 1);
-
-    private static RaskDocumentDefaults Defaults(bool toasts) =>
-        new(null, null, toasts ? static (_, _) => Markup.Div["toast"] : null, TimeSpan.FromSeconds(5));
 }

@@ -36,6 +36,6 @@ rask db restore shop-20300101-120000.db
 
 Copying `app.db` with `cp`. What was written last is in a second file beside it, so the copy may be broken. `rask db backup` takes both.
 
-Next: [push notifications](https://rask.sh/docs/guides/09-web-push/). More:
-[SQLite in production](https://rask.sh/docs/guides/sqlite/), [backups](https://rask.sh/docs/guides/sqlite-backups/).
+Next: [push notifications](https://rask.sh/docs/09-web-push/). More:
+[SQLite in production](https://rask.sh/docs/sqlite/), [backups](https://rask.sh/docs/sqlite-backups/).
 */

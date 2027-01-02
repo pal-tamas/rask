@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>Pagination with page navigation, next and previous links.</summary>
 /// <remarks>
-///     <code source="PaginationDemoExample.cs">https://rask.sh/ui/components/pagination/</code>
+///     <code source="PaginationDemoExample.cs">https://rask.sh/docs/components/pagination/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Pagination[
@@ -40,14 +40,14 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Simple</b></para>
 ///     <para>A simple pagination with only page numbers.</para>
-///     <code source="PaginationSimpleExample.cs">https://rask.sh/ui/components/pagination/#simple</code>
+///     <code source="PaginationSimpleExample.cs">https://rask.sh/docs/components/pagination/#simple</code>
 ///     <para><b>Icons Only</b></para>
 ///     <para>Use just the previous and next buttons without page numbers. This is useful for data tables with a rows per page selector.</para>
-///     <code source="PaginationIconsOnlyExample.cs">https://rask.sh/ui/components/pagination/#icons-only</code>
+///     <code source="PaginationIconsOnlyExample.cs">https://rask.sh/docs/components/pagination/#icons-only</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Pagination</c>: a <c>&lt;nav&gt;</c>.</para>
 /// </remarks>
-/// <page address="/ui/components/pagination" title="Pagination" parts="Pagination PaginationContent PaginationItem PaginationLink PaginationPrevious PaginationNext PaginationEllipsis" shares="UiBlock" search="Pagination component in C#, from shadcn/ui"
+/// <page address="/docs/components/pagination" title="Pagination" parts="Pagination PaginationContent PaginationItem PaginationLink PaginationPrevious PaginationNext PaginationEllipsis" shares="UiBlock" search="Pagination component in C#, from shadcn/ui"
 ///     description="Pagination with page navigation, next and previous links. shadcn/ui's Pagination in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiPagination : UiPart
 {

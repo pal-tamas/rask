@@ -206,7 +206,7 @@ public sealed partial class UiContextMenuRadioItem : UiMenuRadioItem
 
 /// <summary>Displays a menu of actions triggered by a right click.</summary>
 /// <remarks>
-///     <code source="ContextMenuDemoExample.cs">https://rask.sh/ui/components/context-menu/</code>
+///     <code source="ContextMenuDemoExample.cs">https://rask.sh/docs/components/context-menu/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.ContextMenu[
@@ -249,32 +249,32 @@ public sealed partial class UiContextMenuRadioItem : UiMenuRadioItem
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A simple context menu with a few actions.</para>
-///     <code source="ContextMenuBasicExample.cs">https://rask.sh/ui/components/context-menu/#basic</code>
+///     <code source="ContextMenuBasicExample.cs">https://rask.sh/docs/components/context-menu/#basic</code>
 ///     <para><b>Submenu</b></para>
 ///     <para>Use <c>ContextMenuSub</c> to nest secondary actions.</para>
-///     <code source="ContextMenuSubmenuExample.cs">https://rask.sh/ui/components/context-menu/#submenu</code>
+///     <code source="ContextMenuSubmenuExample.cs">https://rask.sh/docs/components/context-menu/#submenu</code>
 ///     <para><b>Shortcuts</b></para>
 ///     <para>Add <c>ContextMenuShortcut</c> to show keyboard hints.</para>
-///     <code source="ContextMenuShortcutsExample.cs">https://rask.sh/ui/components/context-menu/#shortcuts</code>
+///     <code source="ContextMenuShortcutsExample.cs">https://rask.sh/docs/components/context-menu/#shortcuts</code>
 ///     <para><b>Groups</b></para>
 ///     <para>Group related actions and separate them with dividers.</para>
-///     <code source="ContextMenuGroupsExample.cs">https://rask.sh/ui/components/context-menu/#groups</code>
+///     <code source="ContextMenuGroupsExample.cs">https://rask.sh/docs/components/context-menu/#groups</code>
 ///     <para><b>Icons</b></para>
 ///     <para>Combine icons with labels for quick scanning.</para>
-///     <code source="ContextMenuIconsExample.cs">https://rask.sh/ui/components/context-menu/#icons</code>
+///     <code source="ContextMenuIconsExample.cs">https://rask.sh/docs/components/context-menu/#icons</code>
 ///     <para><b>Checkboxes</b></para>
 ///     <para>Use <c>ContextMenuCheckboxItem</c> for toggles.</para>
-///     <code source="ContextMenuCheckboxesExample.cs">https://rask.sh/ui/components/context-menu/#checkboxes</code>
+///     <code source="ContextMenuCheckboxesExample.cs">https://rask.sh/docs/components/context-menu/#checkboxes</code>
 ///     <para><b>Radio</b></para>
 ///     <para>Use <c>ContextMenuRadioItem</c> for exclusive choices.</para>
-///     <code source="ContextMenuRadioExample.cs">https://rask.sh/ui/components/context-menu/#radio</code>
+///     <code source="ContextMenuRadioExample.cs">https://rask.sh/docs/components/context-menu/#radio</code>
 ///     <para><b>Destructive</b></para>
 ///     <para>Use <c>.Destructive</c> to style the menu item as destructive.</para>
-///     <code source="ContextMenuDestructiveExample.cs">https://rask.sh/ui/components/context-menu/#destructive</code>
+///     <code source="ContextMenuDestructiveExample.cs">https://rask.sh/docs/components/context-menu/#destructive</code>
 ///     <para><b>Sides</b></para>
 ///     <para>Control submenu placement with <c>.Side</c> and <c>.Align</c>.</para>
-///     <code source="ContextMenuSidesExample.cs">https://rask.sh/ui/components/context-menu/#sides</code>
+///     <code source="ContextMenuSidesExample.cs">https://rask.sh/docs/components/context-menu/#sides</code>
 /// </remarks>
-/// <page address="/ui/components/context-menu" title="Context Menu" parts="ContextMenu ContextMenuTrigger ContextMenuContent ContextMenuGroup ContextMenuLabel ContextMenuItem ContextMenuSub ContextMenuSubTrigger ContextMenuSubContent ContextMenuCheckboxItem ContextMenuRadioGroup ContextMenuRadioItem ContextMenuSeparator ContextMenuShortcut" shares="UiBlock" search="Context Menu component in C#, from shadcn/ui"
+/// <page address="/docs/components/context-menu" title="Context Menu" parts="ContextMenu ContextMenuTrigger ContextMenuContent ContextMenuGroup ContextMenuLabel ContextMenuItem ContextMenuSub ContextMenuSubTrigger ContextMenuSubContent ContextMenuCheckboxItem ContextMenuRadioGroup ContextMenuRadioItem ContextMenuSeparator ContextMenuShortcut" shares="UiBlock" search="Context Menu component in C#, from shadcn/ui"
 ///     description="Displays a menu of actions triggered by a right click. shadcn/ui's Context Menu in C# for ASP.NET Core and WebAssembly, with live examples." />
 public partial class UiContextMenu;

@@ -22,7 +22,7 @@ namespace Rask;
 ///         A later place wins over an earlier one: the defaults, <c>appsettings.json</c>, <c>appsettings.{Environment}.json</c>, user
 ///         secrets in development, the environment, the command line, and last the code in <c>Configure</c>. A value belongs in the file,
 ///         where a deployment can change it; code is for what a file cannot say. Passwords and keys belong in the
-///         <see href="https://rask.sh/docs/guides/secrets/">environment</see>.
+///         <see href="https://rask.sh/docs/secrets/">environment</see>.
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Kind</term><description>Written as</description></listheader>
@@ -186,12 +186,6 @@ public sealed class RaskAppOptions
     /// Always on, and configured here or under <c>Rask:Logs</c>: it keeps 30 days and at most 100,000 entries by default.
     /// </summary>
     public Settings<LogsOptions> Logs { get; } = new();
-
-    /// <summary>
-    /// Where <c>Toast.Success(…)</c> appears and how long it stays: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
-    /// Read from <c>Rask:Toasts</c> first; what is set here wins.
-    /// </summary>
-    public ToastOptions Toasts { get; } = new();
 
     /// <summary>
     /// An installable PWA: the web app manifest, and the service worker that receives Web Push.

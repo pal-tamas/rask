@@ -16,7 +16,7 @@ namespace Rask.Core.Globalization;
 ///     </code>
 ///     <para>
 ///         A link of <c>Routes</c> stays in the language of the page it is on. Each page names its other languages for search engines by
-///         itself, and so does the sitemap of <see href="https://rask.sh/docs/guides/prerendering/">pages written at publish</see>.
+///         itself, and so does the sitemap of <see href="https://rask.sh/docs/prerendering/">pages written at publish</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

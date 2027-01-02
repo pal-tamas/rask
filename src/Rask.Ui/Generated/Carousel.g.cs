@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>A carousel with motion and swipe.</summary>
 /// <remarks>
-///     <code source="CarouselDemoExample.cs" room="min-h-80 sm:min-h-[32rem]">https://rask.sh/ui/components/carousel/</code>
+///     <code source="CarouselDemoExample.cs" room="min-h-80 sm:min-h-[32rem]">https://rask.sh/docs/components/carousel/</code>
 ///     <para><b>About</b></para>
 ///     <para>The carousel component is built using the <see href="https://www.embla-carousel.com/">Embla Carousel</see> library.</para>
 ///     <para><b>Usage</b></para>
@@ -31,7 +31,7 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Sizes</b></para>
 ///     <para>To set the size of the items, you can use the <c>basis</c> utility class on the <c>CarouselItem</c>.</para>
-///     <code source="CarouselSizeExample.cs">https://rask.sh/ui/components/carousel/#sizes</code>
+///     <code source="CarouselSizeExample.cs">https://rask.sh/docs/components/carousel/#sizes</code>
 ///     <code><![CDATA[
 /// Ui.Carousel[
 ///     Ui.CarouselContent[
@@ -53,7 +53,7 @@ namespace Rask;
 ///     <para><b>Spacing</b></para>
 ///     <para>To set the spacing between the items, we use a <c>pl-[VALUE]</c> utility on the <c>CarouselItem</c> and a negative <c>-ml-[VALUE]</c>
 ///     on the <c>CarouselContent</c>.</para>
-///     <code source="CarouselSpacingExample.cs">https://rask.sh/ui/components/carousel/#spacing</code>
+///     <code source="CarouselSpacingExample.cs">https://rask.sh/docs/components/carousel/#spacing</code>
 ///     <code><![CDATA[
 /// Ui.Carousel[
 ///     Ui.CarouselContent.Class("-ml-4")[
@@ -74,7 +74,7 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Orientation</b></para>
 ///     <para>Use <c>.Orientation</c> to set the orientation of the carousel.</para>
-///     <code source="CarouselOrientationExample.cs" room="min-h-[32rem]">https://rask.sh/ui/components/carousel/#orientation</code>
+///     <code source="CarouselOrientationExample.cs" room="min-h-[32rem]">https://rask.sh/docs/components/carousel/#orientation</code>
 ///     <code><![CDATA[
 /// Ui.Carousel.Vertical[
 ///     Ui.CarouselContent[
@@ -96,7 +96,7 @@ namespace Rask;
 /// ]
 ///     ]]></code>
 ///     <para><b>API</b></para>
-///     <code source="CarouselApiExample.cs" room="sm:min-h-[32rem]">https://rask.sh/ui/components/carousel/#api</code>
+///     <code source="CarouselApiExample.cs" room="sm:min-h-[32rem]">https://rask.sh/docs/components/carousel/#api</code>
 ///     <para><b>Events</b></para>
 ///     <para>You can listen to events using the api instance from <c>setApi</c>.</para>
 ///     <para>See the <see href="https://www.embla-carousel.com/api/events/">Embla Carousel docs</see> for more information on using events.</para>
@@ -104,9 +104,9 @@ namespace Rask;
 ///     <code><![CDATA[
 /// Ui.Carousel.Autoplay(2000)["// ..."]
 ///     ]]></code>
-///     <code source="CarouselPluginExample.cs" room="sm:min-h-[32rem]">https://rask.sh/ui/components/carousel/#plugins</code>
+///     <code source="CarouselPluginExample.cs" room="sm:min-h-[32rem]">https://rask.sh/docs/components/carousel/#plugins</code>
 /// </remarks>
-/// <page address="/ui/components/carousel" title="Carousel" parts="Carousel CarouselContent CarouselItem CarouselPrevious CarouselNext" shares="UiBlock" search="Carousel component in C#, from shadcn/ui"
+/// <page address="/docs/components/carousel" title="Carousel" parts="Carousel CarouselContent CarouselItem CarouselPrevious CarouselNext" shares="UiBlock" search="Carousel component in C#, from shadcn/ui"
 ///     description="A carousel with motion and swipe. shadcn/ui's Carousel as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiCarousel
 {

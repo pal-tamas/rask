@@ -107,23 +107,18 @@ public sealed class KitStylesheetResolutionTests
         Assert.True(lookup.Success, "the sheet's lookup target moved.");
         Assert.Matches("DependsOnTargets=\"ResolveProjectReferences;", lookup.Value);
         Assert.Matches("DependsOnTargets=\"[^\"]*_RaskOldResolveStylesheet", TargetTag("RaskOldWriteStylesheet"));
-        Assert.Matches("DependsOnTargets=\"[^\"]*_RaskOldResolveStylesheet", TargetTag("_RaskOldAddStylesheetAsset"));
     }
 
     [Fact]
-    public void A_browser_app_serves_the_sheet_its_pages_link_from_where_the_kit_keeps_it()
+    public void A_project_that_names_only_a_host_is_asked_for_no_sheet_of_the_kits()
     {
-        // #1315: the WASM host links UiStylesheet.Href() whenever the kit is on and not compiled into the app's own
-        // sheet, and a browser app has no server to answer it — so the kit's sheet is one of its static web assets,
-        // at exactly the address the host links.
-        var target = _targets[_targets.IndexOf("<Target Name=\"_RaskOldAddStylesheetAsset\"", StringComparison.Ordinal)..];
-        target = target[..(target.IndexOf("</Target>", StringComparison.Ordinal) + "</Target>".Length)];
+        // No host brings the kit, or links its sheet. A browser app over Rask.Wasm alone failed its build for it.
+        var reference = _targets[_targets.IndexOf("<Target Name=\"_RaskOldResolveReference\"", StringComparison.Ordinal)..];
+        reference = reference[..reference.IndexOf("</Target>", StringComparison.Ordinal)];
 
-        Assert.Contains("'$(UsingMicrosoftNETSdkWebAssembly)' == 'true'", target, StringComparison.Ordinal);
-        Assert.Contains("'$(_RaskOldTailwind)' != 'true'", target, StringComparison.Ordinal);
-        Assert.Contains($"RelativePath=\"{UiStylesheet.Path.TrimStart('/')}\"", target, StringComparison.Ordinal);
-        Assert.Contains("<DefineStaticWebAssets", target, StringComparison.Ordinal);
-        Assert.Contains("<Error Condition=", target, StringComparison.Ordinal);
+        Assert.Contains("Rask.Old.csproj", reference, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask.Server", reference, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rask.Wasm", reference, StringComparison.Ordinal);
     }
 
     private static string TargetTag(string name)

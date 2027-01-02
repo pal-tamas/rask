@@ -28,7 +28,7 @@ public sealed partial class UiMessageGroup : UiPart
 
 /// <summary>Displays a message in a conversation, with optional avatar, header, footer, and alignment.</summary>
 /// <remarks>
-///     <code source="MessageDemoExample.cs" room="theme-blue">https://rask.sh/ui/components/message/</code>
+///     <code source="MessageDemoExample.cs" room="theme-blue">https://rask.sh/docs/components/message/</code>
 ///     <para>The <c>Message</c> component lays out a single message in a conversation. It handles the avatar, alignment, header, and footer around
 ///     the message surface.</para>
 ///     <para>For AI apps, you can render reasoning steps, tool calls and assistant messages using the <c>Message</c> component.</para>
@@ -78,7 +78,7 @@ public sealed partial class UiMessageGroup : UiPart
 ///     <para><b>Avatar</b></para>
 ///     <para>Use <c>MessageAvatar</c> to render an avatar next to the message. Set <c>.End</c> on the message to align the avatar to the end of the
 ///     message.</para>
-///     <code source="MessageAvatarExample.cs" room="theme-blue">https://rask.sh/ui/components/message/#avatar</code>
+///     <code source="MessageAvatarExample.cs" room="theme-blue">https://rask.sh/docs/components/message/#avatar</code>
 ///     <list type="table">
 ///         <listheader><term>align</term><description>Description</description></listheader>
 ///         <item><term><c>start</c></term><description>Align the message to the start of the conversation.</description></item>
@@ -87,15 +87,15 @@ public sealed partial class UiMessageGroup : UiPart
 ///     <para><b>Group</b></para>
 ///     <para>Use <c>MessageGroup</c> to stack consecutive messages from the same sender. Render an empty <c>MessageAvatar</c> on the earlier
 ///     messages to keep them aligned with the avatar on the last one.</para>
-///     <code source="MessageGroupExample.cs" room="theme-blue">https://rask.sh/ui/components/message/#group</code>
+///     <code source="MessageGroupExample.cs" room="theme-blue">https://rask.sh/docs/components/message/#group</code>
 ///     <para><b>Header and Footer</b></para>
 ///     <para>Use <c>MessageHeader</c> for a sender name and <c>MessageFooter</c> for metadata such as a delivery or read status.</para>
-///     <code source="MessageHeaderFooterExample.cs" room="theme-blue">https://rask.sh/ui/components/message/#header-and-footer</code>
+///     <code source="MessageHeaderFooterExample.cs" room="theme-blue">https://rask.sh/docs/components/message/#header-and-footer</code>
 ///     <para><b>Actions</b></para>
 ///     <para>Place message-level actions in <c>MessageFooter</c>, such as copy, retry, or feedback buttons.</para>
-///     <code source="MessageActionsExample.cs" room="theme-blue">https://rask.sh/ui/components/message/#actions</code>
+///     <code source="MessageActionsExample.cs" room="theme-blue">https://rask.sh/docs/components/message/#actions</code>
 ///     <para><b>Attachment</b></para>
-///     <code source="MessageAttachmentExample.cs" room="theme-blue">https://rask.sh/ui/components/message/#attachment</code>
+///     <code source="MessageAttachmentExample.cs" room="theme-blue">https://rask.sh/docs/components/message/#attachment</code>
 ///     <para><b>Accessibility</b></para>
 ///     <para><c>Message</c> is a presentational layout wrapper. Accessibility comes from the content you place inside it.</para>
 ///     <para><b><i>Label icon-only actions</i></b></para>
@@ -120,7 +120,7 @@ public sealed partial class UiMessageGroup : UiPart
 ///     <para>shadcn's <c>Message</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The message row wrapper.</para>
 /// </remarks>
-/// <page address="/ui/components/message" title="Message" parts="MessageGroup Message MessageAvatar MessageContent MessageHeader MessageFooter" shares="UiBlock" search="Message component in C#, from shadcn/ui"
+/// <page address="/docs/components/message" title="Message" parts="MessageGroup Message MessageAvatar MessageContent MessageHeader MessageFooter" shares="UiBlock" search="Message component in C#, from shadcn/ui"
 ///     description="Displays a message in a conversation, with optional avatar, header, footer, and alignment. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiMessage : UiPart
 {

@@ -39,7 +39,7 @@ public sealed class ServiceWorkerEndWasmTests(WasmExampleAppFixture app, Playwri
         """;
 
     private static readonly (string Slug, string Heading)[] Pages =
-        [("checkbox", "Checkbox"), ("radio", "Radio"), ("switch", "Switch"), ("select", "Select"), ("table", "Table")];
+        [("checkbox", "Checkbox"), ("radio-group", "Radio"), ("switch", "Switch"), ("select", "Select"), ("table", "Table")];
 
     [Fact]
     public Task A_worker_ended_right_after_it_answers_the_runtime_does_not_stop_the_page_booting() => RunAsync(async () =>

@@ -43,11 +43,11 @@ Shop/
   Shop.Tests/Features/Products/ProductTests.cs
 ```
 
-[`rask new`](https://rask.sh/docs/guides/rask-new/) has every file and every option.
+[`rask new`](https://rask.sh/docs/rask-new/) has every file and every option.
 
 ## The common mistake
 
 Looking for the place to register a page, a service, a table or a handler. There is none: the build finds what you declare.
 
-Next: [the first feature](https://rask.sh/docs/guides/02-first-feature/).
+Next: [the first feature](https://rask.sh/docs/02-first-feature/).
 */

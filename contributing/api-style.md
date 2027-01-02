@@ -146,7 +146,7 @@ finds half the story.
 
 `Add*` on `IServiceCollection`, `Use*` on `IApplicationBuilder` or an options builder, `Map*` on
 `IEndpointRouteBuilder`. These are borrowed words with settled meanings; a framework that redefines
-them makes every reader translate. Most apps never type them at all — [`RaskApp`](https://rask.sh/docs/guides/rask-new/)
+them makes every reader translate. Most apps never type them at all — [`RaskApp`](https://rask.sh/docs/rask-new/)
 wires the batteries — but the escape hatch obeys the same law as everything else.
 
 ### 11. Values are literals
@@ -159,7 +159,7 @@ var since = 3.Days.Ago;
 
 Not `TimeSpan.FromSeconds(3)` or `50 * 1024 * 1024`. The literals are plain `TimeSpan`s and `long`s, so they
 go anywhere the .NET type does; a count of one takes the singular (`1.Hour`), and
-[RASK092](https://rask.sh/docs/guides/diagnostics/#rask092) points out the slip.
+[RASK092](https://rask.sh/docs/diagnostics/#rask092) points out the slip.
 
 ### 12. Timing is a step at the end
 
@@ -290,4 +290,4 @@ exception from a mistake.
 
 - [Code analysis & analyzers](code-analysis.md) — the rest of the build's analyzer configuration.
 - [Development workflow](ci.md) — where this sits in the definition of done.
-- [Diagnostics](https://rask.sh/docs/guides/diagnostics/) — the RASK0xx errors that enforce the framework's own rules.
+- [Diagnostics](https://rask.sh/docs/diagnostics/) — the RASK0xx errors that enforce the framework's own rules.

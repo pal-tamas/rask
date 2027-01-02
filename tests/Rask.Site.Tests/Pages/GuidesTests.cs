@@ -17,7 +17,7 @@ public sealed partial class GuidesTests : ComponentTest
     {
         var html = Markdown.Source("# Title\n\nHello **world**.").ToHtml();
 
-        Assert.Contains("<div class=\"markdown-body prose\">", html);
+        Assert.Contains("<div class=\"markdown-body\">", html);
         Assert.Contains("Title", html);
         Assert.Contains("<strong>world</strong>", html);
     }
@@ -69,7 +69,7 @@ public sealed partial class GuidesTests : ComponentTest
     public void A_repository_link_is_rewritten_to_the_file_on_GitHub_resolved_from_its_own_folder()
     {
         // Two ways a link out of docs/ went wrong. A target that was not Markdown was left RELATIVE, so on
-        // /docs/guides/outbox it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
+        // /docs/outbox it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
         // file NAME, so a benchmark's own README became the repository's README.
         var html = Markdown
             .Source("[tests](../tests/Rask.Tests) and [baselines](../tests/Rask.Benchmarks.Sqlite/Baselines/README.md)")
@@ -140,7 +140,7 @@ public sealed partial class GuidesTests : ComponentTest
         var embedded = typeof(GuideCatalog).Assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith("raskdoc/", StringComparison.Ordinal) && n.EndsWith(".md", StringComparison.Ordinal))
             .Select(n => n["raskdoc/".Length..^".md".Length])
-            .Where(leaf => leaf != "README");
+            .Where(leaf => leaf is not ("README" or "docs" or "changelog"));
 
         foreach (var leaf in embedded)
         {
@@ -154,36 +154,8 @@ public sealed partial class GuidesTests : ComponentTest
         // GuidePage delegates to GuideChrome (a DI-ctor component), so it renders through a live context.
         var html = Rendered.Render(new GuidePage { Slug = "routing" }, TestServices.Default()).Html;
 
-        Assert.Contains("markdown-body", html);
-        Assert.Contains("All guides", html); // the back link
-        Assert.Contains("guide-chapters", html); // the Chapters TOC
-    }
-
-    [Fact]
-    public void A_page_that_is_gone_says_where_its_subject_is()
-    {
-        foreach (var (slug, place) in GuideCatalog.Elsewhere)
-        {
-            var html = Rendered.Render(new GuidePage { Slug = slug }, TestServices.Default()).Html;
-
-            var isGuide = GuideCatalog.Find(place) is not null;
-            Assert.Contains(isGuide ? $"href=\"/docs/guides/{place}/\"" : $"href=\"https://github.com/pal-tamas/rask/blob/main/{place}\"", html);
-            Assert.True(isGuide || File.Exists(Path.Combine(RepoPaths.Root, place)), $"{slug} leads to {place}, which is not there.");
-        }
-    }
-
-    [Fact]
-    public void Every_address_a_guide_ever_had_still_answers()
-    {
-        using var stream = typeof(GuideHistory).Assembly.GetManifestResourceStream(GuideHistory.ResourceName);
-        using var history = new StreamReader(stream!);
-
-        var ever = history.ReadToEnd().Split('\n').Select(static line => line.Trim())
-            .Where(static line => line.StartsWith("docs/", StringComparison.Ordinal) && line.EndsWith(".md", StringComparison.Ordinal))
-            .Select(static line => Path.GetFileNameWithoutExtension(line)).Where(static slug => slug != "README").Distinct(StringComparer.Ordinal);
-        var dead = ever.Where(static slug => GuideCatalog.Find(GuideCatalog.Resolve(slug)) is null && !GuideCatalog.Elsewhere.ContainsKey(slug)).ToArray();
-
-        Assert.True(dead.Length == 0, "Say where these pages' subjects are now, in GuideCatalog.Moved or Elsewhere: " + string.Join(", ", dead));
+        Assert.Contains("data-slot=\"code\"", html);
+        Assert.Contains("On This Page", html);
     }
 
     [Fact]
@@ -191,20 +163,11 @@ public sealed partial class GuidesTests : ComponentTest
         Assert.Equal(GuideCatalog.All.Select(static guide => guide.Slug).Distinct(StringComparer.Ordinal), GuideCatalog.All.Select(static guide => guide.Slug));
 
     [Fact]
-    public void A_moved_guide_leads_to_one_that_is_there()
-    {
-        foreach (var (from, to) in GuideCatalog.Moved)
-        {
-            Assert.True(GuideCatalog.Find(to) is not null, $"{from} leads to {to}, which is no guide.");
-        }
-    }
-
-    [Fact]
     public void A_guide_page_for_an_unknown_slug_renders_not_found()
     {
         var html = Rendered.Render(new GuidePage { Slug = "nope" }, TestServices.Default()).Html;
 
-        Assert.Contains("No guide found", html);
+        Assert.Contains("data-slot=\"empty\"", html);
         Assert.DoesNotContain("markdown-body", html);
     }
 

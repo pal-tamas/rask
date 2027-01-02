@@ -106,7 +106,7 @@ internal sealed class DeployConfig
 
     /// <summary>
     ///     Host directories mounted into the app's containers, each <c>host-path:container-path[:ro]</c>, such as the directory a
-    ///     database server writes its backups into (<see href="https://rask.sh/docs/guides/database-backups/">Database backups</see>).
+    ///     database server writes its backups into (<see href="https://rask.sh/docs/database-backups/">Database backups</see>).
     /// </summary>
     public string[]? Volumes { get; set; }
 

@@ -30,7 +30,7 @@ public sealed partial class UiTooltipContent
 
 /// <summary>A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.</summary>
 /// <remarks>
-///     <code source="TooltipDemoExample.cs">https://rask.sh/ui/components/tooltip/</code>
+///     <code source="TooltipDemoExample.cs">https://rask.sh/docs/components/tooltip/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Tooltip[
@@ -49,13 +49,13 @@ public sealed partial class UiTooltipContent
 ///     ]]></code>
 ///     <para><b>Side</b></para>
 ///     <para>Use <c>.Side</c> to change the position of the tooltip.</para>
-///     <code source="TooltipSidesExample.cs">https://rask.sh/ui/components/tooltip/#side</code>
+///     <code source="TooltipSidesExample.cs">https://rask.sh/docs/components/tooltip/#side</code>
 ///     <para><b>With Keyboard Shortcut</b></para>
-///     <code source="TooltipKeyboardExample.cs">https://rask.sh/ui/components/tooltip/#with-keyboard-shortcut</code>
+///     <code source="TooltipKeyboardExample.cs">https://rask.sh/docs/components/tooltip/#with-keyboard-shortcut</code>
 ///     <para><b>Disabled Button</b></para>
 ///     <para>Show a tooltip on a disabled button by wrapping it with a span.</para>
-///     <code source="TooltipDisabledExample.cs">https://rask.sh/ui/components/tooltip/#disabled-button</code>
+///     <code source="TooltipDisabledExample.cs">https://rask.sh/docs/components/tooltip/#disabled-button</code>
 /// </remarks>
-/// <page address="/ui/components/tooltip" title="Tooltip" parts="Tooltip TooltipTrigger TooltipContent" shares="UiBlock" search="Tooltip component in C#, from shadcn/ui"
+/// <page address="/docs/components/tooltip" title="Tooltip" parts="Tooltip TooltipTrigger TooltipContent" shares="UiBlock" search="Tooltip component in C#, from shadcn/ui"
 ///     description="A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it. In C#, with live examples." />
 public partial class UiTooltip;

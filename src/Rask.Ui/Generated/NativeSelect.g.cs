@@ -15,8 +15,8 @@ public static partial class Ui
 /// <summary>A styled native HTML select element with consistent design system integration.</summary>
 /// <remarks>
 ///     <para>import { InfoIcon } from "lucide-react"</para>
-///     <para>}&gt; For a styled select component, see the <see href="https://rask.sh/ui/components/select/">Select</see> component.</para>
-///     <code source="NativeSelectDemoExample.cs">https://rask.sh/ui/components/native-select/</code>
+///     <para>}&gt; For a styled select component, see the <see href="https://rask.sh/docs/components/select/">Select</see> component.</para>
+///     <code source="NativeSelectDemoExample.cs">https://rask.sh/docs/components/native-select/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.NativeSelect[
@@ -50,12 +50,12 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Groups</b></para>
 ///     <para>Use <c>NativeSelectOptGroup</c> to organize options into categories.</para>
-///     <code source="NativeSelectGroupsExample.cs">https://rask.sh/ui/components/native-select/#groups</code>
+///     <code source="NativeSelectGroupsExample.cs">https://rask.sh/docs/components/native-select/#groups</code>
 ///     <para><b>Disabled</b></para>
 ///     <para>Add <c>.Disabled</c> to the <c>NativeSelect</c> component to disable the select.</para>
-///     <code source="NativeSelectDisabledExample.cs">https://rask.sh/ui/components/native-select/#disabled</code>
+///     <code source="NativeSelectDisabledExample.cs">https://rask.sh/docs/components/native-select/#disabled</code>
 ///     <para><b>Invalid</b></para>
-///     <code source="NativeSelectInvalidExample.cs">https://rask.sh/ui/components/native-select/#invalid</code>
+///     <code source="NativeSelectInvalidExample.cs">https://rask.sh/docs/components/native-select/#invalid</code>
 ///     <para><b>Native Select vs Select</b></para>
 ///     <list type="bullet">
 ///         <item><description>Use <c>NativeSelect</c> for native browser behavior, better performance, or mobile-optimized
@@ -71,7 +71,7 @@ public static partial class Ui
 /// ]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/native-select" title="Native Select" parts="NativeSelect NativeSelectOption NativeSelectOptGroup" shares="UiBlock" search="Native Select component in C#, from shadcn/ui"
+/// <page address="/docs/components/native-select" title="Native Select" parts="NativeSelect NativeSelectOption NativeSelectOptGroup" shares="UiBlock" search="Native Select component in C#, from shadcn/ui"
 ///     description="A styled native HTML select element with consistent design system integration. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiNativeSelect
 {

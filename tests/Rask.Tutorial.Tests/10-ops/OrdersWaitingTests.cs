@@ -28,6 +28,6 @@ public sealed class OrdersWaitingTests
 Answering `Unhealthy` for work that waits. `rask deploy` takes that for a broken version and never lets it in. `Degraded` answers
 200 and says so in its text.
 
-Next: [the shop goes live](https://rask.sh/docs/guides/11-deploy/). More: [the dashboard](https://rask.sh/docs/guides/dashboard/),
-[observability](https://rask.sh/docs/guides/observability/).
+Next: [the shop goes live](https://rask.sh/docs/11-deploy/). More: [the dashboard](https://rask.sh/docs/dashboard/),
+[observability](https://rask.sh/docs/observability/).
 */

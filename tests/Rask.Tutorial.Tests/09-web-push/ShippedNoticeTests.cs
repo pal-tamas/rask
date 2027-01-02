@@ -33,7 +33,7 @@ public sealed class ShippedNoticeTests
 ## The keys
 
 `rask new` wrote a pair for development into `appsettings.Development.json`, which stays out of the repository. Production gets a
-pair of its own, made once with `VapidKeys.Generate()` and given to the [deploy](https://rask.sh/docs/guides/11-deploy/):
+pair of its own, made once with `VapidKeys.Generate()` and given to the [deploy](https://rask.sh/docs/11-deploy/):
 
 ```bash
 rask deploy --env Rask:Push:VapidKeys:PublicKey=... --env Rask:Push:VapidKeys:PrivateKey=...
@@ -43,5 +43,5 @@ rask deploy --env Rask:Push:VapidKeys:PublicKey=... --env Rask:Push:VapidKeys:Pr
 
 Asking for the permission as the page opens. A browser refuses that, and a reader who says no is not asked again.
 
-Next: [is it all running?](https://rask.sh/docs/guides/10-ops/) More: [push notifications](https://rask.sh/docs/guides/webpush/).
+Next: [is it all running?](https://rask.sh/docs/10-ops/) More: [push notifications](https://rask.sh/docs/webpush/).
 */

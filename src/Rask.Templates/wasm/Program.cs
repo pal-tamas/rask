@@ -1,7 +1,7 @@
 using Company.RaskServer.Features.Shared;
 using Rask.Wasm;
 
-// Served under a sub-path (GitHub Pages)? Publish with -p:RaskPathBase=/<repo> — see https://rask.sh/docs/guides/wasm/.
+// Served under a sub-path (GitHub Pages)? Publish with -p:RaskPathBase=/<repo> — see https://rask.sh/docs/wasm/.
 var host = WasmHostBuilder.CreateDefault();
 // rask:if pwa
 // Installable PWA: the framework injects <link rel="manifest"> + <meta name="theme-color"> at boot.

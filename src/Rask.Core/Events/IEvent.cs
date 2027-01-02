@@ -13,7 +13,7 @@ namespace Rask;
 ///     <list type="table">
 ///         <listheader><term>Listener</term><description>When it runs</description></listheader>
 ///         <item><term><c>static Task On(E e)</c></term><description>after the save, from the database, until it succeeds</description></item>
-///         <item><term><c>[Job(Lane = "loads")] static Task On(E e)</c></term><description>the same as a <see href="https://rask.sh/docs/guides/jobs/">job</see> of its own, for one that takes long</description></item>
+///         <item><term><c>[Job(Lane = "loads")] static Task On(E e)</c></term><description>the same as a <see href="https://rask.sh/docs/jobs/">job</see> of its own, for one that takes long</description></item>
 ///         <item><term><c>[Immediate] static Task On(E e)</c></term><description>right after the save, in memory; lost if the process ends just then</description></item>
 ///         <item><term><c>Task On(E e)</c> on a component</term><description>on every open page that shows it</description></item>
 ///     </list>

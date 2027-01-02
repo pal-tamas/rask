@@ -9,7 +9,7 @@ namespace Rask.Generators.Shared;
 
 /// <summary>
 ///     Which symbols of an app can only run on the server — the classification the browser build, the readiness rules and the
-///     call-site freezing share (<c>https://rask.sh/docs/guides/render-modes/#what-cannot-run-in-a-browser</c>).
+///     call-site freezing share (<c>https://rask.sh/docs/render-modes/#what-cannot-run-in-a-browser</c>).
 /// </summary>
 /// <remarks>
 ///     <para>

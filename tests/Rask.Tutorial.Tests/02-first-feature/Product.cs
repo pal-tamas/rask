@@ -62,6 +62,6 @@ public sealed partial class Product : Aggregate<ProductId>
 /*
 You write no id type, no table and no registration. The build makes `ProductId`, the requests the forms fill in
 (`Product.CreateRequest`, `Product.UpdateRequest`) and the reads (`Product.Where(…)`, `Product.OrderBy(…)`, `Product.Count()`).
-A setter is private: a public one is an error, [RASK084](https://rask.sh/docs/guides/diagnostics/#rask084).
-[Aggregates and value objects](https://rask.sh/docs/guides/domain/) has the rest.
+A setter is private: a public one is an error, [RASK084](https://rask.sh/docs/diagnostics/#rask084).
+[Aggregates and value objects](https://rask.sh/docs/domain/) has the rest.
 */

@@ -67,7 +67,7 @@ public sealed partial class LlmsTextTests
             "sqlite.md");
 
         // A guide becomes its page on the site — fragment kept, slash on, so it is the canonical URL.
-        Assert.Contains("](https://rask.sh/docs/guides/routing/#route-parameters)", twin, StringComparison.Ordinal);
+        Assert.Contains("](https://rask.sh/docs/routing/#route-parameters)", twin, StringComparison.Ordinal);
 
         // Anything that is not a guide is a file in the repository, where it lives — Markdown or not, with
         // its title kept.
@@ -83,7 +83,7 @@ public sealed partial class LlmsTextTests
 
         // Absolute links are the author's and stay as written; reference definitions are links too.
         Assert.Contains("](https://example.com/x.md)", twin, StringComparison.Ordinal);
-        Assert.Contains("[ref]: https://rask.sh/docs/guides/testing/#behaviors", twin, StringComparison.Ordinal);
+        Assert.Contains("[ref]: https://rask.sh/docs/testing/#behaviors", twin, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed partial class LlmsTextTests
             "apis/geolocation.md");
 
         // Climbing a directory to reach a guide still reaches the guide.
-        Assert.Contains("](https://rask.sh/docs/guides/browser-apis/)", twin, StringComparison.Ordinal);
+        Assert.Contains("](https://rask.sh/docs/browser-apis/)", twin, StringComparison.Ordinal);
 
         // A sibling is a sibling — docs/apis/notes.md, not docs/notes.md.
         Assert.Contains("](https://github.com/pal-tamas/rask/blob/main/docs/apis/notes.md)", twin, StringComparison.Ordinal);
@@ -115,7 +115,7 @@ public sealed partial class LlmsTextTests
         var inline = LlmsText.Twin("Call `handlers[0](context)`, then read [the CLI](cli.md).\n", "cqrs.md");
 
         Assert.Contains("`handlers[0](context)`", inline, StringComparison.Ordinal);
-        Assert.Contains("[the CLI](https://rask.sh/docs/guides/cli/)", inline, StringComparison.Ordinal);
+        Assert.Contains("[the CLI](https://rask.sh/docs/cli/)", inline, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed partial class LlmsTextTests
     {
         // Over the real docs rather than a sample, because the docs are where the link shapes nobody thought
         // of live. It checked ".md" targets only, and so could not see ../tests/Rask.Tests and a dozen
-        // links like it — served from /docs/guides/, every one of them 404s. Any relative or site-rooted link
+        // links like it — served from /docs/, every one of them 404s. Any relative or site-rooted link
         // left in prose is a failure; code is exempt, for the reason the twin leaves it alone.
         var leftovers = new List<string>();
         foreach (var guide in GuideCatalog.All)
@@ -171,14 +171,15 @@ public sealed partial class LlmsTextTests
         {
             var written = LlmsText.WriteAll(root);
 
-            Assert.Equal(GuideCatalog.All.Length + global::Rask.Site.Kit.KitPages.All.Count, written);
+            Assert.Equal(2 + GuideCatalog.All.Length + global::Rask.Site.Kit.KitPages.All.Count, written);
+            Assert.True(File.Exists(Path.Combine(root, "docs.md")));
             Assert.Equal(LlmsText.Index(), File.ReadAllText(Path.Combine(root, "llms.txt")));
             Assert.True(File.Exists(Path.Combine(root, "llms-full.txt")));
 
-            // /docs/guides/outbox/ is the page; /docs/guides/outbox.md is the twin beside its directory.
-            Assert.Equal("/docs/guides/outbox.md", LlmsText.MarkdownPath("outbox"));
-            Assert.True(File.Exists(Path.Combine(root, "docs", "guides", "outbox.md")));
-            Assert.True(File.Exists(Path.Combine(root, "ui", "components", "button.md")));
+            // /docs/outbox/ is the page; /docs/outbox.md is the twin beside its directory.
+            Assert.Equal("/docs/outbox.md", LlmsText.MarkdownPath("outbox"));
+            Assert.True(File.Exists(Path.Combine(root, "docs", "outbox.md")));
+            Assert.True(File.Exists(Path.Combine(root, "docs", "components", "button.md")));
         }
         finally
         {

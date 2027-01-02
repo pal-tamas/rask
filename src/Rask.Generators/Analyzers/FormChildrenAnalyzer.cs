@@ -33,7 +33,7 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
-    ///         Form.Model(Model)[Ui.Input.Bind(() => Model.Data!.Name)];   // RASK385
+    ///         Form.Model(Model)[Ui.Field.Bind(() => Model.Data!.Name)];   // RASK385
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
@@ -47,7 +47,7 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
     ///     private Query<Signup> Model => Query(() => Task.FromResult(new Signup()));
     ///
     ///     protected override Component? Render() =>
-    ///         Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name)]];
+    ///         Form.Model(Model)[r => [Ui.Field.Bind(() => r.Name)]];
     /// }
     ///     ]]></code>
     /// </example>

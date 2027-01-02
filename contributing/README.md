@@ -32,7 +32,7 @@ formatted on the owner's machine: the commands below are what CI runs.
      tests before it.
 4. **Benchmarks** for a render or live-runtime hot path (`run-benchmarks`): move a budget on purpose, in the same commit,
    and quote the delta in its message.
-5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `https://rask.sh/docs/guides/ai-agents/`; one or two lines
+5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `https://rask.sh/docs/ai-agents/`; one or two lines
    in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 6. **Review**: security, performance, memory (`rask-review`).
 7. **Land**: a Conventional Commit, `origin/main` merged in, pushed to `ci/<topic>`, green.
@@ -42,7 +42,7 @@ formatted on the owner's machine: the commands below are what CI runs.
 - MSBuild node reuse is off for every build from the root (`Directory.Build.rsp`): the scoped-asset bake is not safe across
   reused workers. Working on `Rask.Wasm.Tasks`, run `dotnet build-server shutdown` before you judge a change: a reused node
   keeps the previous task assembly. Do not add `-m:1`.
-- The inner loop is `rask dev` ([what hot-reloads](https://rask.sh/docs/guides/rask-dev/#what-an-edit-does)). Its gate is
+- The inner loop is `rask dev` ([what hot-reloads](https://rask.sh/docs/rask-dev/#what-an-edit-does)). Its gate is
   `scripts/run-watch-e2e.sh`: run it when you touch the hot-reload coordinator, the scoped-asset registry, the generated
   registries or `rask dev`. Hot reload of a WASM runtime is covered by no test.
 - `CHANGELOG.md` and `client-bundle-size.csv` merge by themselves when two branches only add

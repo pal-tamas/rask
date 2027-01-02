@@ -26,7 +26,7 @@ public sealed partial class HomePage : Component
                         ]
                     ],
                     Ui.CardFooter.Class("justify-end")[
-                        Ui.Button.Href("https://rask.sh/docs/guides/00-overview/")["Start the tutorial", Lucide.ArrowRight]
+                        Ui.Button.Href("https://rask.sh/docs/00-overview/")["Start the tutorial", Lucide.ArrowRight]
                     ]
                 ]
             ],

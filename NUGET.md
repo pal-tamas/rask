@@ -1,26 +1,9 @@
-<div align="center">
+<!-- Written by scripts/docs/readme.cs from the site's identity, the Introduction and the Counter that compiles (tests/Rask.Ui.Sample/CounterPage.cs). Edit those. -->
+# Rask
 
-<img alt="Rask" src="https://raw.githubusercontent.com/pal-tamas/rask/main/assets/rask-logo.svg" width="280">
+Rask is the full-stack .NET web framework: UI, data, auth, background jobs, realtime and deploy in one C# codebase, for a team of one or fifty.
 
-### The full-stack .NET web framework — for a team of one or fifty.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/pal-tamas/rask/blob/main/LICENSE)
-![.NET](https://img.shields.io/badge/.NET-10-512BD4)
-
-</div>
-
-UI, data, auth, background work, realtime and deploy — all in C#, in one codebase, on standard ASP.NET
-Core and EF Core: Rask.Data and source-generated CQRS, accounts, background jobs, email, an outbox,
-cache and file storage on your own database, realtime subscriptions, multi-tenancy, full-text search,
-the `/_rask` operator console, and `rask new` / `rask db` / `rask deploy` from the CLI. SQLite is the
-production default; PostgreSQL and SQL Server are a package away. Small teams ship like big ones, and
-one developer can still ship the whole thing alone. Guides: [rask.sh/docs](https://rask.sh/docs/).
-
-The UI is C# too. Write components as plain C# classes that return a tree of HTML from `Render()`:
-state is a field, and an event handler is a delegate. The *same* component code runs server-rendered with live WebSocket
-updates or fully client-side on WebAssembly.
-
-Rask builds on ASP.NET Core and EF Core rather than replacing them.
+Components are plain C# classes that return a tree of HTML from `Render()`: state is a field, and an event handler is a delegate.
 
 ```csharp
 [Route("/counter")]
@@ -33,122 +16,42 @@ public sealed partial class Counter : Component
 }
 ```
 
-## Install
-
-> **Prerequisites: none.** The installer below adds whatever is missing — the **.NET SDK** and the
-> `wasm-tools` workload the WASM templates need — all under `$HOME`, no
-> `sudo`. Already have the .NET 11 SDK? `dotnet tool install -g Rask.Cli` is the whole story.
+Every guide shows an example that compiles, the rule and the common mistake. New here? Getting started takes ten minutes, and the tutorial builds a whole shop.
 
 ```bash
-curl -sSL https://rask.sh/rask.sh | sh   # the rask CLI — scaffold, migrate, run, deploy
-rask new MyApp                            # batteries included; or: -t wasm
-rask dev                                  # run with hot reload — the first migration is already applied
-rask deploy --host you@box --domain app.example.com       # build + run on one box, over SSH
+curl -sSL https://rask.sh/rask.sh | sh
+rask new MyApp
+cd MyApp && rask dev
 ```
 
-Or add to an existing project. **Pick a host** — each brings `Rask`, the shared core, and its batteries:
+## The install
 
-```bash
-dotnet add package Rask.Server            # ASP.NET: live pages over WebSockets plus every battery, all on
-dotnet add package Rask.Wasm              # client-side WebAssembly, with the client halves of the batteries
-dotnet add package Rask.Spa.Hosting       # serve a Rask WebAssembly app from an ASP.NET host
-```
+Nothing preinstalled: the installer brings the .NET SDK with it, under `$HOME`, with no `sudo`. On Windows it is `irm https://rask.sh/rask.ps1 | iex`. Add `--template wasm` to `rask new` for a standalone browser app. Accounts and cookie sign-in are already on.
 
-A library of components used by either host references the core alone: `dotnet add package Rask`.
+## Guides
 
-Tailwind is not on that list because it is not a package: the compiler ships inside `Rask.Server` and
-`Rask.Wasm`, so either puts it in your build. Add a `Styles/app.css` holding
-`@import "./vendor/rask-ui.css";` — Tailwind and the UI kit in one line — and `dotnet build` compiles it into
-ONE stylesheet that `RaskApp` and the WASM host link: no npm, no config file, nothing to switch on.
+- [Installation](https://rask.sh/docs/installation/)
+- [Getting started](https://rask.sh/docs/getting-started/)
+- [Building with an AI assistant](https://rask.sh/docs/ai-agents/)
+- [The tutorial: a whole shop](https://rask.sh/docs/00-overview/)
 
-With `Rask.Server`, this is the whole of `Program.cs` — every battery is on, and the file says only what
-this app does *without*:
+The rest, by subject:
 
-```csharp
-var app = RaskApp.Create(args);
+- [Data](https://rask.sh/docs/domain/)
+- [Auth](https://rask.sh/docs/authentication/)
+- [Backend services](https://rask.sh/docs/jobs/)
+- [Realtime](https://rask.sh/docs/webpush/)
+- [Frontend](https://rask.sh/docs/building-components/)
+- [Forms](https://rask.sh/docs/forms/)
+- [Languages](https://rask.sh/docs/localization/)
+- [Command line](https://rask.sh/docs/cli/)
+- [Deploy & operate](https://rask.sh/docs/deployment/)
+- [Testing](https://rask.sh/docs/testing/)
+- [Browser & devices](https://rask.sh/docs/wasm/)
+- [Advanced](https://rask.sh/docs/code-analysis/)
 
-app.Configure(c => c.Data.Off());   // this app keeps no database
+[All guides](https://rask.sh/docs/)
 
-app.Run<App>();
-```
+## License
 
-`rask new` writes it for you: `RaskApp.Create(args).Run<App>();` with every battery on, and the
-`Configure` line above when you scaffold with `--no-data`. There is no `DbContext` to write either —
-`RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes in
-three steps — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the
-row once and writes only what changed, refusing a row someone else changed or deleted since; showing a row reads the
-read face (`Order.Where(…)`) or the form model (`Order.Model(id)`) instead.
-
-**The batteries, one by one** — each is also a package of its own, for a host assembled by hand: an
-`AddRaskX<AppDbContext>()` call plus a `modelBuilder.AddRaskX()` schema line:
-
-```bash
-dotnet add package Rask.Data              # declare a model and that is the data layer (no DbContext to write)
-dotnet add package Rask.Wire              # reflection-free JSON primitives the generated codecs call
-dotnet add package Rask.Auth             # accounts: register, sign in, sign out, confirm, reset
-dotnet add package Rask.Auth.Client      # the same flows from a WebAssembly client
-dotnet add package Rask.Jobs              # durable background jobs
-dotnet add package Rask.Mail              # transactional email queue
-dotnet add package Rask.Cache             # read-through cache
-dotnet add package Rask.Outbox            # transactional outbox for domain events
-dotnet add package Rask.Storage           # keep uploaded files, with a row per file on your database
-dotnet add package Rask.Logging           # durable log store (its own SQLite file)
-dotnet add package Rask.Dashboard         # the /_rask operator dashboard over every pillar
-dotnet add package Rask.Old               # the component kit those surfaces are drawn with
-dotnet add package Rask.DevTools          # the in-page devtools (wire, component tree), Debug-only, absent from every Release publish
-dotnet add package Rask.WebPush           # Web Push: subscribers on your database, Push.Send(message) to reach them
-dotnet add package Rask.Xlsx            # an Excel workbook from headings and rows, and back: Xlsx.Write(sheet, headings, rows), Xlsx.Read(file), zero dependencies
-dotnet add package Rask.Pdf             # a PDF of a page as its user sees it: await Pdf.From(Routes.Report(id)), headless Chromium from the build
-```
-
-**Database** — SQLite, treated as a real production database:
-
-```bash
-dotnet add package Rask.SQLite                        # production pragmas (WAL, busy_timeout) via UseRaskSqlite
-dotnet add package Rask.SQLite.EntityFrameworkCore    # the EF Core provider glue
-dotnet add package Rask.SQLite.Litestream             # managed continuous replication
-dotnet add package Rask.SQLite.Snapshots              # scheduled Online-Backup-API copies
-```
-
-SQLite stays the default. When one box is no longer enough:
-
-```bash
-dotnet add package Rask.Postgres                      # PostgreSQL via UseRaskPostgres: session timeouts + retry
-dotnet add package Rask.SqlServer                     # SQL Server via UseRaskSqlServer: XACT_ABORT, lock timeout + retry
-```
-
-**UI and testing:**
-
-```bash
-dotnet add package Rask.Ui                            # shadcn/ui's components as typed C#, in its nova and vega looks
-dotnet add package Rask.Testing                       # render + drive components in unit tests
-dotnet add package Rask.Testing.Data                  # User.SignIn + database.Arrange: data-app test setup
-dotnet add package Rask.Testing.Playwright            # await page.WaitForRask() in Playwright browser tests
-```
-
-## Why Rask
-
-I wanted the whole web app in C#, front end included. So Rask makes a component a plain C# class that returns a tree, runs
-the *same* code on Server or WASM, and treats the network as the bottleneck (a state change ships a minimal diff, not
-the page). It's a craft project built in the open, deep on Roslyn source generators and tree diffing.
-
-- **One component model, two hosts** — the same C# component runs Server (live diff over WS) or WASM.
-- **Markup is a chain** — a Roslyn generator emits `Div.Class("panel")`, `Counter.Start(3)` and type-safe routes, so the IDE lists every step and a missing one is a compile error.
-- **Scoped CSS & TypeScript** — sibling `Component.css`/`Component.ts`, compiled with no npm, content-addressed and cached; the component calls its script's exports as typed private methods (`await Width(_box)`).
-- **Routing, lifecycle, forms, validation, auth** — batteries included, no JavaScript required.
-- **Toast messages** — `Toast.Success("Saved")`, nothing injected: transient messages that survive a client-side navigation.
-- **Tiny live updates** — a minimal edit-op diff ships instead of the whole page.
-- **Slow-link aware** — WASM boot shows download progress; a slow Server round-trip surfaces a pending bar.
-
-## Links
-
-- 📖 **[Documentation](https://rask.sh/docs/)** ·
-  [Getting started](https://rask.sh/docs/guides/getting-started/) ·
-  [Configuration](https://rask.sh/docs/guides/configuration/) ·
-  [Observability](https://rask.sh/docs/guides/observability/) ·
-  [Accessibility](https://rask.sh/docs/guides/accessibility/)
-- 🚀 **[Live demo](https://rask.sh/docs/)**
-- 💻 **[Source & README](https://github.com/pal-tamas/rask)**
-- 🤖 **[AI assistant guide](https://github.com/pal-tamas/rask/blob/main/llms.txt)**
-
-Licensed under MIT.
+MIT License, © 2026 Tamas Pal and Rask contributors: see [LICENSE](https://github.com/pal-tamas/rask/blob/main/LICENSE). To help, read [CONTRIBUTING](https://github.com/pal-tamas/rask/blob/main/.github/CONTRIBUTING.md).

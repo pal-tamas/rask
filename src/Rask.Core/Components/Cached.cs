@@ -23,7 +23,7 @@ namespace Rask.Core.Components;
 ///     </list>
 ///     <para>
 ///         A kept copy is markup alone. A button with a handler or a bound input inside is refused, as nothing would answer it. A cache for
-///         values is <see href="https://rask.sh/docs/guides/cache/">Cache</see>.
+///         values is <see href="https://rask.sh/docs/cache/">Cache</see>.
 ///     </para>
 ///     <para>
 ///         When it is unknown who is looking, the part is drawn and not kept. With <c>AddHybridCache()</c> several servers share one
@@ -58,7 +58,7 @@ namespace Rask.Core.Components;
 /// </example>
 /// <example>
 ///     <para>Drawn again only when its time is over:</para>
-///     <code source="CachedReportDemo.cs">// CachedReportDemo.cs, running at https://rask.sh/docs/guides/cached-fragments/</code>
+///     <code source="CachedReportDemo.cs">// CachedReportDemo.cs, running at https://rask.sh/docs/cached-fragments/</code>
 /// </example>
 /// <page address="cached-fragments" title="Cached parts of a page" group="Frontend" order="15" steps="none" search="Fragment caching in C#: draw once, serve to many" />
 public sealed class Cached : Component, ICarriesHandSteps

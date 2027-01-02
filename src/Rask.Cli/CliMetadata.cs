@@ -9,7 +9,7 @@ namespace Rask.Cli;
 /// <remarks>
 ///     <para>
 ///         Open a new terminal afterwards, so that it finds <c>rask</c>. An SDK you have is used and left as it is. Docker is not installed;
-///         you need it for the first <see href="https://rask.sh/docs/guides/deployment/">deploy</see>.
+///         you need it for the first <see href="https://rask.sh/docs/deployment/">deploy</see>.
 ///     </para>
 ///     <para>To see each step without taking it, or to leave one out:</para>
 ///     <code lang="bash">
@@ -57,7 +57,7 @@ namespace Rask.Cli;
 /// irm https://rask.sh/rask.ps1 | iex
 ///     </code>
 /// </example>
-/// <page address="installation" description="Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder." title="Installing Rask" group="Start here" order="2" steps="none" search="Install the CLI and the .NET SDK with one command" />
+/// <page address="installation" description="Install Rask with one line on macOS, Linux or Windows: the .NET SDK, the rask tool, dotnet-ef and the WebAssembly workload, in your home folder." title="Installation" group="Start here" order="1" steps="none" search="Install the CLI and the .NET SDK with one command" />
 internal static class CliMetadata
 {
     public static string Version { get; } = ResolveVersion();

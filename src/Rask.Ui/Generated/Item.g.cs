@@ -74,7 +74,7 @@ public sealed partial class UiItemSeparator : UiPart
 
 /// <summary>A versatile component for displaying content with media, title, description, and actions.</summary>
 /// <remarks>
-///     <code source="ItemDemoExample.cs">https://rask.sh/ui/components/item/</code>
+///     <code source="ItemDemoExample.cs">https://rask.sh/docs/components/item/</code>
 ///     <para>The <c>Item</c> component is a straightforward flex container that can house nearly any type of content. Use it to display a title,
 ///     description, and actions. Group it with the <c>ItemGroup</c> component to create a list of items.</para>
 ///     <para><b>Usage</b></para>
@@ -108,28 +108,28 @@ public sealed partial class UiItemSeparator : UiPart
 ///     <para>If you only need to display content such as a title, description, and actions, use <c>Item</c>.</para>
 ///     <para><b>Variant</b></para>
 ///     <para>Use <c>.Variant</c> to change the visual style of the item.</para>
-///     <code source="ItemVariantExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#variant</code>
+///     <code source="ItemVariantExample.cs" room="min-h-96">https://rask.sh/docs/components/item/#variant</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Size</c> to change the size of the item. Available sizes are <c>default</c>, <c>sm</c>, and <c>xs</c>.</para>
-///     <code source="ItemSizeExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#size</code>
+///     <code source="ItemSizeExample.cs" room="min-h-96">https://rask.sh/docs/components/item/#size</code>
 ///     <para><b>Icon</b></para>
 ///     <para>Use <c>ItemMedia</c> with <c>.Icon</c> to display an icon.</para>
-///     <code source="ItemIconExample.cs">https://rask.sh/ui/components/item/#icon</code>
+///     <code source="ItemIconExample.cs">https://rask.sh/docs/components/item/#icon</code>
 ///     <para><b>Avatar</b></para>
 ///     <para>You can use <c>ItemMedia</c> with <c>.Avatar</c> to display an avatar.</para>
-///     <code source="ItemAvatarExample.cs">https://rask.sh/ui/components/item/#avatar</code>
+///     <code source="ItemAvatarExample.cs">https://rask.sh/docs/components/item/#avatar</code>
 ///     <para><b>Image</b></para>
 ///     <para>Use <c>ItemMedia</c> with <c>.Image</c> to display an image.</para>
-///     <code source="ItemImageExample.cs">https://rask.sh/ui/components/item/#image</code>
+///     <code source="ItemImageExample.cs">https://rask.sh/docs/components/item/#image</code>
 ///     <para><b>Group</b></para>
 ///     <para>Use <c>ItemGroup</c> to group related items together.</para>
-///     <code source="ItemGroupExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#group</code>
+///     <code source="ItemGroupExample.cs" room="min-h-96">https://rask.sh/docs/components/item/#group</code>
 ///     <para><b>Header</b></para>
 ///     <para>Use <c>ItemHeader</c> to add a header above the item content.</para>
-///     <code source="ItemHeaderExample.cs" room="min-h-96">https://rask.sh/ui/components/item/#header</code>
+///     <code source="ItemHeaderExample.cs" room="min-h-96">https://rask.sh/docs/components/item/#header</code>
 ///     <para><b>Link</b></para>
 ///     <para>The hover and focus states will be applied to the anchor element.</para>
-///     <code source="ItemLinkExample.cs">https://rask.sh/ui/components/item/#link</code>
+///     <code source="ItemLinkExample.cs">https://rask.sh/docs/components/item/#link</code>
 ///     <code><![CDATA[
 /// Ui.Item.Href("/dashboard")[
 ///     Ui.ItemMedia.Icon[Lucide.Home],
@@ -140,11 +140,11 @@ public sealed partial class UiItemSeparator : UiPart
 /// ]
 ///     ]]></code>
 ///     <para><b>Dropdown</b></para>
-///     <code source="ItemDropdownExample.cs">https://rask.sh/ui/components/item/#dropdown</code>
+///     <code source="ItemDropdownExample.cs">https://rask.sh/docs/components/item/#dropdown</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>The main component for displaying content with media, title, description, and actions.</para>
 /// </remarks>
-/// <page address="/ui/components/item" title="Item" parts="ItemGroup ItemSeparator Item ItemMedia ItemContent ItemTitle ItemDescription ItemActions ItemHeader ItemFooter" shares="UiBlock" search="Item component in C#, from shadcn/ui"
+/// <page address="/docs/components/item" title="Item" parts="ItemGroup ItemSeparator Item ItemMedia ItemContent ItemTitle ItemDescription ItemActions ItemHeader ItemFooter" shares="UiBlock" search="Item component in C#, from shadcn/ui"
 ///     description="A versatile component for displaying content with media, title, description, and actions. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiItem : UiLinkPart
 {

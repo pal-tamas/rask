@@ -15,7 +15,7 @@ namespace Rask.Core.Live;
 ///     <para>
 ///         <c>dotnet publish</c> then writes a file for each page whose address is fixed, with what its <c>OnMount</c> loads. For an
 ///         address with a part that varies, this interface names the ones there are. A page is written once for each language, when the
-///         <see href="https://rask.sh/docs/guides/url-per-language/">languages are in the address</see>.
+///         <see href="https://rask.sh/docs/url-per-language/">languages are in the address</see>.
 ///     </para>
 ///     <para>
 ///         The publish names what it left out: an address nobody spelled out, a page that threw or did not finish in 30 seconds. Those work

@@ -94,7 +94,7 @@ public sealed class SubmitTests(RaskSite<Program> site) : IClassFixture<RaskSite
         await journey.Step("saves it", async () => took = await Timed(page.Submit));
 
         Assert.True(took < Quick, $"Submit took {took}");
-        Assert.True(await page.Locator("[data-ui-toast]").Filter(new() { HasText = "Saved Cy." }).First.IsVisibleAsync());
+        Assert.True(await page.Locator("[data-slot=toast]").Filter(new() { HasText = "Saved Cy." }).First.IsVisibleAsync());
         Assert.Empty(journey.Problems);
     }
 
@@ -111,7 +111,7 @@ public sealed class SubmitTests(RaskSite<Program> site) : IClassFixture<RaskSite
         await journey.Step("saves it", async () => took = await Timed(page.Submit), _ => true);
 
         Assert.True(took < Quick, $"Submit took {took}");
-        Assert.True(await page.Locator("[data-ui-toast], [role=alert]").Filter(new() { HasText = "save failed" }).First.IsVisibleAsync());
+        Assert.True(await page.Locator("[data-slot=toast], [role=alert]").Filter(new() { HasText = "save failed" }).First.IsVisibleAsync());
         Assert.Equal("Di", await page.Locator("input[name=Text]").InputValueAsync());
         Assert.Equal("", await page.Locator("#said").TextContentAsync());
     }

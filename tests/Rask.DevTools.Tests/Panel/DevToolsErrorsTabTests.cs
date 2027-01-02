@@ -68,7 +68,7 @@ public sealed class DevToolsErrorsTabTests
         var (page, app) = Logs();
         var tab = Tab(page, app);
 
-        var rows = tab.FindAll("[data-ui-card]").Select(r => r.TextContent).ToList();
+        var rows = tab.FindAll("[data-slot=\"card\"]").Select(r => r.TextContent).ToList();
 
         // Newest first: the handler fault, then the app-wide warning.
         Assert.Equal(2, rows.Count);
@@ -121,6 +121,10 @@ public sealed class DevToolsErrorsTabTests
         Assert.DoesNotContain("4711", href);
         Assert.Equal("noopener noreferrer", link.Attributes["rel"]);
         Assert.Contains("Chrome 131", tab.Find("textarea").TextContent);
+
+        await tab.On("input[id^=\"report-title\"]").Input("A list loses its last row");
+
+        Assert.Contains("title=A%20list%20loses%20its%20last%20row", System.Net.WebUtility.HtmlDecode(tab.Find("a[target=\"_blank\"]").Attributes["href"]));
     }
 
     [Fact]

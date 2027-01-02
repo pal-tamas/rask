@@ -16,7 +16,7 @@ public static partial class Ui
 
 /// <summary>Displays an inline status, system note, bordered row, or labeled separator in a conversation.</summary>
 /// <remarks>
-///     <code source="MarkerDemoExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/</code>
+///     <code source="MarkerDemoExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/</code>
 ///     <para>The <c>Marker</c> component displays inline conversation markers such as status updates, system notes, bordered rows, and labeled
 ///     separators. Compose it with [<c>Message</c>](message.md) in a conversation thread.</para>
 ///     <para><b>Usage</b></para>
@@ -42,7 +42,7 @@ public static partial class Ui
 ///     </list>
 ///     <para><b>Variants</b></para>
 ///     <para>Use <c>variant</c> to switch between an inline marker, bordered row, and labeled separator.</para>
-///     <code source="MarkerVariantsExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#variants</code>
+///     <code source="MarkerVariantsExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#variants</code>
 ///     <list type="table">
 ///         <listheader><term>Variant</term><description>Description</description></listheader>
 ///         <item><term><c>default</c></term><description>An inline marker for status, notes, and actions.</description></item>
@@ -52,22 +52,22 @@ public static partial class Ui
 ///     <para><b>Status</b></para>
 ///     <para>Set <c>role="status"</c> and include a [<c>Spinner</c>](spinner.md) for streaming or in-progress markers so updates are
 ///     announced.</para>
-///     <code source="MarkerStatusExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#status</code>
+///     <code source="MarkerStatusExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#status</code>
 ///     <para><b>Shimmer</b></para>
 ///     <para>Add the <c>shimmer</c> utility class to <c>MarkerContent</c> for an animated streaming-text effect. The utility ships with the
 ///     <c>shadcn</c> package — see the shimmer docs for installation.</para>
-///     <code source="MarkerShimmerExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#shimmer</code>
+///     <code source="MarkerShimmerExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#shimmer</code>
 ///     <para><b>Separator</b></para>
 ///     <para>Use the <c>separator</c> variant for labeled dividers, such as dates or section breaks, in a conversation.</para>
-///     <code source="MarkerSeparatorExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#separator</code>
+///     <code source="MarkerSeparatorExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#separator</code>
 ///     <para><b>Border</b></para>
 ///     <para>Use the <c>border</c> variant for status rows that should keep the default marker alignment while separating the next row.</para>
-///     <code source="MarkerBorderExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#border</code>
+///     <code source="MarkerBorderExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#border</code>
 ///     <para><b>With Icon</b></para>
 ///     <para>Use <c>MarkerIcon</c> to render an icon alongside the content. Use <c>flex-col</c> to stack the icon above the content.</para>
-///     <code source="MarkerIconExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#with-icon</code>
+///     <code source="MarkerIconExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#with-icon</code>
 ///     <para><b>Links and Buttons</b></para>
-///     <code source="MarkerLinkButtonExample.cs" room="theme-blue">https://rask.sh/ui/components/marker/#links-and-buttons</code>
+///     <code source="MarkerLinkButtonExample.cs" room="theme-blue">https://rask.sh/docs/components/marker/#links-and-buttons</code>
 ///     <code><![CDATA[
 /// Ui.Marker.Href("#")[
 ///     Ui.MarkerContent["View the pull request"]
@@ -124,7 +124,7 @@ public static partial class Ui
 ///     <para>shadcn's <c>Marker</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The root marker element. The file also exports <c>markerVariants</c> for composing the marker styles into custom components.</para>
 /// </remarks>
-/// <page address="/ui/components/marker" title="Marker" parts="Marker MarkerIcon MarkerContent" shares="UiBlock" search="Marker component in C#, from shadcn/ui"
+/// <page address="/docs/components/marker" title="Marker" parts="Marker MarkerIcon MarkerContent" shares="UiBlock" search="Marker component in C#, from shadcn/ui"
 ///     description="Displays an inline status, system note, bordered row, or labeled separator in a conversation. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiMarker : UiPressPart
 {
