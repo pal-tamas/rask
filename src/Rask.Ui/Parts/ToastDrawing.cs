@@ -35,7 +35,7 @@ internal sealed partial class ToastDrawing(ToastMessage said, int index, Action<
     private Component ToastAction(UiToastAction action) => said.Action switch
     {
         { Href: { } href, Label: var words } => action.Href(href)[words],
-        { Run: var run, Label: var words } => action.Data("rask-closes", "").OnClick(Pressing(run))[words],
+        { Run: var run, Label: var words } => action.OnClick(Pressing(run))[words],
         _ => action,
     };
 
