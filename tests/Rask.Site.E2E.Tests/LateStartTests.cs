@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -93,6 +94,25 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
 
         Assert.Equal(at, await Page.EvaluateAsync<double>("() => scrollY"));
         await Expect(link).ToBeFocusedAsync();
+    });
+
+    [Fact]
+    public Task The_page_and_the_app_that_takes_it_over_are_of_one_version() => RunAsync(async () =>
+    {
+        // The pages are drawn by a build of their own. Of another version than the browser's, whatever shows the version
+        // changes under the reader, and a file asked for by version is asked for twice.
+        var starting = Page.WaitForConsoleMessageAsync(new PageWaitForConsoleMessageOptions
+        {
+            Predicate = static message => message.Text.Contains("(WASM) starting", StringComparison.Ordinal),
+            Timeout = 60_000
+        });
+        var response = await Page.GotoAsync("/");
+        var published = Regex.Match(await response!.TextAsync(), @"home\.js\?v=([^""&]+)").Groups[1].Value;
+
+        var live = Regex.Match((await starting).Text, @"Rask (\S+) \(WASM\)").Groups[1].Value;
+
+        Assert.NotEmpty(published);
+        Assert.Equal(live, Uri.UnescapeDataString(published));
     });
 
     [Fact]

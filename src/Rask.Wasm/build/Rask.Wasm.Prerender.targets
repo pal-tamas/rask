@@ -134,6 +134,12 @@
       </_RaskAppMetadata>
     </ItemGroup>
 
+    <!-- Without the commit the SDK has added to it by now: the companion's build adds the same one itself. -->
+    <PropertyGroup>
+      <_RaskAppInformationalVersion>$(InformationalVersion)</_RaskAppInformationalVersion>
+      <_RaskAppInformationalVersion Condition=" '$(SourceRevisionId)' != '' ">$(InformationalVersion.Replace('+$(SourceRevisionId)', '').Replace('.$(SourceRevisionId)', ''))</_RaskAppInformationalVersion>
+    </PropertyGroup>
+
     <ItemGroup>
       <!--
         %2A is '*' and %3B is ';', escaped. These lines are DATA, but MSBuild reads an item Include as a
@@ -157,6 +163,16 @@
       <_RaskPrerenderLine Include="    &lt;RootNamespace&gt;$(RootNamespace)&lt;/RootNamespace&gt;"/>
       <_RaskPrerenderLine Include="    &lt;AssemblyName&gt;$(RaskPrerenderCompanionName)&lt;/AssemblyName&gt;"/>
       <_RaskPrerenderLine Condition=" '$(RaskEntries)' != '' " Include="    &lt;RaskEntries&gt;$(RaskEntries)&lt;/RaskEntries&gt;"/>
+      <!--
+        The app's own version. An app that shows it (a footer, an About page) reads it off its assembly, and
+        the companion's assembly is another one: without these lines every prerendered page said 1.0.0 and the
+        booted app the real number.
+      -->
+      <_RaskPrerenderLine Condition=" '$(Version)' != '' " Include="    &lt;Version&gt;$(Version)&lt;/Version&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(AssemblyVersion)' != '' " Include="    &lt;AssemblyVersion&gt;$(AssemblyVersion)&lt;/AssemblyVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(FileVersion)' != '' " Include="    &lt;FileVersion&gt;$(FileVersion)&lt;/FileVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(_RaskAppInformationalVersion)' != '' " Include="    &lt;InformationalVersion&gt;$(_RaskAppInformationalVersion)&lt;/InformationalVersion&gt;"/>
+      <_RaskPrerenderLine Condition=" '$(IncludeSourceRevisionInInformationalVersion)' != '' " Include="    &lt;IncludeSourceRevisionInInformationalVersion&gt;$(IncludeSourceRevisionInInformationalVersion)&lt;/IncludeSourceRevisionInInformationalVersion&gt;"/>
       <_RaskPrerenderLine Include="    &lt;EnableDefaultCompileItems&gt;false&lt;/EnableDefaultCompileItems&gt;"/>
       <!-- The app's EmbeddedResource items are carried over explicitly below. The SDK's default glob is
            relative to the COMPANION's directory, which is inside the app's obj\ — so leaving it on would
@@ -319,7 +335,15 @@
       started it. nodeReuse:false because a reused node holds the previous build's assemblies loaded,
       and this is a nested build of a project that did not exist when the outer one began.
     -->
-    <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskPrerenderCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskPrerenderCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false"
+    <!--
+      What the publish was told about MinVer travels too: it names the version of the projects both halves
+      reference, and the pages would otherwise show another one than the app that takes them over.
+    -->
+    <PropertyGroup>
+      <_RaskPrerenderVersionArguments Condition=" '$(MinVerSkip)' != '' ">$(_RaskPrerenderVersionArguments) -p:MinVerSkip=$(MinVerSkip)</_RaskPrerenderVersionArguments>
+      <_RaskPrerenderVersionArguments Condition=" '$(MinVerVersionOverride)' != '' ">$(_RaskPrerenderVersionArguments) -p:MinVerVersionOverride=$(MinVerVersionOverride)</_RaskPrerenderVersionArguments>
+    </PropertyGroup>
+    <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskPrerenderCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskPrerenderCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false$(_RaskPrerenderVersionArguments)"
           WorkingDirectory="$(MSBuildProjectDirectory)"
           Condition=" '$(RaskPrerenderCompanionPrebuilt)' != 'true' "/>
 

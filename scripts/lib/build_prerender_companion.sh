@@ -29,7 +29,7 @@ echo "==> The prerender companion: generated as the publish generates it"
 dotnet msbuild src/Rask.Site/Rask.Site.csproj -restore -t:RaskGeneratePrerenderCompanion -p:Configuration=Release \
   -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false -nologo -v:minimal -nodeReuse:false
 echo "==> The prerender companion: built (analyzers off — they change no byte of it)"
-dotnet build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj -c Release -p:RunAnalyzers=false \
+dotnet build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false \
   --nologo -v:minimal -nodeReuse:false
 dll="$(find src/Rask.Site/obj/rask-prerender/bin/Release -name Rask.Site.Prerender.dll | head -1)"
 [ -n "$dll" ] || { echo "build_prerender_companion: the build wrote no Rask.Site.Prerender.dll" >&2; exit 1; }
