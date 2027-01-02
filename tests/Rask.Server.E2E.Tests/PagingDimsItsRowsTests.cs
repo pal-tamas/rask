@@ -8,11 +8,10 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A table whose next page is slow, in a real browser: the rows the reader has stay, dimmed, until the new
-///     ones arrive — and a page that is back in time changes nothing but its rows.
+///     ones arrive — and a page that is back in time changes nothing but its rows. The pager says
+///     <c>data-rask-loading="within"</c>, the runtime marks it, and the page's own sheet dims the rows by that mark.
 /// </summary>
 /// <remarks>
 ///     The read is held and released by the test, and the page's own clock is the test's
@@ -28,8 +27,8 @@ using Ui = Rask.Old.Ui;
 /// </remarks>
 public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Rows = "[data-ui-rows]";
-    private const string Pager = "[data-ui-pagination]";
+    private const string Rows = "tbody";
+    private const string Pager = "#pager";
 
     // The handler's read is held far longer than the default budget, so the page is sent at the budget.
     private static readonly LocatorAssertionsToHaveCSSOptions Faded = new() { Timeout = 10_000 };
@@ -76,7 +75,7 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
             await LoadAsync();
             PagingDimPage.Gate.Hold();
 
-            await page.Locator($"{Pager} button:visible", new() { HasTextString = "2" }).First.ClickAsync();
+            await page.Locator($"{Pager} button", new() { HasTextString = "2" }).First.ClickAsync();
             await PagingDimPage.Gate.ReadStarted();
             await page.Clock.RunForAsync(199);
             var justBefore = (Marked: await MarkedAsync(page, Pager), Opacity: await OpacityAsync(page));
@@ -100,7 +99,7 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
             await LoadAsync();
             PagingDimPage.Gate.Hold();
 
-            await page.ClickAsync("#by-name button");
+            await page.ClickAsync("#by-name");
             await PagingDimPage.Gate.ReadStarted();
             await page.Clock.RunForAsync(199);
             var opacityJustBefore = await OpacityAsync(page);
@@ -122,7 +121,7 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
             acked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             await LoadAsync();
 
-            await page.Locator($"{Pager} button:visible", new() { HasTextString = "2" }).First.ClickAsync();
+            await page.Locator($"{Pager} button", new() { HasTextString = "2" }).First.ClickAsync();
             await Expect(page.Locator($"{Rows} tr").First).ToContainTextAsync("order 2-1");
             await acked.Task.WaitAsync(Hang, TestContext.Current.CancellationToken);
 
@@ -167,7 +166,7 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
             await PageClock.StopAsync(page);
             PagingDimPage.Gate.Hold();
 
-            await page.Locator($"{Pager} button:visible", new() { HasTextString = "2" }).First.ClickAsync();
+            await page.Locator($"{Pager} button", new() { HasTextString = "2" }).First.ClickAsync();
             await PagingDimPage.Gate.ReadStarted();
             await page.Clock.RunForAsync(201);
             await Expect(page.Locator(Rows)).ToHaveCSSAsync("opacity", "0.5", Faded);
@@ -194,16 +193,16 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
         await page.EvaluateAsync(
             """
             () => {
-                const rows = () => document.querySelectorAll('[data-ui-rows] tr').length;
+                const rows = () => document.querySelectorAll('tbody tr').length;
                 window.__fewestRows = rows();
                 window.__everMarked = false;
                 window.__everFaded = false;
                 new MutationObserver(() => {
                     window.__fewestRows = Math.min(window.__fewestRows, rows());
-                    if (document.querySelector('[data-ui-pagination][data-loading], [data-ui-column][data-loading]')) window.__everMarked = true;
+                    if (document.querySelector('#pager[data-loading], #by-name[data-loading]')) window.__everMarked = true;
                 }).observe(document.body, { attributes: true, subtree: true, childList: true });
                 document.addEventListener('transitionrun', e => {
-                    if (e.target.matches && e.target.matches('[data-ui-rows]')) window.__everFaded = true;
+                    if (e.target.matches && e.target.matches('tbody')) window.__everFaded = true;
                 });
             }
             """);
@@ -214,7 +213,7 @@ public sealed class PagingDimsItsRowsTests(PlaywrightFixture playwright) : IClas
         page.EvaluateAsync<bool>("s => document.querySelector(s).hasAttribute('data-loading')", selector);
 
     private static Task<string> OpacityAsync(IPage page) =>
-        page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[data-ui-rows]')).opacity");
+        page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('tbody')).opacity");
 
     private static async Task<string> FirstRowAsync(IPage page) =>
         await page.Locator($"{Rows} tr").First.TextContentAsync() ?? string.Empty;
@@ -228,9 +227,7 @@ public sealed partial class PagingDimPage : Component
 {
     internal const int PerPage = 5;
 
-    private int _page = 1;
     private int _shown = 1;
-    private bool _sorted;
     private bool _shownSorted;
     private bool _ready;
     private int _deleted;
@@ -238,8 +235,17 @@ public sealed partial class PagingDimPage : Component
     /// <summary>What every handler here awaits.</summary>
     internal static HeldRead Gate { get; } = new();
 
-    // The kit's sheet, which is what dims the rows.
-    protected override Component? HeadAssets => [Markup.Title["paging dim"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    // What an app writes to dim rows: by the mark of the pager, or of the heading, that waits.
+    internal static Component Head(string title) =>
+    [
+        Markup.Title[title],
+        Markup.Style[Raw.Value("tbody { transition: opacity 50ms } #pager[data-loading] ~ table tbody, table:has(#by-name[data-loading]) tbody { opacity: .5 }")],
+    ];
+
+    internal static Component Pager(Func<int, Task> go) =>
+        Nav.Id("pager").Data("rask-loading", "within")[Enumerable.Range(1, 3).Select(n => Button.Key(n).OnClick(() => go(n))[$"{n}"])];
+
+    protected override Component? HeadAssets => Head("paging dim");
 
     protected override string? HtmlLang => "en";
 
@@ -248,31 +254,25 @@ public sealed partial class PagingDimPage : Component
         Button.Id("ready").OnClick(() => _ready = true)["ready"],
         P.Id("is-ready")[_ready ? "ready" : "booting"],
         P.Id("deleted")[$"deleted={_deleted}"],
-        Ui.Table.Paginate(Ui.Pagination.Paginator(new UiPaginator { Page = _page, PerPage = PerPage, Total = 40 }).OnPage(Load))[
-            Ui.TableColumns[
-                Ui.TableColumn.Id("by-name").Sortable(true).Sorted(_sorted).OnSort(Sort)["Order"],
-                Ui.TableColumn.End[""]
-            ],
-            Ui.TableRows[
-                Enumerable.Range(1, PerPage).Select(n => Ui.TableRow.Key(n)[
-                    Ui.TableCell[$"order {_shown}-{n}{(_shownSorted ? " sorted" : "")}"],
-                    Ui.TableCell.End[Ui.Button.Sm.Id($"delete-{n}").OnClick(Delete)["Delete"]]
-                ])
-            ]
+        Pager(Load),
+        Table[
+            Thead[Tr[Th[Button.Id("by-name").OnClick(Sort)["Order"]], Th[""]]],
+            Tbody[Enumerable.Range(1, PerPage).Select(n => Tr.Key(n)[
+                Td[$"order {_shown}-{n}{(_shownSorted ? " sorted" : "")}"],
+                Td[Button.Id($"delete-{n}").OnClick(Delete)["Delete"]]
+            ])]
         ],
     ];
 
     // The plain shape: the pager moves, the rows stay until the read is back.
     private async Task Load(int page)
     {
-        _page = page;
         await Gate.Read();
         _shown = page;
     }
 
     private async Task Sort()
     {
-        _sorted = true;
         await Gate.Read();
         _shownSorted = true;
     }
@@ -289,15 +289,19 @@ public sealed partial class PagingDimChildPage : Component
 {
     private int _page = 1;
 
-    protected override Component? HeadAssets => [Markup.Title["paging dim child"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => PagingDimPage.Head("paging dim child");
 
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() =>
-        Ui.Table.Paginate(Ui.Pagination.Paginator(new UiPaginator { Page = _page, PerPage = PagingDimPage.PerPage, Total = 40 }).OnPage(page => _page = page))[
-            Ui.TableColumns[Ui.TableColumn["Order"]],
-            PagingDimRows.Page(_page)
-        ];
+    [
+        PagingDimPage.Pager(page =>
+        {
+            _page = page;
+            return Task.CompletedTask;
+        }),
+        Table[Thead[Tr[Th["Order"]]], PagingDimRows.Page(_page)]
+    ];
 }
 
 /// <summary>One page of rows. The ones it has stay until the next are back.</summary>
@@ -314,8 +318,8 @@ public sealed partial class PagingDimRows : Component
     }
 
     protected override Component? Render() =>
-        Ui.TableRows[
-            Enumerable.Range(1, PagingDimPage.PerPage).Select(n => Ui.TableRow.Key(n)[Ui.TableCell[$"order {_shown}-{n}"]])
+        Tbody[
+            Enumerable.Range(1, PagingDimPage.PerPage).Select(n => Tr.Key(n)[Td[$"order {_shown}-{n}"]])
         ];
 }
 
