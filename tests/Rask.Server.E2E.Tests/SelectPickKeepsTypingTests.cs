@@ -146,13 +146,13 @@ public sealed class SelectPickKeepsTypingTests(PlaywrightFixture playwright) : I
         var sent = await SentFrames.SoFarAsync(page);
         await page.Clock.RunForAsync(3_000);
         var sentAsTheFirstOnesTimeRanOut = await SentFrames.SoFarAsync(page) - sent;
-        var shownThen = await toasts.CountAsync();
+        // The toast goes with the page's answer to that one press, and the answer comes by the real clock.
+        await Expect(toasts).ToHaveCountAsync(1);
         await page.Clock.RunForAsync(2_500);
 
         // 6.5 s after the first toast, 3 s after the second: the first has gone by its own press, one frame, and the second still stands. At 5.5 s it has
         // gone too.
         Assert.Equal(1, sentAsTheFirstOnesTimeRanOut);
-        Assert.Equal(1, shownThen);
         await Expect(toasts).ToHaveCountAsync(0);
     }
 
