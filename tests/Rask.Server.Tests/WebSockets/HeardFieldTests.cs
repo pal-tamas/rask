@@ -51,7 +51,7 @@ public class HeardFieldTests
         Assert.Contains("data-rask-heard=\"2:hello\"", again, StringComparison.Ordinal);
     }
 
-    // The message under the first field takes a handler's id, so every id behind it moves by one: the word is the field's, not its id's.
+    // The message under the first field takes a handler's id, so every id behind it moves by one, and the note stands where the password did.
     [Fact]
     public async Task A_message_that_appears_ahead_of_a_password_does_not_write_it_beside_the_field_before_it()
     {
@@ -64,7 +64,8 @@ public class HeardFieldTests
         var answer = HtmlOf(await connection.ReceiveUntilAsync(static frame => frame.Contains("data-rask-refused", StringComparison.Ordinal), "the refused submit's render"));
 
         Assert.DoesNotContain("correct-horse", answer, StringComparison.Ordinal);
-        Assert.Contains("data-rask-heard=\"1:two lines\"", answer, StringComparison.Ordinal);
+        // Nor the count alone, which tells the browser to empty the field: this one is a note, and the reader may be writing in it.
+        Assert.DoesNotMatch("<textarea[^>]*data-rask-heard=\"[0-9]+\"", answer);
     }
 
     // Every shape a password stands in, sent wrong and then right, so that messages come and go around it.

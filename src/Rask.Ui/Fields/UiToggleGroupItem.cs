@@ -22,6 +22,8 @@ public sealed partial class UiToggleGroupItem : UiBlock
         UiDrawing.Space(Children);
         var button = Markup.Button.Type(Rask.Core.ButtonType.Button).Id(Id).Style(Style).Attributes(Attributes).Disabled(off).Aria(Pairs.With(Aria, ("pressed", pressed)))
             .Data(Pairs.With(Data, ("spacing", group.Spacing.ToString(CultureInfo.InvariantCulture)), ("rask-pressed", pressed), ("rask-bar-item", "")));
-        return Drawn(off ? button : button.OnClick(() => group.Press(value)), Class, group.Variant, group.Size, Children);
+        // Over its own value alone: which are pressed is read as it runs. Over the group a press made before the page answered the last one was another handler's.
+        var press = group.Press;
+        return Drawn(off ? button : button.OnClick(() => press(value)), Class, group.Variant, group.Size, Children);
     }
 }

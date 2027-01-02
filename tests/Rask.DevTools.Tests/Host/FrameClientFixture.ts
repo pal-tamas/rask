@@ -15,7 +15,7 @@ const events = () => posted.filter(m => (m as {kind?: string}).kind === "event")
 out.readyPosted = posted.some(m => (m as {kind?: string}).kind === "ready");
 
 const fire = (type: string, e: Record<string, unknown>) =>
-    documentListeners.filter(l => l.type === type).forEach(l => l.handler(e));
+    documentListeners.filter(l => l.type === type).forEach(l => l.handler({...e, composedPath: () => [e.target]}));
 
 // A tab: a button with a click handler.
 const tab = new StubElement("BUTTON");

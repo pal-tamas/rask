@@ -23,7 +23,7 @@ export function navLinkClick(e: MouseEvent): URL | null {
     if (e.defaultPrevented) return null;
     if (!linkConfirmed(e)) return null;
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
-    const a = closestFrom(e.target, "a[data-rask-nav]");
+    const a = closestFrom(e, "a[data-rask-nav]");
     if (!a) return null;
     if (a.getAttribute("target") === "_blank") return null;
     const href = a.getAttribute("href");
@@ -42,7 +42,7 @@ function sectionOfShownPage(url: URL): boolean {
 // press is followed as any other: by the browser, a page load, for a string href, and by the host for an in-app one.
 // A link that runs a handler is asked by handlerClick, before the handler is sent.
 function linkConfirmed(e: MouseEvent): boolean {
-    const a = closestFrom(e.target, "a[href][data-rask-confirm]");
+    const a = closestFrom(e, "a[href][data-rask-confirm]");
     if (!a || !inRoot(a) || a.hasAttribute("data-rask-on-click")) return true;
     if (confirmed(a)) return true;
     e.preventDefault();
@@ -68,14 +68,14 @@ export function inAppUrl(href: string): URL | null {
  * that is safe — or null when the click is not to be dispatched.
  */
 export function handlerClick(e: MouseEvent): Element | null {
-    const t = closestFrom(e.target, "[data-rask-on-click]");
+    const t = closestFrom(e, "[data-rask-on-click]");
     if (!t || !inRoot(t)) return null;
     // A submit/reset button is driven by native form submission (handled by the dedicated submit
     // listener). Don't let an ANCESTOR click handler (e.g. a modal's .modal-dialog shield) hijack it
     // and cancel the default — that would break the form submit. A handler on the button itself
     // still runs: note `button.type` defaults to "submit" for a bare <button>, so gating on the
     // ancestor (t !== btn) is what keeps a plain Button(OnClick:) working here.
-    const btn = closestFrom(e.target, "button, input") as HTMLButtonElement | HTMLInputElement | null;
+    const btn = closestFrom(e, "button, input") as HTMLButtonElement | HTMLInputElement | null;
     if (btn && btn !== t && (btn.type === "submit" || btn.type === "reset")) return null;
     // A POPOVER INVOKER is the same case as a submit button, and for the same reason: opening the
     // popover IS the button's default action, so cancelling it leaves an element that says
@@ -90,7 +90,7 @@ export function handlerClick(e: MouseEvent): Element | null {
     //
     // A handler INSIDE the invoker is a control of its own on it — a picker's ×, written in its trigger as Flux
     // writes it — and its press is not the invoker's: the popover stays shut.
-    const outer = closestFrom(e.target, "[popovertarget], [commandfor]");
+    const outer = closestFrom(e, "[popovertarget], [commandfor]");
     const invoker = outer && (outer === t || !outer.contains(t)) ? outer : null;
     // A second press on a control still visibly waiting on its first is the double submit a spinner
     // exists to prevent (rask-loading.ts). Before the spinner shows — a fast double-click on a fast

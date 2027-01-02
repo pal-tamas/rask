@@ -24,7 +24,7 @@ export class StubElement {
     }
     addEventListener() {}
     // What the behaviour hooks ask of the document as they load: nothing here is one of theirs.
-    matches() { return false; }
+    matches(selector: string) { return this.closest(selector) === this; }
     querySelector() { return null; }
     querySelectorAll() { return []; }
 }
