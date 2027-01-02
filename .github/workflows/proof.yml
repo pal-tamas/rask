@@ -1,0 +1,29 @@
+name: proof early marks (never lands)
+on:
+  push:
+    branches: ['proof/marks*']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RASK_E2E_SUITE: site
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true
+      - run: dotnet test tests/Rask.Wasm.Tests/Rask.Wasm.Tests.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false
