@@ -10,8 +10,10 @@ internal sealed partial class DashboardEmpty : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Class("flex flex-col items-center gap-2 px-6 py-12 text-center")[
-            Ui.Heading[Title],
-            Detail is null ? null : Ui.Text.Class("max-w-md")[Detail]
+        Ui.Empty.Class("border")[
+            Ui.EmptyHeader[
+                Ui.EmptyTitle[Title],
+                Detail is null ? null : Ui.EmptyDescription[Detail]
+            ]
         ];
 }
