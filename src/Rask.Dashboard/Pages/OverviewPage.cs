@@ -45,11 +45,9 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
 
         if (_queues.Count == 0)
         {
-            return Ui.Card[
-                DashboardEmpty
-                    .Title("No batteries registered")
-                    .Detail("Add Rask.Jobs, Rask.Outbox, Rask.Mail or Rask.Cache and map their tables to see them here.")
-            ];
+            return DashboardEmpty
+                .Title("No batteries registered")
+                .Detail("Add Rask.Jobs, Rask.Outbox, Rask.Mail or Rask.Cache and map their tables to see them here.");
         }
 
         return [
@@ -72,13 +70,14 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
         }
 
         var worst = _queues.Where(q => q.Counts.Failed > 0).OrderByDescending(q => q.Counts.Failed).ToList();
-        return Ui.Callout.Danger.Icon(Ui.IconName.ExclamationTriangle).Role("alert")[
-            Ui.CalloutHeading[
+        return Ui.Alert.Destructive[
+            Lucide.TriangleAlert,
+            Ui.AlertTitle[
                 $"{failed} dead letter{(failed == 1 ? "" : "s")} — ",
                 string.Join(", ", worst.Select(q => $"{q.Counts.Failed} in {q.Panel.Title.ToLowerInvariant()}")),
                 "."
             ],
-            Ui.CalloutText["These have run out of attempts and will not be retried."]
+            Ui.AlertDescription["These have run out of attempts and will not be retried."]
         ];
     }
 
@@ -108,14 +107,14 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
     {
         var failing = counts.Failed > 0;
 
-        // Flux's link card: the link is around the card, not a prop of it.
-        return NavLink.Key(panel.Slug).Href(Routes.QueuePage(panel.Slug)).Class("block")[Ui.Card[
-            // The state in the header's actions slot, at its end: a status, never a button, since the card is one link.
+        // The link is around the card.
+        return NavLink.Key(panel.Slug).Href(Routes.QueuePage(panel.Slug)).Class("block rounded-xl transition-colors hover:bg-muted/50")[Ui.Card.Class("bg-transparent")[
+            // The state at the header's end: a status, never a button, since the card is one link.
             Ui.CardHeader[
-                Ui.CardHeading.Level(2)[panel.Title],
-                Ui.CardActions[Ui.Badge.Sm.Color(failing ? Ui.Color.Red : Ui.Color.Green)[failing ? $"{counts.Failed} failed" : "healthy"]]
+                Ui.CardTitle[H2.Class("flex items-center gap-2 [&_svg]:size-4")[panel.Icon, panel.Title]],
+                Ui.CardAction[Ui.Badge.Variant(failing ? Ui.BadgeVariant.Destructive : Ui.BadgeVariant.Secondary)[failing ? $"{counts.Failed} failed" : "healthy"]]
             ],
-            Ui.CardBody[Div.Class("grid grid-cols-2 gap-4")[
+            Ui.CardContent[Div.Class("grid grid-cols-2 gap-4")[
                 DashboardMetric
                     .Key($"{panel.Slug}-outstanding")
                     .Label("Outstanding")

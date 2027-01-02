@@ -1,6 +1,6 @@
 namespace Rask.Dashboard.Pages;
 
-/// <summary>One line of <see cref="DashboardFacts" />: its name, and its value in Flux's strong text.</summary>
+/// <summary>One line of <see cref="DashboardFacts" />: its name, and its value, stronger.</summary>
 internal sealed partial class DashboardFact : Component
 {
     public required string Label { get; set; }
@@ -19,14 +19,7 @@ internal sealed partial class DashboardFact : Component
     /// <inheritdoc />
     protected override Component? Render() =>
     [
-        Dt[Ui.Text[Label]],
-        Dd[Ui.Text.Variant(Ui.TextVariant.Strong).Color(Ink).Class(Mono is true ? "font-mono break-all" : "break-words")[Value]]
+        Dt.Class("text-muted-foreground")[Label],
+        Dd.Class("font-medium", Mono is true ? "font-mono break-all" : "break-words", DashboardParts.Ink(Danger, Warning))[Value]
     ];
-
-    private Ui.Color? Ink => (Danger, Warning) switch
-    {
-        (true, _) => Ui.Color.Red,
-        (_, true) => Ui.Color.Amber,
-        _ => null,
-    };
 }
