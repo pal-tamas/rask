@@ -14,7 +14,8 @@ namespace Rask.Tailwind.Tasks;
 /// </summary>
 public sealed class ImportedStylesheetsTask : Task
 {
-    private static readonly Regex Comment = new(@"/\*.*?\*/", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+    // A text first: what stands in quotes is no comment, as the middle of "../Shared/**/*.cs".
+    private static readonly Regex Comment = new(@"(?<text>""[^""\n]*""|'[^'\n]*')|/\*.*?\*/", RegexOptions.Singleline | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
 
     private static readonly Regex Import = new(@"@import\s+(?:url\(\s*)?[""']?(?<path>[^""')\s;]+)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
 
@@ -38,6 +39,8 @@ public sealed class ImportedStylesheetsTask : Task
         return true;
     }
 
+    internal static string WithoutComments(string css) => Comment.Replace(css, "${text}");
+
     internal static HashSet<string> ImportedBy(string stylesheet)
     {
         var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -50,7 +53,7 @@ public sealed class ImportedStylesheetsTask : Task
                 continue;
             }
 
-            foreach (Match import in Import.Matches(Comment.Replace(File.ReadAllText(sheet), "")))
+            foreach (Match import in Import.Matches(WithoutComments(File.ReadAllText(sheet))))
             {
                 // `tailwindcss` is a package and `https://…` another host's: only a path is a file of the project.
                 var path = import.Groups["path"].Value;

@@ -18,7 +18,7 @@ internal sealed partial class BatteriesCard(IEnumerable<BatteryStatus> batteries
             return null;
         }
 
-        return Ui.Card.Key("batteries")[Ui.CardHeader[Ui.CardHeading.Level(2)["Batteries"]], Ui.CardBody[
+        return Ui.Card.Key("batteries")[Ui.CardHeader[Ui.CardTitle[H2["Batteries"]]], Ui.CardContent[
             DashboardFacts[
                 listed.Select(b => DashboardFact
                     .Key(b.Battery)

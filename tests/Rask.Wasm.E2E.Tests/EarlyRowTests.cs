@@ -44,6 +44,34 @@ public sealed class EarlyRowTests(PlaywrightFixture playwright) : IClassFixture<
         Assert.Equal(1, await SentAsync(
             "<p id=\"news\">Loading</p><section><h1>Sign in</h1>" + Rename + "</section>", "document.querySelector('#news').textContent = 'Three new'"));
 
+    [Fact]
+    public async Task The_button_pressed_waits_as_it_does_while_a_live_submit_runs_and_no_other()
+    {
+        var page = await PageAsync("<form data-rask-on-submit=\"h1\"><button id=\"save\">Save</button><button id=\"next\">Save and next</button></form>");
+        const string marks = "() => ['form', '#save', '#next'].map(s => document.querySelector(s)).map(e => e.getAttribute('aria-busy') + (e.hasAttribute('data-loading') ? ' loading' : '')).join()";
+
+        await page.ClickAsync("#save");
+        var first = await page.EvaluateAsync<string>(marks);
+        await page.ClickAsync("#next");
+        var second = await page.EvaluateAsync<string>(marks);
+        await page.EvaluateAsync("() => window.__raskEarly()");
+
+        Assert.Equal(("true,true loading,null", "true,null,true loading", "null,null,null"), (first, second, await page.EvaluateAsync<string>(marks)));
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.sent"));
+        await page.Context.CloseAsync();
+    }
+
+    [Fact]
+    public async Task A_form_that_shows_no_waiting_shows_none_early_either()
+    {
+        var page = await PageAsync("<form data-rask-on-submit=\"h1\" data-rask-loading=\"off\"><button>Save</button></form>");
+
+        await page.ClickAsync("button");
+
+        Assert.False(await page.Locator("button").EvaluateAsync<bool>("b => b.hasAttribute('data-loading') || b.hasAttribute('aria-busy')"));
+        await page.Context.CloseAsync();
+    }
+
     // How often the form was sent once the runtime took over, after the first frame made its change.
     private async Task<int> SentAsync(string body, string change)
     {

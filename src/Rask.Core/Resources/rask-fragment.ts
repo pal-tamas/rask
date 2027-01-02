@@ -7,6 +7,8 @@
 //
 // No DOM access at import: the address on show is read when a host says it is showing one.
 
+import {entryState, keepPlaces} from "./rask-back.js";
+
 let shown: string | null = null;
 
 function address(): string {
@@ -16,6 +18,7 @@ function address(): string {
 /** The page at the current address is the one on show: called once, as the runtime starts. */
 export function addressShown(): void {
     shown = address();
+    keepPlaces();
 }
 
 /**
@@ -35,9 +38,9 @@ export function onlyFragmentMoved(): boolean {
  */
 export function writeEntry(target: string, replace: boolean, pushedHash: string): void {
     if (replace) {
-        history.replaceState({rask: true}, "", target === address() ? target + location.hash : target);
+        history.replaceState(entryState(false), "", target === address() ? target + location.hash : target);
     } else {
-        history.pushState({rask: true}, "", target + pushedHash);
+        history.pushState(entryState(true), "", target + pushedHash);
     }
     shown = address();
 }

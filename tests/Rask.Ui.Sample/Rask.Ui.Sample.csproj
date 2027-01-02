@@ -29,11 +29,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The kit's sheets stand outside this project: without this an edit of one leaves app.css as it was. -->
-    <RaskTailwindSource Include="..\..\src\Rask.Ui\Styles\**\*.css"/>
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- What Rask.Ui's targets say of an app that imports it: this one imports its sheets from their source, which they don't look for. -->
     <AssemblyMetadata Include="Rask.Ui.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
