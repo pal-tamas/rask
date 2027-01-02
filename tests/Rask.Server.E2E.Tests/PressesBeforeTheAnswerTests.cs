@@ -9,7 +9,8 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A reader quicker than the link turns something on and off again before the page has answered the first press: what is saved is what they meant, in
-///     every control that holds more than a text (<c>UnansweredPage</c> in tests/Rask.Ui.Sample). Over the socket the answers are held, over plain HTTP what goes up.
+///     every control that holds more than a text (<c>UnansweredPage</c> in tests/Rask.Ui.Sample). Over the socket the answers are held, over plain HTTP what goes up;
+///     and once the second press comes only when a button pressed after the first says it waits, for then a button takes no second press.
 /// </summary>
 public sealed class PressesBeforeTheAnswerTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
@@ -53,12 +54,13 @@ public sealed class PressesBeforeTheAnswerTests(PlaywrightFixture playwright) : 
     ];
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task What_is_pressed_twice_before_the_answer_is_saved_as_the_reader_meant_it(bool overHttp)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task What_is_pressed_twice_before_the_answer_is_saved_as_the_reader_meant_it(bool overHttp, bool afterAWait)
     {
         await using var app = await SampleApp.StartAsync();
-        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(PressesBeforeTheAnswerTests) + (overHttp ? "-http" : ""));
+        await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(PressesBeforeTheAnswerTests) + (overHttp ? "-http" : afterAWait ? "-wait" : ""));
         var page = journey.Page;
         // What goes up waits behind this; done, it waits for nothing.
         var sends = new TaskCompletionSource();
@@ -93,6 +95,12 @@ public sealed class PressesBeforeTheAnswerTests(PlaywrightFixture playwright) : 
                 foreach (var press in presses.Split(' '))
                 {
                     await PressAsync(page, box, press);
+                    if (afterAWait)
+                    {
+                        // By script: a pointer on it would close an open list.
+                        await page.EvaluateAsync("() => document.getElementById('wait').click()");
+                        await Expect(page.Locator("#wait")).ToHaveAttributeAsync("aria-busy", "true");
+                    }
                 }
 
                 await HeldReplies.ReleaseAsync(page);

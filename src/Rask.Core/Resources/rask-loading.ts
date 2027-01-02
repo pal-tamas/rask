@@ -17,7 +17,9 @@
 // Both after LOADING_DELAY_MS, so a handler that finishes in a frame or two never flashes a spinner. The
 // delay is below the pending bar's 300 ms on purpose: the control nearest the reader answers first.
 //
-// Which element: a <button>, an <input type=button|submit>, or any element carrying `data-rask-loading`.
+// Which element: a <button>, an <input type=button|submit>, or any element carrying `data-rask-loading`. Not a button
+// that stays pressed (`data-rask-pressed`, rask-hooks/pressed.ts): it has shown its press already, and the next one
+// turns it back, which a reader on a slow line means as much as the first.
 // `data-rask-loading="off"` on the element or any ancestor opts out — a stepper whose presses are meant to
 // queue, or a whole toolbar of them.
 //
@@ -99,7 +101,7 @@ export function loadingTarget(owner: Element | null): Element | null {
     if (attr(owner, OPT_ATTR) !== null) return owner;
 
     const tag = owner.tagName;
-    if (tag === "BUTTON") return owner;
+    if (tag === "BUTTON") return attr(owner, "data-rask-pressed") === null ? owner : null;
     if (tag === "INPUT") {
         const type = (attr(owner, "type") || "").toLowerCase();
         return type === "button" || type === "submit" ? owner : null;

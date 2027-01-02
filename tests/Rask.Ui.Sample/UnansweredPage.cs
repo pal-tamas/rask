@@ -38,7 +38,9 @@ public sealed partial class UnansweredPage : Component
             Div.Id(Shown)[Control()],
             Ui.Button.Submit.Id("save")["Save"]
         ],
-        P.Id("saved")[_saved]
+        P.Id("saved")[_saved],
+        // Waits as long as the line does: once it shows that, so much time has passed since whatever was pressed before it.
+        Ui.Button.Outline.Id("wait").OnClick(static () => { })["Wait"]
     ];
 
     private Component? Control() => Shown switch
