@@ -52,7 +52,7 @@ const corners = new WeakMap<Element, Corner>();
 const lent = new Set<HTMLElement>();
 /** Toasts pressed away, until the page takes them. */
 const going = new WeakMap<Element, number>();
-let away = false; // the window is not the one in use
+let away = document.hidden; // the window is not the one in use, or the page was opened in the background and nobody has seen it yet
 
 function of(corner: Element): Corner {
     let state = corners.get(corner);
@@ -227,9 +227,10 @@ function promote(corner: HTMLElement, state: Corner): void {
         setShown(corner, true);
     }
     dialogs.forEach(dialog => { state.over.add(dialog); });
-    // A browser that is busy, or in the middle of something, returns from the call and has shown nothing: it is asked until it has, or no toast is left.
+    // A browser that is busy, or in the middle of something, returns from the call and has shown nothing: it is asked until it has, or no toast is left. A page
+    // nobody sees waits to be seen (visibilitychange).
     window.clearTimeout(again);
-    if (isUnseen(corner)) again = window.setTimeout(() => { if (corner.isConnected) arrange(corner); }, 50);
+    if (isUnseen(corner) && !document.hidden) again = window.setTimeout(() => { if (corner.isConnected) arrange(corner); }, 50);
 }
 
 function shut(corner: HTMLElement, state: Corner): void {
@@ -503,7 +504,11 @@ window.addEventListener("blur", () => {
 });
 window.addEventListener("focus", () => {
     away = false;
-    every(corner => { if (!of(corner).hovered && !of(corner).focused) say(corner, "rask-release"); });
+    every(arrange);
+});
+listen("visibilitychange", () => {
+    away = document.hidden;
+    every(arrange);
 });
 window.addEventListener("resize", () => { every(arrange); });
 

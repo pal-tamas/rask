@@ -130,6 +130,35 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
         });
     }
 
+    // A middle click on a row, a link out of a mail: nobody is on the page yet. The browser says so by document.hidden, which a test's own pages never are:
+    // it is said for them here.
+    [Fact]
+    public async Task A_toast_of_a_page_opened_in_the_background_waits_until_somebody_comes()
+    {
+        await using var session = await HookSession.OpenAsync<ToastFromTheStartPage>(
+            playwright, journey: nameof(ServerOpenStateConvergesTests) + "-background", beforeLoad: page => page.AddInitScriptAsync(
+                """
+                window.__hidden = true;
+                Object.defineProperty(document, "hidden", {get: () => window.__hidden});
+                Object.defineProperty(document, "visibilityState", {get: () => window.__hidden ? "hidden" : "visible"});
+                """));
+        var page = session.Page;
+        await session.HooksLoadedAsync();
+
+        await session.StepAsync("after three times its time it is still there, and it goes once it was seen for its time", async () =>
+        {
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(1);
+            await page.WaitForTimeoutAsync(3 * ServerOpenStatePage.ShortMilliseconds);
+            var waiting = await page.Locator(Toast).CountAsync();
+            await page.EvaluateAsync("() => { window.__hidden = false; document.dispatchEvent(new Event('visibilitychange')); }");
+
+            await Expect(page.Locator(Toast)).ToBeVisibleAsync();
+            await Expect(page.Locator(Toast)).ToHaveCountAsync(0);
+            Assert.Equal(1, waiting);
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
     // What one step asked the browser to refuse and it never got to is not the next step's: each sets its own.
     private static async Task NoneRefusedAsync(IPage page)
     {
@@ -200,6 +229,22 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
             ["uploadThroughput"] = -1,
         });
     }
+}
+
+/// <summary>A page that says a toast as it opens.</summary>
+public sealed partial class ToastFromTheStartPage : Component
+{
+    protected override Component? HeadAssets => Markup.Title["toast from the start"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Task OnMount()
+    {
+        Toast.Error("Not saved.").For(TimeSpan.FromMilliseconds(ServerOpenStatePage.ShortMilliseconds));
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => Div[Main[P["A page opened in the background."]], Ui.Toaster];
 }
 
 /// <summary>A modal, a controlled popover and the toasts, each opened and closed by the server.</summary>
