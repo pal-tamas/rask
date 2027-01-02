@@ -22,11 +22,11 @@ public abstract partial class Component
         timing = timing.Under(bindCtx, acc);
         if (timing.AtEveryKey && text)
         {
-            WriteKeystrokeBind(sb, ctx, acc, bindCtx, afterBind, money);
+            WriteKeystrokeBind(sb, ctx, acc, bindCtx, afterBind, money, secret);
             return;
         }
 
-        var write = BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money);
+        var write = SecretWrite.For(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money), secret);
         var commit = ctx.RegisterHandler(write);
         if (timing.Pause > 0)
         {
@@ -46,7 +46,7 @@ public abstract partial class Component
             // takes the value rendered here, focused or not — a submit that empties it empties it (HeardValues).
             // Not while what it was sent could not be read: the model still holds the value before, and the field
             // keeps what was typed for the reader to correct (UnreadValue).
-            if (bindCtx?.IsUnread(acc.Field) is not true && ctx.Handle?.HeardValues?.Told(write, secret) is { } heard)
+            if (bindCtx?.IsUnread(acc.Field) is not true && ctx.Handle?.HeardValues?.Told(write) is { } heard)
             {
                 AppendAttr(sb, "data-rask-heard", heard);
             }
@@ -62,12 +62,12 @@ public abstract partial class Component
     // touched and its rules run on `change`, as it is left. Once touched, each key runs them again.
     private protected static void WriteKeystrokeBind(
         StringBuilder sb, LiveRenderContext ctx, ExpressionAccessor.Accessor acc, EditContext? bindCtx,
-        Func<Task>? afterBind, IFieldNumbers? money = null)
+        Func<Task>? afterBind, IFieldNumbers? money = null, bool secret = false)
     {
         AppendAttr(sb, "data-rask-on-input",
-            ctx.RegisterHandler(BoundFieldHandlers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money)));
+            ctx.RegisterHandler(SecretWrite.For(BoundFieldHandlers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money), secret)));
         AppendAttr(sb, "data-rask-on-change",
-            ctx.RegisterHandler(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money)));
+            ctx.RegisterHandler(SecretWrite.For(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money), secret)));
     }
 
     // A bound control that is CHOSEN rather than typed into — a checkbox, a radio, a select, a range: one

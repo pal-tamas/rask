@@ -28,7 +28,7 @@ namespace Rask.Core.Forms;
 ///     </para>
 ///     <para>
 ///         A secret field gets the count alone (<c>data-rask-heard="3"</c>), and the browser then only ever CLEARS it,
-///         when the page renders it empty: no text of a password goes into a page, a frame or an answer here.
+///         when the page renders it empty. Its text is never kept here, so no slip can write it into a page, a frame or an answer.
 ///     </para>
 /// </remarks>
 internal sealed class HeardValues
@@ -38,11 +38,17 @@ internal sealed class HeardValues
     private readonly Lock _gate = new();
     private readonly List<Word> _heard = [];
 
-    /// <summary>An event is dispatched: the value a <c>change</c> carries is kept for its field.</summary>
+    /// <summary>An event is dispatched: the value a <c>change</c> carries is kept for its field; of a secret, that one came, and of any other control nothing.</summary>
     /// <param name="handler">The handler the event reached.</param>
     /// <param name="payload">The event.</param>
     public void Hear(Delegate handler, JsonElement payload)
     {
+        var isSecret = handler.Target is SecretWrite;
+        if (!isSecret && !BoundFieldHandlers.IsPlainWrite(handler))
+        {
+            return;
+        }
+
         if (payload.ValueKind != JsonValueKind.Object
             || !payload.TryGetProperty("type", out var type) || !type.ValueEquals("change"u8)
             || !payload.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.String)
@@ -58,7 +64,7 @@ internal sealed class HeardValues
                 _heard.Clear();
             }
 
-            var word = new Word(handler, at < 0 ? 1 : _heard[at].Count + 1, value.GetString()!);
+            var word = new Word(handler, at < 0 ? 1 : _heard[at].Count + 1, isSecret ? null : value.GetString());
             if (at < 0)
             {
                 _heard.Add(word);
@@ -72,8 +78,7 @@ internal sealed class HeardValues
 
     /// <summary>What the browser last sent for the field <paramref name="handler" /> commits, or null.</summary>
     /// <param name="handler">The field's handler, as this render registered it.</param>
-    /// <param name="secret">The field holds a secret: only the count is written, never the text.</param>
-    public string? Told(Delegate handler, bool secret = false)
+    public string? Told(Delegate handler)
     {
         lock (_gate)
         {
@@ -83,7 +88,7 @@ internal sealed class HeardValues
             }
 
             var (_, count, text) = _heard[at];
-            return secret
+            return text is null
                 ? count.ToString(CultureInfo.InvariantCulture)
                 : string.Create(CultureInfo.InvariantCulture, $"{count}:{text}");
         }
@@ -91,5 +96,5 @@ internal sealed class HeardValues
 
     private int IndexOf(Delegate handler) => _heard.Count == 0 ? -1 : _heard.FindIndex(word => HandlerSameness.Same(word.Handler, handler));
 
-    private readonly record struct Word(Delegate Handler, int Count, string Text);
+    private readonly record struct Word(Delegate Handler, int Count, string? Text);
 }
