@@ -113,6 +113,30 @@ public sealed class RuntimeHookCalendarTests(PlaywrightFixture playwright) : ICl
         });
     }
 
+    [Fact]
+    public async Task The_month_shown_stays_where_the_reader_is_when_the_day_is_cleared_by_a_press()
+    {
+        await using var session = await OpenFreshAsync();
+        var page = session.Page;
+
+        var opened = await HeadingAsync(page, "#free");
+        await page.ClickAsync("#free [aria-label='Next month']");
+        Assert.Equal(("January 2026", "February 2026"), (opened, await HeadingAsync(page, "#free")));
+        await page.ClickAsync(Day("#free", "2026-02-10"));
+        await Expect(page.Locator("#free-value")).ToHaveTextAsync("2026-02-10");
+        await page.ClickAsync(Day("#free", "2026-02-10"));
+        await Expect(page.Locator("#free-value")).ToHaveTextAsync(string.Empty);
+        Assert.Equal("February 2026", await HeadingAsync(page, "#free"));
+
+    }
+
+    private async Task<HookSession> OpenFreshAsync()
+    {
+        var session = await HookSession.OpenAsync<CalendarHookPage>(playwright, journey: nameof(RuntimeHookCalendarTests) + ".Month");
+        await session.HooksLoadedAsync();
+        return session;
+    }
+
     // A document of its own for the next step: about:blank first, so nothing the last step left on `window` reaches
     // it, and the page's values are the first render's again.
     private static async Task FreshAsync(HookSession session)
@@ -128,6 +152,7 @@ public sealed partial class CalendarHookPage : Component
     private static readonly DateOnly Jan15 = new(2026, 1, 15);
 
     private DateOnly? _single = Jan15;
+    private DateOnly? _free = Jan15;
     private Rask.Values.DateRange? _range;
     private List<DateOnly> _days = [new(2026, 1, 5)];
     private readonly Dictionary<string, int> _heard = new(StringComparer.Ordinal);
@@ -144,6 +169,8 @@ public sealed partial class CalendarHookPage : Component
             Said("range", _range is null ? string.Empty : _range.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "/" + _range.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             Div.Id("days")[Ui.Calendar.Value(_days).Month(Jan15).OnChange(d => Heard("days", () => _days = [.. d]))],
             Said("days", string.Join(',', _days.Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))),
+            Div.Id("free")[Ui.Calendar.Value(_free).OnChange(d => Heard("free", () => _free = d))],
+            Said("free", _free?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty),
             Div.Id("header")[Ui.Calendar.Value(Jan15).Dropdown()]
         ];
 
