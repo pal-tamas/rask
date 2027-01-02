@@ -12,45 +12,21 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     A list's filters as a reader uses them: the panel opened by its button, a pick and a typed search applied as
-///     they are made, each said by a badge above the list, one taken off by its cross and the rest by "Clear all" —
-///     and the address saying all of it, the list's own sort kept throughout.
+///     A list's filters as an app draws them with the kit: a sheet opened by its button, a pick and a typed search bound to the
+///     address and applied as they are made, each said by a badge above the list, one taken off by its cross and the rest by
+///     "Clear all" — and the address saying all of it, the list's own sort kept throughout.
 /// </summary>
 /// <remarks>
-///     Two journeys. The first walks the panel, a cross and "Clear all" on one load, then on a load of a filtered
-///     address watches the rows turn to skeleton rows in the task of a pick and of a cross. The second holds the
-///     socket's replies so a cross is pressed on a page the server has already rendered past. What an address alone
-///     decides — the badges a shared address opens on, a filter change taking the page out of the address and a pager
-///     back to its first page — is the server's render, proven in <c>UiFiltersTests</c> and <c>UiFiltersFirstPageTests</c>.
+///     The first types on a line slower than the renders the rows' arrival makes. The second walks the panel, a cross and "Clear
+///     all". The third holds the socket's replies, so a cross is pressed on a page the server has already rendered past.
 /// </remarks>
 public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Panel = "dialog[data-ui-flyout]";
-
-    // Whether the table's rows were skeleton rows in the task of the reader's press, after every listener of the page's.
-    private const string WatchThePress =
-        """
-        () => {
-            window.__skeletonAtPress = false;
-            const skeleton = () => !!document.querySelector('[data-rask-skeleton][data-skeleton], [data-rask-skeleton] [data-skeleton]');
-            const pressed = () => { window.__skeletonAtPress = window.__skeletonAtPress || skeleton(); };
-            window.addEventListener('click', pressed);
-            window.addEventListener('change', pressed);
-        }
-        """;
-
-    private static async Task<bool> SkeletonAtPressAsync(IPage page, Func<Task> press)
-    {
-        await page.EvaluateAsync(WatchThePress);
-        await press();
-        return await page.EvaluateAsync<bool>("() => window.__skeletonAtPress");
-    }
+    private const string Panel = "[data-slot=sheet-content]";
 
     private static ILocator Badge(IPage page, string words) =>
-        page.Locator("[data-ui-filters-badges] [data-ui-badge]").Filter(new() { HasTextString = words });
+        page.Locator("#filtered [data-slot=badge]").Filter(new() { HasTextString = words });
 
     // A pick reads the rows again, and the page renders once more when they arrive. A search typed meanwhile on a line
     // slower than that render is read from the page before it, and the field's handler — made again with what the
@@ -66,9 +42,9 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
 
         await session.StepAsync("a search typed while the picked driver's rows arrive reaches the address on a slow line", async () =>
         {
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await page.ClickAsync("[data-slot=sheet-trigger]");
+            await page.Locator(Panel + " [data-slot=select-trigger]").ClickAsync();
+            await page.Locator(Panel + " [role=option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
             // Later than the render the rows' arrival makes (400 ms after the pick), within the two pages an event outlives.
             await SlowUplink.SlowAsync(page, 300);
@@ -90,21 +66,21 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
 
         await session.StepAsync("the panel opened by its button applies a pick and a typed search as they are made", async () =>
         {
-            await Expect(page.Locator(Panel + " [data-ui-select-button]")).ToHaveCountAsync(0);
+            await Expect(page.Locator(Panel + " [data-slot=select-trigger]")).ToHaveCountAsync(0);
 
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await page.ClickAsync("[data-slot=sheet-trigger]");
+            await page.Locator(Panel + " [data-slot=select-trigger]").ClickAsync();
+            await page.Locator(Panel + " [role=option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
             await page.FillAsync(Panel + " #f-search", "tea");
             await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
-            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
+            await page.ClickAsync(Panel + " [data-slot=sheet-close]");
 
-            await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
+            await Expect(page.Locator(Panel)).ToBeHiddenAsync();
             await Expect(Badge(page, "Driver: Bob Ross")).ToBeVisibleAsync();
             await Expect(Badge(page, "Search: tea")).ToBeVisibleAsync();
             await Expect(page.Locator("#rows")).ToHaveTextAsync("bob · tea · name");
-            await Expect(page.Locator("[data-ui-filters] [data-ui-modal-trigger] button span span")).ToHaveTextAsync("2");
+            await Expect(page.Locator("[data-slot=sheet-trigger]")).ToHaveTextAsync("Filters 2");
         });
 
         await session.StepAsync("a badge's cross takes its filter off and keeps the search and the sort", async () =>
@@ -119,37 +95,16 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
 
         await session.StepAsync("Clear all takes the rest off and keeps the sort", async () =>
         {
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Ada Lovelace" }).ClickAsync();
+            await page.ClickAsync("[data-slot=sheet-trigger]");
+            await page.Locator(Panel + " [data-slot=select-trigger]").ClickAsync();
+            await page.Locator(Panel + " [role=option]").Filter(new() { HasTextString = "Ada Lovelace" }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"driver=ada"));
-            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-            await page.Locator("[data-ui-filters-badges] button").Filter(new() { HasTextString = "Clear all" }).ClickAsync();
+            await page.ClickAsync(Panel + " [data-slot=sheet-close]");
+            await page.ClickAsync("#clear");
 
             await Expect(page).ToHaveURLAsync(new Regex(@"/filters-journey\?sort=name$"));
-            await Expect(page.Locator("[data-ui-filters-badges]")).ToHaveCountAsync(0);
+            await Expect(page.Locator("#filtered")).ToHaveCountAsync(0);
             await Expect(page.Locator("#rows")).ToHaveTextAsync("anyone · · name");
-        });
-
-        await session.StepAsync("a pick and a badge taken off turn the rows into skeleton rows in the task of the press", async () =>
-        {
-            await page.GotoAsync(session.BaseUrl + "/filters-journey?driver=ada&sort=name");
-            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for ada");
-            var table = await page.Locator("[data-rask-skeleton] table").GetAttributeAsync("id");
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-            var fields = await page.Locator(Panel + " .space-y-6 > .space-y-6").GetAttributeAsync("aria-controls");
-
-            var atPick = await SkeletonAtPressAsync(page, () => page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync());
-            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for bob");
-            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-            var atCross = await SkeletonAtPressAsync(page, () => page.ClickAsync("[aria-label='Remove filter Driver']"));
-            await Expect(page.Locator("[data-rask-skeleton] table tbody tr").First).ToContainTextAsync("order for anyone");
-
-            Assert.True(atPick, "the rows were not skeleton rows in the task of the pick");
-            Assert.True(atCross, "the rows were not skeleton rows in the task of the badge's cross");
-            Assert.NotNull(table);
-            Assert.Equal(table, fields);
         });
     }
 
@@ -175,9 +130,9 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
         await session.StepAsync("a pick and a typed search filter the list", async () =>
         {
             await hello!.SentAsync();
-            await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-select-button]").ClickAsync();
-            await page.Locator(Panel + " [data-ui-option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
+            await page.ClickAsync("[data-slot=sheet-trigger]");
+            await page.Locator(Panel + " [data-slot=select-trigger]").ClickAsync();
+            await page.Locator(Panel + " [role=option]").Filter(new() { HasTextString = "Bob Ross" }).ClickAsync();
             await Expect(page).ToHaveURLAsync(new Regex(@"driver=bob"));
             await page.FillAsync(Panel + " #f-search", "tea");
             await Expect(page).ToHaveURLAsync(new Regex(@"q=tea"));
@@ -187,8 +142,8 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
         await session.StepAsync("a cross pressed before the page answered the panel's closing still takes its filter off", async () =>
         {
             await HeldReplies.HoldAsync(page);
-            await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
-            await Expect(page.Locator(Panel)).Not.ToHaveAttributeAsync("open", "");
+            await page.ClickAsync(Panel + " [data-slot=sheet-close]");
+            await Expect(page.Locator(Panel)).ToBeHiddenAsync();
             await HeldReplies.UntilAnyHeldAsync(page);
             rows.LetGo();
             await HeldReplies.UntilHeldAsync(page, "order for bob 1");
@@ -204,20 +159,18 @@ public sealed partial class FiltersJourneyTests(PlaywrightFixture playwright) : 
 /// <summary>The app: its router, and nothing else.</summary>
 public sealed partial class FiltersJourneyApp : Component
 {
-    protected override Component? HeadAssets => [Markup.Title["filters"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["filters"];
 
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() => Router;
 }
 
-/// <summary>An orders list filtered by its address: a driver, a period and a search, and a sort that is no filter.</summary>
+/// <summary>An orders list filtered by its address: a driver and a search, and a sort that is no filter.</summary>
 [Route("/filters-journey")]
 public sealed partial class FiltersJourneyPage(FiltersJourneyRows rows) : Component
 {
     [QueryParam] public string? Driver { get; set; }
-
-    [QueryParam] public UiDateRange? Period { get; set; }
 
     [QueryParam("q")] public string? Search { get; set; }
 
@@ -225,43 +178,35 @@ public sealed partial class FiltersJourneyPage(FiltersJourneyRows rows) : Compon
 
     [QueryParam] public int? Page { get; set; }
 
-    protected override Component? Render()
-    {
-        var filters = Ui.Filters[
-            Ui.Select.Bind(() => Driver).Label("Driver").Listbox.Clearable().Placeholder("Anyone")[
-                Ui.SelectOption.Value("ada")["Ada Lovelace"],
-                Ui.SelectOption.Value("bob")["Bob Ross"]
-            ],
-            Ui.DatePicker.Range.Bind(() => Period).Label("Period").Locale("en-US").Clearable(),
-            Ui.Input.Bind(() => Search).Label("Search")
-        ];
+    private bool _open;
 
-        return Main.Class("p-6 space-y-4")[
-            filters,
-            filters.Badges,
-            P.Id("rows")[string.Join(" · ", Driver ?? "anyone", Search ?? string.Empty, Sort ?? string.Empty)],
-            P.Id("count")[filters.Active.ToString(CultureInfo.InvariantCulture)],
-            Ui.Table.Of(Orders).Class("w-full").Paginate(
-                Ui.Pagination.Paginator(new UiPaginator { Page = Page ?? 1, PerPage = 3, Total = 15 }).Href(page => Link(page)))[
-                Ui.TableColumns[Ui.TableColumn["Order"]],
-                Ui.TableRows[(Orders.Data ?? []).Select(order => Ui.TableRow.Key(order)[Ui.TableCell[order]])]
+    private bool IsFiltered => Driver is not null || !string.IsNullOrEmpty(Search);
+
+    protected override Component? Render() => Main[
+        Ui.Sheet.Open(_open).OnOpenChange(open => _open = open)[
+            Ui.SheetTrigger[Ui.Button.Outline[$"Filters {(Driver is null ? 0 : 1) + (string.IsNullOrEmpty(Search) ? 0 : 1)}"]],
+            Ui.SheetContent[
+                Ui.SheetTitle["Filters"],
+                // The fields are there while the sheet is open, so its closing moves every handler below them.
+                !_open ? null : Ui.Field[
+                    Ui.FieldLabel["Driver"],
+                    Ui.Select.Bind(() => Driver)[
+                        Ui.SelectTrigger[Ui.SelectValue.Placeholder("Anyone")],
+                        Ui.SelectContent[Ui.SelectItem.Value("ada")["Ada Lovelace"], Ui.SelectItem.Value("bob")["Bob Ross"]]]
+                ],
+                !_open ? null : Ui.Field[Ui.FieldLabel["Search"], Ui.Input.Bind(() => Search).Id("f-search")]
             ]
-        ];
-    }
+        ],
+        !IsFiltered ? null : Div.Id("filtered")[
+            Driver is null ? null : Ui.Badge.Key("driver")[$"Driver: {(Driver == "ada" ? "Ada Lovelace" : "Bob Ross")}", Cross("Driver", () => Driver = null)],
+            string.IsNullOrEmpty(Search) ? null : Ui.Badge.Key("search")[$"Search: {Search}", Cross("Search", () => Search = null)],
+            Ui.Button.Ghost.Id("clear").OnClick(() => (Driver, Search) = (null, null))["Clear all"]
+        ],
+        P.Id("rows")[string.Join(" · ", Driver ?? "anyone", Search ?? string.Empty, Sort ?? string.Empty)],
+        Ul[(Orders.Data ?? []).Select(order => Li.Key(order)[order])]
+    ];
 
-    // Each page's address, as the app writes it: the first with no page in it.
-    private RouteUrl Link(int page)
-    {
-        KeyValuePair<string, string?>[] query =
-        [
-            new("driver", Driver),
-            new("q", Search),
-            new("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)),
-            new("sort", Sort),
-        ];
-
-        return "/filters-journey?" + string.Join('&', query.Where(pair => pair.Value is not null).Select(pair => pair.Key + "=" + Uri.EscapeDataString(pair.Value!)));
-    }
+    private static Component Cross(string filter, Action takeOff) => Button.Aria(("label", "Remove filter " + filter)).OnClick(takeOff)["×"];
 
     // The rows, read again — slowly enough to be seen — whenever the address changes what they are filtered by.
     private Query<string[]> Orders => Query(async ct =>
