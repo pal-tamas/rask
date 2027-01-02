@@ -35,6 +35,9 @@ interface Window {
     /** Hands over what the reader typed and sent before the runtime was there, once (EarlySubmit.cs, in the page's head). */
     __raskEarly?: () => void;
 
+    /** Tells the reader of a published page that the form he sent is not sent: the app could not start (EarlySubmit.cs). */
+    __raskNever?: () => void;
+
     /**
      * An app-supplied hook, called after a script revived by the morph has loaded.
      *

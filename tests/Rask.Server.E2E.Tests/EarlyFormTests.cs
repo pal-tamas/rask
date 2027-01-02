@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Playwright;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
@@ -64,9 +65,22 @@ public sealed class EarlyFormTests(PlaywrightFixture playwright) : IClassFixture
         await session.Page.FillAsync("#name", "Grace");
         mayLoad.SetResult();
         await session.Page.WaitForFunctionAsync("() => window.__raskLive === true");
+        await EarlyFormJourneys.ItSaysThatNothingWasSentAsync(session.Page);
         await session.Page.ClickAsync("#send");
 
         await Expect(session.Page.Locator("#said")).ToHaveTextAsync("1 as Grace with 13 characters");
+    }
+
+    [Fact]
+    public async Task What_is_said_of_a_form_that_is_not_sent_is_in_the_readers_language()
+    {
+        await using var session = await HookSession.OpenAsync<EarlyFormPage>(
+            playwright, new() { Locale = "hu-HU" }, journey: nameof(EarlyFormTests) + ".Hungarian", path: "/early-form", cultures: static o => o.SupportedCultures.Add(Culture.Hu),
+            beforeLoad: static page => page.RouteAsync("**/rask/rask.js*", static route => route.AbortAsync()));
+
+        await session.Page.ClickAsync("#send");
+
+        Assert.Equal("Az oldal még nem tudta fogadni, amit elküldött, ezért semmi sem változott.", await session.Page.Locator("#send").EvaluateAsync<string>("b => b.validationMessage"));
     }
 
     [Fact]
@@ -77,6 +91,8 @@ public sealed class EarlyFormTests(PlaywrightFixture playwright) : IClassFixture
         await EarlyFormJourneys.SignInTwiceAsync(session.Page);
 
         Assert.Equal("Ada", await session.Page.InputValueAsync("#name"));
+        await session.Page.WaitForLoadStateAsync(LoadState.Load);
+        await EarlyFormJourneys.EveryPressIsAnsweredAsync(session.Page);
         EarlyFormJourneys.NothingTypedIsInAnAddress(session.Page, _asked);
     }
 

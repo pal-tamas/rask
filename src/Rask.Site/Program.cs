@@ -64,5 +64,5 @@ await host.Run<App>();
 // The pages are written: each text is cut out of its page, to be fetched by a reader who moves to it inside the app.
 if (!PageTexts.AreFetched && Environment.GetEnvironmentVariable(WasmPrerender.OutputVariable) is { Length: > 0 } published)
 {
-    Console.WriteLine($"[Rask.Site] wrote the texts of {PageTexts.WriteAll(published, [.. Rask.Site.Features.GuideCatalog.All.Select(static guide => SiteAddress.Guide(guide.Slug)), SiteAddress.Docs, Rask.Site.Features.ChangelogPage.Address])} page(s)");
+    Console.WriteLine($"[Rask.Site] wrote the texts of {PageTexts.WriteAll(published, [.. Rask.Site.Features.GuideCatalog.All.Select(static guide => SiteAddress.Guide(guide.Slug)), SiteAddress.Docs, Rask.Site.Features.ChangelogPage.Address, SiteAddress.Components, .. Rask.Site.Kit.KitPages.All.Select(static page => SiteAddress.Component(page.Address))])} page(s)");
 }

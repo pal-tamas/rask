@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Rask.Core.Live;
 
 /// <summary>
@@ -12,6 +14,11 @@ namespace Rask.Core.Live;
 ///     <para>
 ///         The runtime calls <c>__raskEarly()</c> as it takes over: what was typed meanwhile is said to it again, for it heard none of it, and on a
 ///         prerendered page its first frame wrote the page's own values over it. Then the last submit kept is sent, once, when its form is still on the page and holds what it held. A plain form with no handler is the browser's, as ever.
+///     </para>
+///     <para>
+///         A form that is not sent says so: the browser's own message on the button that was pressed, which has the focus then, until the reader's next press, key or
+///         letter. So does one whose runtime never comes, and every press after that. That it never comes is known and not guessed: a page of a server is loaded once the
+///         runtime's script has run or failed; in a published page the module did not load, or the app said that it could not start. Where the button went with its form, nothing is said.
 ///     </para>
 ///     <para>Until then the form and the button pressed wait as they do while a live submit runs: <c>aria-busy</c>, and <c>data-loading</c> on the button, which a kit shows a spinner for.</para>
 ///     <para>
@@ -29,17 +36,23 @@ internal static class EarlySubmit
 {
     private const string HeadClose = "</head>";
 
+    /// <summary>What the reader of a form that was not sent is told, in English (<c>RaskString.SentTooEarly</c>).</summary>
+    internal const string English = "The page wasn't ready to take what you sent, so nothing was changed.";
+
     /// <summary><paramref name="html" /> with the script as the last thing in its head; as it was when it has no head, or no form with a handler.</summary>
-    internal static string AddTo(string html)
+    /// <param name="html">The page.</param>
+    /// <param name="said">What the reader of a form that is not sent is told, in the page's language.</param>
+    internal static string AddTo(string html, string said = English)
     {
         var at = html.Contains("data-rask-on-submit", StringComparison.Ordinal) ? html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase) : -1;
-        return at < 0 ? html : string.Concat(html.AsSpan(0, at), Tag, html.AsSpan(at));
+        return at < 0 ? html : string.Concat(
+            html.AsSpan(0, at),
+            $"<script data-rask-managed data-said=\"{WebUtility.HtmlEncode(said)}\">{Js}</script>",
+            html.AsSpan(at));
     }
 
-    private const string Tag = "<script data-rask-managed>" + Js + "</script>";
-
     internal const string Js =
-        "(function(){var w=window,T=new Map,h=null,S='[data-rask-on-submit]';if(w.__raskLive)return;" +
+        "(function(){var w=window,d=document,W=d.currentScript.dataset.said,N=0,T=new Map,h=null,S='[data-rask-on-submit]';if(w.__raskLive)return;" +
         "function held(f){return JSON.stringify(Array.from(new FormData(f),function(e){var v=e[1];" +
         "return [e[0],typeof v==='string'?v:[v.name,v.size,v.lastModified]];}));}" +
         "function is(t){return t.options?Array.from(t.options,function(o){return o.selected;}):[t.value,t.checked];}" +
@@ -50,8 +63,15 @@ internal static class EarlySubmit
         "function mark(h,on){var b=h.b;function say(e,n,v){if(on)e.setAttribute(n,v);else e.removeAttribute(n);}say(h.f,'aria-busy','true');" +
         "if(on)h.m=b&&!b.hasAttribute('data-loading')&&!b.closest('[data-rask-loading=off]');" +
         "if(h.m){say(b,'data-loading','');say(b,'aria-busy','true');}}" +
+        "function tell(b){if(!b||!b.isConnected)return;b.setCustomValidity(W);b.reportValidity();var n=['click','keydown','input'];" +
+        "function off(){b.setCustomValidity('');n.forEach(function(k){w.removeEventListener(k,off,true);});}" +
+        "n.forEach(function(k){w.addEventListener(k,off,true);});}" +
+        "function never(){N=1;if(h){mark(h,false);tell(h.b);h=null;}}" +
+        "if(d.documentElement.hasAttribute('data-rask-prerendered')){w.__raskNever=never;" +
+        "w.addEventListener('error',function(e){if(e.target.type==='module')never();},true);}" +
+        "else w.addEventListener('load',function(){if(!w.__raskLive)never();});" +
         "function submit(e){var f=e.target;if(!f.matches||!f.matches(S))return;" +
-        "e.preventDefault();e.stopImmediatePropagation();if(h)mark(h,false);" +
+        "e.preventDefault();e.stopImmediatePropagation();if(N)return tell(e.submitter);if(h)mark(h,false);" +
         "h={f:f,b:e.submitter,v:held(f),p:place(f)};mark(h,true);}" +
         "function on(a){a('input',typed,true);a('change',typed,true);a('submit',submit,true);}" +
         "on(w.addEventListener.bind(w));" +
@@ -62,5 +82,5 @@ internal static class EarlySubmit
         "else{t.value=v[0];t.checked=v[1];}}" +
         "['input','change'].forEach(function(n){t.dispatchEvent(new Event(n,{bubbles:true}));});});" +
         "if(!h)return;var f=h.f,b=h.b;mark(h,false);" +
-        "if(ok&&f.isConnected&&f.matches(S)&&held(f)===h.v)f.requestSubmit(b&&b.isConnected&&b.form===f?b:undefined);h=null;};})();";
+        "if(ok&&f.isConnected&&f.matches(S)&&held(f)===h.v)f.requestSubmit(b&&b.isConnected&&b.form===f?b:undefined);else tell(b);h=null;};})();";
 }

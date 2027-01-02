@@ -7,6 +7,12 @@ namespace Rask.Site.Kit;
 /// <param name="Headings">Its sections, each with the id a link goes to.</param>
 public sealed record KitPageEntry(string Address, string Title, string Description, IReadOnlyList<KitHeading> Headings)
 {
+    /// <summary>Its examples in the order the page has them, so that the app draws the page without reading its Markdown.</summary>
+    public IReadOnlyList<KitExampleEntry> Examples { get; init; } = [];
+
+    /// <summary>The stretches of text between its examples that have nothing in them, counted from 0 before the first example: the app draws none of them.</summary>
+    public IReadOnlyList<int> EmptyGaps { get; init; } = [];
+
     /// <summary>What the menu has it under.</summary>
     public string Group { get; init; } = "Components";
 

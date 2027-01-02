@@ -87,7 +87,8 @@ public sealed class EarlyRowTests(PlaywrightFixture playwright) : IClassFixture<
     {
         var context = await playwright.Browser.NewContextAsync();
         var page = await context.NewPageAsync();
-        await page.SetContentAsync(EarlySubmit.AddTo("<html><head></head><body>" + body + "</body></html>"));
+        // A published page: its app is still on its way after the page has loaded, until the test calls it in.
+        await page.SetContentAsync(EarlySubmit.AddTo("<html data-rask-prerendered><head></head><body>" + body + "</body></html>"));
         await page.EvaluateAsync("() => { window.sent = 0; document.addEventListener('submit', e => { e.preventDefault(); window.sent++; }); }");
         return page;
     }

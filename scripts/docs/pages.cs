@@ -970,7 +970,13 @@ string KitCatalog()
         var headings = Regex.Matches(Regex.Replace(text, "^```.*?^```", "", RegexOptions.Multiline | RegexOptions.Singleline), "^(###?) (.*)$", RegexOptions.Multiline)
             .Select(m => (Level: m.Groups[1].Length, Words: m.Groups[2].Value, Id: Section(m.Groups[2].Value))).ToList()
             .Select(h => $"new({h.Level}, {Literal(ids.TryAdd(h.Id, 0) ? h.Id : $"{h.Id}-{++ids[h.Id]}")}, {Literal(h.Words)})").ToList();
-        return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
+        // The examples in the order the page has them: what the app knows of the page's layout without its Markdown, which it does not carry.
+        var examples = Regex.Matches(text, @"^<!-- (?<kind>example|block):(?<name>[\w-]+)(?: (?<room>[^>]*?))? -->$", RegexOptions.Multiline | RegexOptions.ExplicitCapture)
+            .Select(m => $"new({Literal(m.Groups["name"].Value)}, {Literal(m.Groups["room"].Value)}, {(m.Groups["kind"].Value == "block" ? "true" : "false")})").ToList();
+        // The stretches of text between the examples (the first is before the first, the last after the last) that have nothing in them, which the page does not draw.
+        var body = text.Split("\n\n", 3) is [_, _, var rest] ? rest : "";
+        var gaps = Regex.Split(body, @"^<!-- (?:example|block):[\w-]+(?: [^>]*?)? -->\n\n```\w*\n.*?\n```$", RegexOptions.Multiline | RegexOptions.Singleline).Select(static (g, i) => (g, i)).Where(static x => string.IsNullOrWhiteSpace(x.g)).Select(static x => x.i).ToList();
+        return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}{(examples.Count > 0 ? $"Examples = [{string.Join(", ", examples)}], " : "")}{(gaps.Count > 0 ? $"EmptyGaps = [{string.Join(", ", gaps)}], " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
     }
 }
 
