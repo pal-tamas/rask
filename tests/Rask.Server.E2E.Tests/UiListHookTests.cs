@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
@@ -8,23 +9,17 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     The kit's lists of options on a live SERVER page — <c>Ui.Select</c>'s listbox, its searchable listbox and
-///     its combobox, <c>Ui.Pillbox</c> and <c>Ui.Autocomplete</c> — under a pointer and a keyboard, with the
-///     socket counted: moving about an open list is the browser's, and the page hears a pick.
+///     The kit's lists of options on a live SERVER page — <c>Ui.Select</c> and <c>Ui.Combobox</c>, of one answer and of
+///     several — under a pointer and a keyboard, with the socket counted: moving about an open list is the browser's, and
+///     the page hears a pick.
 /// </summary>
 /// <remarks>
-///     Flux UI's lists are custom elements whose script keeps the lit row, the filter and whether the list is
-///     open; measured on its live pages (2026-10-13), a pointer swept over every row, the arrows, type-ahead,
-///     a search, Escape and Tab send its server nothing. Frames are counted in the page
-///     (<see cref="SentFrames" />) and the page's time is the test's (<see cref="PageClock" />).
+///     Frames are counted in the page (<see cref="SentFrames" />) and the page's time is the test's (<see cref="PageClock" />).
 ///     <para>
 ///         Two journeys. At a desktop's width, over one host: every list swept and walked on one load, then the
-///         arrows, the pointer, the letters, the combobox's filter and its answer, a render meanwhile, each on a
-///         fresh load, then the autocomplete's pick and a select's on one more, and the other two picks on one each. On
-///         a phone: a finger's pick and the render after it.
+///         arrows, the pointer, the letters, the combobox's filter and its answer, a render meanwhile and a pick in each
+///         list, each on a fresh load. On a phone: a finger's pick and the render after it.
 ///     </para>
 /// </remarks>
 public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -62,15 +57,13 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
     private static readonly BrowserNewContextOptions Phone = new() { ViewportSize = new() { Width = 390, Height = 844 }, HasTouch = true };
 
     // Each list, and what is typed into it while it is open.
-    private static readonly (string List, string Typed)[] Swept =
-        [("room", "le"), ("found", "co"), ("typed", "co"), ("tags", "s"), ("skills", "p"), ("state", "ne")];
+    private static readonly (string List, string Typed)[] Swept = [("room", "le"), ("typed", "co"), ("tags", "s"), ("skills", "p")];
 
-    // A bound select and a bound pillbox hold their picks in the browser until the next action, as Flux's
-    // `wire:model` (rask-hooks/lib/list-held.ts): a pick sends nothing.
-    private static readonly (string List, string Row)[] Picked = [("room", "Legal services"), ("found", "Legal services"), ("tags", "Ruby")];
+    // What is picked from a list is in the model at once: a pick is one word to the server.
+    private static readonly (string List, string Row)[] Picked = [("room", "Legal services"), ("typed", "Legal services"), ("tags", "Ruby"), ("skills", "Ruby")];
 
     [Fact]
-    public async Task Moving_about_every_kind_of_list_is_the_browsers_and_the_page_hears_only_a_pick_at_its_next_action()
+    public async Task Moving_about_every_kind_of_list_is_the_browsers_and_the_page_hears_only_a_pick()
     {
         await using var session = await OpenAsync(nameof(UiListHookTests));
         var page = session.Page;
@@ -128,10 +121,10 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
             var left = await SeeAsync(page, "room");
             await page.Keyboard.PressAsync("ArrowUp");
 
-            // Flux, key for key: "Accounting" is disabled and stepped over; Home, End and the page keys are nobody's.
+            // "Accounting" is disabled and stepped over. Home and End go to the ends, as in any listbox; the page keys are nobody's.
             Assert.Equal(
-                ["open | Photography | Photography | 7", "Photography", "Design services", "Web development", "Legal services", "Legal services",
-                    "Legal services", "Legal services", "Consulting", "Other", "Other", "Other"],
+                ["open | Photography | Photography | 7", "Photography", "Design services", "Web development", "Legal services", "Photography",
+                    "Other", "Other", "Other", "Other", "Other", "Other"],
                 walked);
             Assert.Equal("open |  |  | 7", left);
             Assert.Equal("open | Other | Other | 7", await SeeAsync(page, "room"));
@@ -161,7 +154,7 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
             Assert.Equal("button", await page.EvaluateAsync<string>("() => document.activeElement.localName"));
         });
 
-        await session.StepAsync("on a fresh load letters move the cursor of an open listbox and pick on a shut one, and a reopened list starts on the pick", async () =>
+        await session.StepAsync("on a fresh load letters move the cursor of an open select and pick on a shut one, and a reopened list starts on the pick", async () =>
         {
             await FreshAsync(session);
             await page.ClickAsync("#room [role=combobox]");
@@ -224,7 +217,7 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
             await page.Keyboard.PressAsync("Tab");
 
             Assert.Equal("Design servicesxyz", typing);
-            // Flux's `strict`: Escape shuts the list and the answer is back; a second Escape takes the words, not the answer.
+            // Escape shuts the list and the answer is back; a second Escape takes the words, not the answer.
             Assert.Equal("Design services", escaped);
             Assert.Equal(string.Empty, emptied);
             await Expect(input).ToHaveValueAsync("Design services");
@@ -247,39 +240,11 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(page.Locator("#typed [role=combobox]")).ToHaveAttributeAsync("aria-expanded", "true");
         });
 
-        await session.StepAsync("on a fresh load an autocomplete bound to a member that waits sends nothing at a pick and its text with the next action", async () =>
+        foreach (var (list, row) in Picked)
         {
-            await FreshAsync(session);
-            var input = page.Locator("#state [role=combobox]");
-            var before = await SentFrames.SoFarAsync(page);
-
-            await input.ClickAsync();
-            await page.Keyboard.TypeAsync("ne");
-            await page.Keyboard.PressAsync("ArrowDown");
-            await page.Keyboard.PressAsync("Enter");
-            await Expect(input).ToHaveValueAsync("Nevada");
-            await Expect(input).ToBeFocusedAsync();
-            await page.Clock.RunForAsync(1_000);
-            var atPick = await SentFrames.SoFarAsync(page) - before;
-            await page.ClickAsync("#save");
-
-            Assert.Equal(0, atPick);
-            await Expect(page.Locator("#model")).ToContainTextAsync("|Nevada");
-        });
-
-        // The first pick follows the save above, which left nothing held; each of the others is held until a next
-        // action that never comes, so it gets a load of its own.
-        for (var at = 0; at < Picked.Length; at++)
-        {
-            var (list, row) = Picked[at];
-            var fresh = at > 0;
-            await session.StepAsync($"{(fresh ? "on a fresh load " : "")}a pick of {row} in {list} sends nothing and the row pressed is the row picked", async () =>
+            await session.StepAsync($"on a fresh load a pick of {row} in {list} is the row pressed, told once", async () =>
             {
-                if (fresh)
-                {
-                    await FreshAsync(session);
-                }
-
+                await FreshAsync(session);
                 await page.Locator($"#{list} [role=combobox]").First.ClickAsync();
                 await OverAsync(page, list, row);
                 var before = await SentFrames.SoFarAsync(page);
@@ -288,14 +253,14 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
                 await Expect(page.Locator($"#{list} [role=option][aria-selected=true]")).ToHaveTextAsync(row);
                 await page.Clock.RunForAsync(1_000);
 
-                Assert.Equal(0, await SentFrames.SoFarAsync(page) - before);
+                Assert.Equal(1, await SentFrames.SoFarAsync(page) - before);
+                await Expect(page.Locator("#model")).ToContainTextAsync(row);
             });
         }
     }
 
     // A finger's pick leaves no pointer at rest: what is under it after the render a pick brings is the browser's to
-    // say, and the list does not light the row the finger lifted from by itself (Flux's searchable pillbox on a
-    // phone goes dark there on Linux, #1260; a Mac keeps the tap's hover, and the row with it).
+    // say, and the list does not light the row the finger lifted from by itself (#1260).
     [Fact]
     public async Task A_row_a_finger_picked_is_not_lit_again_from_where_the_finger_lifted_once_the_page_has_rendered()
     {
@@ -352,9 +317,17 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
     // What the list shows now. The runtime answers in the key's own task, so there is nothing to wait for.
     private static Task<string> SeeAsync(IPage page, string list) => page.EvaluateAsync<string>(State, list);
 
+    // A list is placed before the browser's next frame (rask-place.ts), and the frames here are the test's clock's: a row is where it stays from then on.
+    private static async Task PlacedAsync(IPage page, string list)
+    {
+        await Expect(page.Locator($"#{list} [popover]")).ToHaveAttributeAsync("data-rask-placed", new Regex(""));
+        await page.Clock.RunForAsync(100);
+    }
+
     // A real pointer onto the row's middle, in steps: a jump would enter nothing on the way.
     private static async Task OverAsync(IPage page, string list, string words)
     {
+        await PlacedAsync(page, list);
         var box = (await page.Locator($"#{list} [role=option]").Filter(new() { HasText = words }).BoundingBoxAsync())!;
         await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2), new MouseMoveOptions { Steps = 3 });
     }
@@ -362,6 +335,7 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
     // A real pointer onto the middle of every row that shows, in steps: a jump would enter nothing on the way.
     private static async Task SweepAsync(IPage page, string list)
     {
+        await PlacedAsync(page, list);
         var rows = page.Locator($"#{list} {Rows}");
         var count = await rows.CountAsync();
         for (var i = 0; i < count; i++)
@@ -381,15 +355,14 @@ public sealed partial class ListHookPage : Component
 
     private static readonly string[] Skills = ["PHP", "JavaScript", "Python", "Ruby", "Go", "Rust", "Swift"];
 
-    private static readonly string[] States = ["Alabama", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "Ohio"];
-
     private readonly Answers _answers = new();
     private bool _ready;
     private int _saves;
     private int _renders;
 
-    // The kit's own sheet: it is what hides a row a search left out.
-    protected override Component? HeadAssets => [Markup.Title["list hooks"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    // What the kit's sheet does here: a row a search left out is not drawn, and a list stands beside its field.
+    protected override Component? HeadAssets =>
+        [Markup.Title["list hooks"], Markup.Style[Raw.Value("[role=option][data-hidden], [data-slot=combobox-empty][data-hidden] { display: none } [popover] { inset: auto; margin: 0 }")]];
 
     protected override string? HtmlLang => "en";
 
@@ -398,39 +371,25 @@ public sealed partial class ListHookPage : Component
         Button.Id("ready").OnClick(() => { _ready = true; _renders++; })[_ready ? "ready" : "loading"],
         P.Id("renders")[$"renders={_renders}"],
         P.Id("model")[
-            $"{_answers.Room}|{_answers.Found}|{_answers.Typed}|{string.Join(',', _answers.Tags)}|{string.Join(',', _answers.Skills)}|{_answers.State}"
+            $"{_answers.Room}|{_answers.Typed}|{string.Join(',', _answers.Tags)}|{string.Join(',', _answers.Skills)}"
         ],
         P.Id("saves")[$"saves={_saves}"],
         Form.Model(_answers).OnSubmit(() => _saves++)[
-            Div.Id("room").Class("max-w-64")[
-                Ui.Select.Bind(() => _answers.Room).Listbox.Placeholder("Choose…")[
-                    Industries.Select(name => Ui.SelectOption.Key(name).Disabled(name == "Accounting")[name])
+            Div.Id("room")[
+                Ui.Select.Bind(() => _answers.Room)[
+                    Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                    Ui.SelectContent[Industries.Select(name => Ui.SelectItem.Key(name).Value(name).Disabled(name == "Accounting")[name])]
                 ]
             ],
-            Div.Id("found").Class("max-w-64")[
-                Ui.Select.Bind(() => _answers.Found).Listbox.Searchable().Placeholder("Choose…")[
-                    Industries.Select(name => Ui.SelectOption.Key(name)[name])
+            Div.Id("typed")[Ui.Combobox.Bind(() => _answers.Typed).Items(Industries)],
+            Div.Id("tags")[
+                Ui.Select.Bind(() => _answers.Tags)[
+                    Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose…")],
+                    Ui.SelectContent[Skills.Select(name => Ui.SelectItem.Key(name).Value(name)[name])]
                 ]
             ],
-            Div.Id("typed").Class("max-w-64")[
-                Ui.Select.Bind(() => _answers.Typed).Combobox.Placeholder("Choose…")[
-                    Industries.Select(name => Ui.SelectOption.Key(name)[name])
-                ]
-            ],
-            Div.Id("tags").Class("max-w-64")[
-                Ui.Pillbox.Bind(() => _answers.Tags).Placeholder("Choose…")[
-                    Skills.Select(name => Ui.PillboxOption.Key(name)[name])
-                ]
-            ],
-            Div.Id("skills").Class("max-w-64")[
-                Ui.Pillbox.Bind(() => _answers.Skills).Combobox.Placeholder("Choose…")[
-                    Skills.Select(name => Ui.PillboxOption.Key(name)[name])
-                ]
-            ],
-            Div.Id("state").Class("max-w-64")[
-                Ui.Autocomplete.Bind(() => _answers.State)[States.Select(state => Ui.AutocompleteItem.Key(state)[state])]
-            ],
-            Ui.Button.Primary.Submit.Id("save")["Save"]
+            Div.Id("skills")[Ui.Combobox.Bind(() => _answers.Skills).Items(Skills)],
+            Ui.Button.Submit.Id("save")["Save"]
         ],
         Div.Style("height:1200px")
     ];
@@ -439,14 +398,10 @@ public sealed partial class ListHookPage : Component
     {
         public string Room { get; set; } = "";
 
-        public string Found { get; set; } = "";
-
         public string Typed { get; set; } = "";
 
         public List<string> Tags { get; set; } = [];
 
         public List<string> Skills { get; set; } = [];
-
-        public string State { get; set; } = "";
     }
 }
