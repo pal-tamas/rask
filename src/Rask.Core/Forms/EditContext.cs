@@ -175,6 +175,8 @@ public sealed partial class EditContext : IDisposable
 
     private readonly List<IAsyncFieldValidator> _asyncValidators = new();
     private readonly Dictionary<FieldIdentifier, DelegateRegistration> _fieldDelegates = new();
+    // Made when a control first registers a rule, so that a form of controls with none costs nothing for it.
+    private Dictionary<FieldIdentifier, Type>? _fieldDelegateKinds;
     private readonly Dictionary<FieldIdentifier, FieldState> _states = new();
     private readonly List<IFieldValidator> _validators = new();
 
@@ -467,6 +469,30 @@ public sealed partial class EditContext : IDisposable
     public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate) =>
         RegisterFieldValidator(field, validate, () =>
             field.Model.GetType().GetProperty(field.FieldName)?.GetValue(field.Model));
+
+    // A control's own registration: a control with no rule of its own (`null`) takes away only a rule that a control of ITS kind
+    // registered, so a calendar bound to the same member as a typed input, and given no rule, leaves the input's rule in place.
+    internal void RegisterControlValidator(FieldIdentifier field, Type kind, Delegate? validate, Func<object?> valueGetter)
+    {
+        if (validate is null)
+        {
+            if (_fieldDelegateKinds is not null)
+            {
+                if (_fieldDelegateKinds.TryGetValue(field, out var owner) && owner != kind)
+                {
+                    return;
+                }
+
+                _fieldDelegateKinds.Remove(field);
+            }
+        }
+        else
+        {
+            (_fieldDelegateKinds ??= [])[field] = kind;
+        }
+
+        RegisterFieldValidator(field, validate, valueGetter);
+    }
 
     /// <summary>
     ///     Registers the form-level rule — the one for checks that span several fields, such as confirming

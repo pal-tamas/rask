@@ -14,7 +14,7 @@ public abstract partial class UiPopup : Component
     {
         var scope = Scope(_own ??= "ui-popup-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
         Component?[] children = [.. Children ?? []];
-        if (children.OfType<UiOverlayTrigger>().FirstOrDefault() is { } trigger)
+        if (KitTriggers.Find<UiOverlayTrigger>(children) is { } trigger)
         {
             trigger.Opens(("popovertarget", scope.Id), ("aria-haspopup", Kind), ("aria-expanded", "false"));
             trigger.Anchors(scope.Id);

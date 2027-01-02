@@ -69,6 +69,8 @@ jobs:
     needs: pick
     if: needs.pick.outputs.sha != ''
     runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -96,8 +98,17 @@ jobs:
       # says whether the pass produced anything, since the file it writes is the one the shell occupies.
       # No analyzers: this publishes a commit the gates' analyzer shards already
       # held to them, warnings-as-errors, and they change no byte of what is published.
+      # The version the site shows is the one nightly.yml packs this commit as, or the newest published below it: ONE place decides
+      # (scripts/lib/nightly_version.py, read through scripts/lib/published_version.py), and MinVer's own height, which counts
+      # another way, is not asked. scripts/tests/version-one-place.test.sh keeps the workflows to it.
+      - name: The version of this commit
+        id: version
+        run: echo "version=$(python3 scripts/lib/published_version.py . --commit "$SHA")" >> "$GITHUB_OUTPUT"
+        env:
+          SHA: ${{ needs.pick.outputs.sha }}
+
       - name: Publish the site (src/Rask.Site → /)
-        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false
+        run: dotnet publish src/Rask.Site -c Release -p:RunAnalyzers=false -p:MinVerVersionOverride="${{ steps.version.outputs.version }}"
 
       # Expected, harmless: with DevTools open each WASM app logs a 404 for _framework/dotnet.runtime.js.map.
       # The Release publish strips all .map files, but the fingerprinted dotnet.runtime.*.js keeps its
@@ -155,3 +166,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+      # What was published says the version it was built as: the page the site answers is read back, as a reader gets it, and must name it.
+      - name: The published site names its version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsSL "$URL" | grep -q "v$VERSION"; then echo "$URL names v$VERSION."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::$URL does not name v$VERSION"; exit 1
