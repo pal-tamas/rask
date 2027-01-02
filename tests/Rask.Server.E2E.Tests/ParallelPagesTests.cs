@@ -76,7 +76,8 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
             Assert.True(lost.IsEmpty, $"{lost.Count} answers never reached their page:{Environment.NewLine}{string.Join(Environment.NewLine, lost)}"
                                       + $"{Environment.NewLine}{lifecycle}");
             // A tab that came back to a session this host had removed under it is told so, and reloads.
-            Assert.True(lifecycle.Refused.IsEmpty, $"a tab came back to a removed session:{Environment.NewLine}"
+            Assert.NotEmpty(lifecycle.Made);
+            Assert.True(lifecycle.Refused.Count == 0, $"a tab came back to a removed session:{Environment.NewLine}"
                                                    + $"{string.Join(Environment.NewLine, lifecycle.Refused)}{Environment.NewLine}{lifecycle}");
             // Every check ran: a round cut short is noted as lost above, so this only says nothing was skipped silently.
             Assert.Equal(Pages * Rounds * ChecksPerRound, Volatile.Read(ref _checked));
@@ -214,7 +215,16 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
         private readonly ConcurrentDictionary<string, int> _counts = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, double> _longestWait = new(StringComparer.Ordinal);
 
-        public ConcurrentQueue<string> Refused { get; } = new();
+        // A host's refusals also reach whichever host of the process was started last, and the suite runs many: one of a session this host never
+        // made is another test's.
+        private readonly ConcurrentQueue<string> _refused = new();
+        private readonly ConcurrentDictionary<string, bool> _made = new(StringComparer.Ordinal);
+
+        /// <summary>The sessions this host made, as its lines name them.</summary>
+        public ICollection<string> Made => _made.Keys;
+
+        /// <summary>The refusals of this host's own sessions.</summary>
+        public IReadOnlyList<string> Refused => [.. _refused.Where(line => _made.Keys.Any(line.Contains))];
 
         /// <summary>Every line, timed, for <c>RASK_E2E_LIFECYCLE_LOG</c> to keep.</summary>
         public ConcurrentQueue<string> Lines { get; } = new();
@@ -234,6 +244,11 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
             {
                 var kind = string.Join(" / ", fields.Where(static f => Named.Contains(f.Key)).Select(static f => f.Value));
                 _counts.AddOrUpdate($"{eventId.Id} {kind}", 1, static (_, n) => n + 1);
+                if (eventId.Id is 1107 && fields.FirstOrDefault(static f => f.Key == "Session").Value is { } made)
+                {
+                    _made.TryAdd($"{made}", true);
+                }
+
                 if (fields.FirstOrDefault(static f => f.Key == "Waited").Value is double waited)
                 {
                     _longestWait.AddOrUpdate(kind, waited, (_, longest) => Math.Max(longest, waited));
@@ -241,7 +256,7 @@ public sealed class ParallelPagesTests(PlaywrightFixture playwright) : IClassFix
             }
             else if (formatter(state, exception) is var line && line.Contains("refused to attach", StringComparison.Ordinal))
             {
-                Refused.Enqueue(line);
+                _refused.Enqueue(line);
             }
         }
 
