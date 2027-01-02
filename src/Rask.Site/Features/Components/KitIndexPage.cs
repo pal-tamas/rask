@@ -19,7 +19,7 @@ public sealed partial class KitIndexPage : Component
         var intro = KitPages.Introduction;
         var after = KitPages.All.FirstOrDefault(static page => page.IsComponent);
         return PublishedArticle.Key(SiteAddress.Components).Title(intro.Title).Lead(intro.Description).Address(SiteAddress.Components).Plain(true)
-            .After(after is null ? null : new SiteLink(after.Title, SiteAddress.Components + "/" + after.Address))
+            .After(after is null ? null : new SiteLink(after.Title, SiteAddress.Component(after.Address)))
             .Written(PageTexts.AreFetched ? null : Written(intro))
             .Under(
                 Div.Class("flex flex-col gap-6")[

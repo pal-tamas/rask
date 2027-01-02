@@ -1,14 +1,11 @@
 namespace Rask.Site.Kit;
 
-/// <summary>An example over its code. One that fills a page of its own stands in a frame of the page at <c>View</c>.</summary>
+/// <summary>An example over its code; what it holds is what stands in its folded part in place of <see cref="Code" />, where the app has the code elsewhere. One that fills a page of its own stands in a frame of the page at <c>View</c>.</summary>
 public sealed partial class KitExample : Component
 {
     public required string Name { get; set; }
 
     public string? Code { get; set; }
-
-    /// <summary>The folded code as the page has it, where the app does not have the code itself: it stands in the page already, or comes with the rest of the page's text. Set in place of <see cref="Code" />.</summary>
-    public Component? Under { get; set; }
 
     /// <summary>How high its box is and how wide what stands in it, where shadcn's page says so: <c>min-h-96</c>, <c>*:max-w-xs</c>.</summary>
     public string? Room { get; set; }
@@ -25,5 +22,5 @@ public sealed partial class KitExample : Component
                 : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data(("example", Name), ("rask-unguarded", ""))[KitExampleOf.Name(Name)],
             Details.Class("group border-t")[
                 Summary.Class("flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden")[Lucide.Code.Class("size-4"), "View Code"],
-                Under ?? (Code is null ? null : CodePane.Source(Code).IsUnder())]];
+                Code is null ? Children : CodePane.Source(Code).IsUnder()]];
 }

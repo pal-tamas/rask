@@ -9,11 +9,11 @@ internal sealed partial class KitLayout : Component
     internal static KitWritten Write(string name, Func<string, RouteUrl> address, Func<string, RouteUrl> view) =>
         KitDocument.Name(name).Markdown(KitPages.Body(name)).Address(address).View(view).Write();
 
-    /// <summary>Example <paramref name="at" /> of the page, running, with <paramref name="under" /> in its folded part where its code stands.</summary>
+    /// <summary>Example <paramref name="at" /> of the page, running, with <paramref name="under" /> as a child, in its folded part where its code stands.</summary>
     internal static Component Example(string name, int at, Func<string, RouteUrl> view, Component under)
     {
         var live = KitPages.Find(name)!.Examples[at];
-        return KitExample.Key($"{live.Name}-{at}").Name(live.Name).Room(live.Room).View(live.IsBlock ? view.Invoke(live.Name).ToString() : null).Under(under);
+        return KitExample.Key($"{live.Name}-{at}").Name(live.Name).Room(live.Room).View(live.IsBlock ? view.Invoke(live.Name).ToString() : null)[under];
     }
 
     /// <summary>The folded code under <paramref name="live" />.</summary>
