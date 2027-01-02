@@ -14,6 +14,7 @@ namespace Rask.Core.Browser;
 ///     handler on the WASM host). Lives in <c>Rask.Core.Browser</c> because both paths — and every host —
 ///     use it.
 /// </remarks>
+[JsonWire(typeof(BrowserJson.ShareDataJson))]
 public sealed record ShareData
 {
     /// <summary>Title of the shared content.</summary>

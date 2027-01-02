@@ -20,7 +20,7 @@ internal static class GestureBridge
             ? GestureResultInterop.Register(v => onResult.Invoke(v).AsTask())
             : (int?)null;
         var json = JsonSerializer.Serialize(
-            new GesturePayload(capability, rid, arg, el), RaskBrowserJsonContext.Default.GesturePayload);
+            new GesturePayload(capability, rid, arg, el), BrowserJson.GesturePayloadJson.Default.GesturePayload);
         return new Dictionary<string, string?>(StringComparer.Ordinal) { ["rask-gesture"] = json };
     }
 }

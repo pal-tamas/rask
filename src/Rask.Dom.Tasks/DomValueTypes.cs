@@ -666,21 +666,38 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         Header(sb);
         sb.AppendLine("using System.Text.Json.Serialization;");
         sb.AppendLine();
-        sb.Append("namespace ").Append(ns).AppendLine(";");
+        sb.Append("namespace ").Append(ns).AppendLine(bytes is null ? "\n{" : ";");
         sb.AppendLine();
         foreach (var name in _usedEnums.Where(n => !_external.Contains(n)))
         {
-            Enum(sb, name, string.Equals(ns, "Rask.Core", StringComparison.Ordinal));
+            Enum(sb, name, bytes is null);
         }
 
         foreach (var record in _records.Where(r => !_external.Contains(r.Key)))
         {
-            Record(sb, record.Key, record.Value, bytes is not null);
+            Record(sb, record.Key, record.Value, core: bytes is null);
         }
 
-        Context(sb, context, bytes is null ? _serializable : _serializable.Where(t => IsPlain(Item(t))), bytes);
+        Context(sb, context, _serializable.Where(t => IsPlain(Item(t))), bytes);
+        if (bytes is null)
+        {
+            sb.AppendLine("}").AppendLine();
+            sb.Append("namespace ").AppendLine(CoreWireNs).AppendLine("{");
+            foreach (var name in _usedEnums.Concat(_records.Keys).Where(n => !_external.Contains(n)).OrderBy(n => n, StringComparer.Ordinal))
+            {
+                Context(sb, name + "Json", new SortedSet<string>(_serializable.Where(t => string.Equals(Item(t), name, StringComparison.Ordinal)), StringComparer.Ordinal) { name }, bytes);
+            }
+
+            sb.AppendLine("}");
+        }
+
         return sb.ToString();
     }
+
+    // The contexts of Rask.Core's own values, one each: a value names its own ([JsonWire]), and JsonWireResolver finds it there.
+    private const string CoreWireNs = "Rask.Core.DomJson";
+
+    private static string CoreWire(string name) => $"[JsonWire(typeof({CoreWireNs}.{name}Json))]";
 
     private static void Context(StringBuilder sb, string name, IEnumerable<string> types, string? bytes)
     {
@@ -824,6 +841,7 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         if (core)
         {
             sb.AppendLine(DomKeywords.Marker);
+            sb.AppendLine(CoreWire(name));
         }
 
         sb.Append("public enum ").AppendLine(name);
@@ -893,7 +911,29 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         sb.AppendLine();
     }
 
-    private void Record(StringBuilder sb, string name, List<Field> fields, bool wired)
+    private void Property(StringBuilder sb, Field field, bool browsers)
+    {
+        var (property, type, json, required, converter) = field;
+        sb.Append("    /// <summary>MDN's <c>").Append(json).AppendLine("</c>.</summary>");
+        sb.Append("    [JsonPropertyName(\"").Append(json).AppendLine("\")]");
+        if (converter is not null)
+        {
+            sb.Append("    [JsonConverter(typeof(").Append(converter).AppendLine("))]");
+        }
+
+        var nullable = type.EndsWith("?", StringComparison.Ordinal);
+        if (!required && (!browsers || nullable))
+        {
+            sb.AppendLine("    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]");
+        }
+
+        var declared = required || browsers || nullable ? type : type + "?";
+        sb.Append("    public ").Append(required ? "required " : "").Append(declared).Append(' ').Append(property).Append(" { get; init; }");
+        sb.AppendLine(browsers && !nullable && !IsValueType(type) ? " = default!;" : "");
+        sb.AppendLine();
+    }
+
+    private void Record(StringBuilder sb, string name, List<Field> fields, bool core)
     {
         // Open to any dictionary MDN derives from it, which Rask.Web may declare beside it.
         var isBase = _dictionaries.Members.Any(d => string.Equals(d.Value["parent"]?.AsString(), name, StringComparison.Ordinal))
@@ -905,8 +945,13 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
             sb.AppendLine("/// <typeparam name=\"T\">Your own type, what its <c>any</c> holds: <c>byte[]</c> for bytes.</typeparam>");
         }
 
+        if (core)
+        {
+            sb.AppendLine(CoreWire(name));
+        }
+
         sb.Append("public ").Append(isBase ? "" : "sealed ").Append("record ").Append(name).Append(generic ? "<T>" : "");
-        wired &= !generic && IsHanded(name);
+        var wired = !core && !generic && IsHanded(name);
         var bases = new[] { _recordParents[name] is { } parent ? Qualify(parent) : null, wired ? "global::Rask.Web.IWired" : null }.Where(b => b is not null).ToList();
         if (bases.Count > 0)
         {
@@ -926,25 +971,9 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
             sb.AppendLine();
         }
 
-        foreach (var (property, type, json, required, converter) in fields)
+        foreach (var field in fields)
         {
-            sb.Append("    /// <summary>MDN's <c>").Append(json).AppendLine("</c>.</summary>");
-            sb.Append("    [JsonPropertyName(\"").Append(json).AppendLine("\")]");
-            if (converter is not null)
-            {
-                sb.Append("    [JsonConverter(typeof(").Append(converter).AppendLine("))]");
-            }
-
-            var nullable = type.EndsWith("?", StringComparison.Ordinal);
-            if (!required && (!browsers || nullable))
-            {
-                sb.AppendLine("    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]");
-            }
-
-            var declared = required || browsers || nullable ? type : type + "?";
-            sb.Append("    public ").Append(required ? "required " : "").Append(declared).Append(' ').Append(property).Append(" { get; init; }");
-            sb.AppendLine(browsers && !nullable && !IsValueType(type) ? " = default!;" : "");
-            sb.AppendLine();
+            Property(sb, field, browsers);
         }
 
         if (_listItems.TryGetValue(name, out var item))

@@ -83,6 +83,6 @@ public sealed partial class Shareable : Component
         // fires navigator.share synchronously in the gesture.
         Template.Invoke(new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["rask-share"] = JsonSerializer.Serialize(Data, RaskBrowserJsonContext.Default.ShareData)
+            ["rask-share"] = JsonSerializer.Serialize(Data, BrowserJson.ShareDataJson.Default.ShareData)
         });
 }
