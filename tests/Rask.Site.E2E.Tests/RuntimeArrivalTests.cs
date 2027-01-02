@@ -43,6 +43,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
             await page.Keyboard.PressAsync("Control+k");
             await page.Keyboard.TypeAsync("but");
             await Expect(page.Locator("#site-search [data-results] a").First).ToBeVisibleAsync();
+            var found = await page.Locator("#site-search [data-results] a").AllInnerTextsAsync();
 
             release();
             await Expect(page.Locator("body[data-rask-root='wasm']")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
@@ -52,6 +53,7 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
 
             Assert.True(await page.EvaluateAsync<bool>("document.getElementById('site-search').open"), "the search closed when the runtime arrived");
             Assert.Equal("but", await page.Locator("#site-search input").InputValueAsync());
+            Assert.Equal(found, await page.Locator("#site-search [data-results] a").AllInnerTextsAsync());
             Assert.True(await page.EvaluateAsync<bool>("document.activeElement === document.querySelector('#site-search input')"), "the search lost its focus");
             Assert.Equal(dark, await page.EvaluateAsync<bool>("document.documentElement.classList.contains('dark')"));
             Assert.True(await page.Locator("details").First.EvaluateAsync<bool>("d => d.open"), "View Code closed when the runtime arrived");

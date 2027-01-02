@@ -107,5 +107,6 @@ public sealed partial class SiteSearch : Component
                     Input.Of<string>().Type(InputType.Search).Aria("label", "Search documentation").Placeholder("Search documentation...")
                         .Class("min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"),
                     Ui.Kbd["esc"]],
-                Div.Data("results", "").Class("max-h-[60vh] overflow-auto px-2 pb-2")];
+                // Opaque: the script alone draws in it, and the app's first frame would empty it under a reader who searches already.
+                Div.Data(("results", ""), ("rask-opaque", "")).Class("max-h-[60vh] overflow-auto px-2 pb-2")];
 }
