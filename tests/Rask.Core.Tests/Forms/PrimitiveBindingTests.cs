@@ -135,6 +135,17 @@ public partial class PrimitiveBindingTests
     }
 
     [Fact]
+    public async Task A_BigInteger_property_round_trips_on_change()
+    {
+        var p = new NumericHolder();
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Big)]);
+
+        await page.On("input").Change("18446744073709551616");
+
+        Assert.Equal((System.Numerics.BigInteger)ulong.MaxValue + 1, p.Big);
+    }
+
+    [Fact]
     public async Task A_Half_property_round_trips_on_change()
     {
         var p = new NumericHolder { H = (Half)0 };
@@ -328,6 +339,7 @@ public partial class PrimitiveBindingTests
         public double D { get; set; }
         public decimal M { get; set; }
         public Half H { get; set; }
+        public System.Numerics.BigInteger Big { get; set; }
         public double? OptionalDouble { get; set; }
     }
 

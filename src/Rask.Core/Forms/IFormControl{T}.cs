@@ -313,6 +313,8 @@ public interface IFormControl<T> : IFormControl
             return null;
         }
 
+        BoundFieldHandlers.RefuseUnreadable(typeof(T));
+
         // Re-render the component that OWNS the callback (the consumer), not this control. The
         // control is Element-derived (Select/Input/Textarea), so the generator skips AutoCallback
         // wrapping (the !isElement hot-path guard), and the registered handler's Target is this

@@ -11,6 +11,7 @@ namespace Rask.Core.Browser;
 /// <param name="Signature">Assertion signature (base64url) — verify over authenticatorData ∥ hash(clientDataJSON).</param>
 /// <param name="UserHandle">The user handle (base64url) for a discoverable credential, else <c>null</c>.</param>
 /// <param name="Type">Credential type — <c>"public-key"</c>.</param>
+[JsonWire(typeof(BrowserJson.AssertionResultJson))]
 public sealed record AssertionResult(
     string Id,
     string RawId,

@@ -60,13 +60,14 @@ public sealed class NavSpyTests(PlaywrightFixture playwright) : IClassFixture<Pl
         // (rask-clicks.ts), so the server is asked for nothing and the page stays the one it was.
         await session.StepAsync("a section link of the page on show moves within it without navigating", async () =>
         {
+            await page.EvaluateAsync("() => addEventListener('hashchange', () => window.__browserMoved = true)");
             await page.ClickAsync("#to-services");
 
             await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(
                 "#services$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)));
             await Expect(page.Locator("#services")).ToBeInViewportAsync();
             await page.WaitForTimeoutAsync(300);
-            Assert.False(await page.EvaluateAsync<bool>("() => !!(history.state && history.state.rask)"));
+            Assert.True(await page.EvaluateAsync<bool>("() => window.__browserMoved === true")); // an entry Rask writes raises none
         });
     }
 }

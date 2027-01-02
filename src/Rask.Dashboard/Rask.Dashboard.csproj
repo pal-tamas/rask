@@ -32,15 +32,16 @@
          exists on no feed and make Rask.Dashboard unrestorable. Guarded by PackageDependencyTests. -->
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
 
-    <!-- The component kit the console is drawn with — every page. A real package dependency, not
-         PrivateAssets: the types are Rask.Old's and an app restoring Rask.Dashboard has to be able to
-         resolve them. Its styles are compiled into the console's own sheet, below. -->
-    <ProjectReference Include="..\Rask.Old\Rask.Old.csproj"/>
+    <!-- The component kit the console is drawn with, every page. An app restoring Rask.Dashboard gets its assembly, which
+         the console's types need to run, and nothing to compile against: Rask.Server brings the console, and an app that
+         draws names Rask.Ui itself. Handed on, `Ui` would be this kit's in an app that never asked for it. Its styles are
+         compiled into the console's own sheet, below. -->
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="compile;contentfiles;analyzers;build;buildTransitive"/>
 
     <!-- Build-order edge only: it puts Rask.Tailwind.Tasks.dll in Rask.Tailwind's build/ folder before
          the import loads it with <UsingTask>. Nothing is referenced and nothing flows. UndefineProperties
          because this project's inner build hands TargetFramework to everything it references, and
-         Rask.Tailwind is netstandard2.0 (NETSDK1005) — as in Rask.Old. -->
+         Rask.Tailwind is netstandard2.0 (NETSDK1005). -->
     <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all"
@@ -67,15 +68,14 @@
     THE CONSOLE'S OWN STYLESHEET, with the kit compiled in — one sheet, as an app has.
 
     The console owns its whole document, so it takes the kit the way an app does: Styles/dashboard.css
-    imports the kit's Tailwind sources (written into Styles/vendor/ by Rask.Old's targets) and this
-    project's Tailwind build compiles them beside whatever class a page here writes. It used to inline the
+    imports the kit's sheets from their source and this project's Tailwind build compiles them beside whatever class a page here writes. It used to inline the
     kit's precompiled sheet, which carries only what the KIT's sources name — so a utility written in a
     console page would have been a correct class in the markup naming a rule that exists nowhere.
 
     Compiled into obj/ and embedded: nothing serves a file out of this package (DashboardStylesheet).
 
     Conditioned on an inner build, and embedded from a target rather than a static item, for the two
-    reasons Rask.Old.csproj records beside the same lines: the TFM-less outer pass would name
+    reasons: the TFM-less outer pass would name
     `obj//dashboard.generated.css`, and a static item is evaluated before the sheet exists on a clean
     clone, so the first package would ship with no stylesheet at all (#916).
   -->
@@ -118,9 +118,5 @@
   <PropertyGroup>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Using Include="Rask.Old"/>
-  </ItemGroup>
 
 </Project>

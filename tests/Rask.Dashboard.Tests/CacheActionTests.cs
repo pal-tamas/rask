@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Caching;
+using Rask.Dashboard.Pages;
+using Rask.Testing;
 using Rask.Values;
 
 namespace Rask.Dashboard.Tests;
@@ -29,6 +32,22 @@ public sealed class CacheActionTests
         await using var h = new DashboardHarness(Batteries.Cache);
 
         Assert.Equal(0, await h.Get<ICachePanelReader>().Evict("nope", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_rows_menu_evicts_that_key_and_the_list_goes_on_without_it()
+    {
+        await using var h = new DashboardHarness(
+            Batteries.Cache,
+            extra: s => s.AddScoped<Rask.Core.Messaging.IToaster, Rask.Core.Messaging.Toaster>());
+        await SeedAsync(h, "a", "b");
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<CachePage>(h.Services), h.Services);
+        page.Shows("Entries");
+
+        await page.On("tbody [aria-label=\"Actions: b\"]").Click();
+        await page.Click("Evict");
+
+        Assert.Equal(["a"], page.FindAll("tbody tr td[title]").Select(cell => cell.TextContent.Trim()));
     }
 
     [Fact]

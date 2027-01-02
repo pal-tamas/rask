@@ -12,6 +12,9 @@ using static Rask.Markup;
 // element through one generic helper (__raskEl.call/get/set) under the member's MDN name.
 public partial class TypedElementRefTests
 {
+    // As the browser host reads and writes them, with no reflection to fall back on.
+    private static readonly JsonSerializerOptions Wired = new() { TypeInfoResolver = new JsonWireResolver() };
+
     [Fact]
     public async Task An_operation_calls_the_element_member_of_its_MDN_name()
     {
@@ -93,7 +96,7 @@ public partial class TypedElementRefTests
     {
         var options = new ScrollIntoViewOptions { Behavior = ScrollBehavior.Smooth, Block = ScrollLogicalPosition.Nearest };
 
-        var json = JsonSerializer.Serialize<object>(options, RaskDomJsonContext.Default.Options);
+        var json = JsonSerializer.Serialize<object>(options, Wired);
 
         Assert.Equal("""{"block":"nearest","behavior":"smooth"}""", json);
     }
@@ -103,7 +106,7 @@ public partial class TypedElementRefTests
     {
         const string fromBrowser = """{"x":1,"y":2,"width":30,"height":40,"top":2,"right":31,"bottom":42,"left":1}""";
 
-        var rect = JsonSerializer.Deserialize(fromBrowser, RaskDomJsonContext.Default.DOMRect)!;
+        var rect = JsonSerializer.Deserialize<DOMRect>(fromBrowser, Wired)!;
 
         Assert.Equal((30.0, 42.0), (rect.Width, rect.Bottom));
     }

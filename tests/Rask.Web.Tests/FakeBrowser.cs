@@ -25,6 +25,15 @@ internal sealed class FakeBrowser : IJSRuntime
         return this;
     }
 
+    // The call (counted from 0) that fails in the browser, with what it fails with.
+    public FakeBrowser Fails(int call, Exception error)
+    {
+        _failures[call] = error;
+        return this;
+    }
+
+    private readonly Dictionary<int, Exception> _failures = [];
+
     public IDisposable Enter() => Enter(this);
 
     // Any runtime as the page the current event is on.
@@ -35,6 +44,11 @@ internal sealed class FakeBrowser : IJSRuntime
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
         Calls.Add((identifier, args ?? []));
+        if (_failures.TryGetValue(Calls.Count - 1, out var failure))
+        {
+            throw failure;
+        }
+
         if (typeof(TValue) == typeof(IJSObjectReference))
         {
             var handle = new FakeHandle();

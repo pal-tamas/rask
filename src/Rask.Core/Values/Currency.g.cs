@@ -14,1231 +14,949 @@ public sealed partial record Currency
     internal const string CldrVersion = "49.1.0";
 
     /// <summary>ADP.</summary>
-    public static Currency ADP { get; } = new("ADP", 0, 0);
+    public static Currency ADP => Of("ADP");
 
     /// <summary>AED.</summary>
-    public static Currency AED { get; } = new("AED", 2, 2);
+    public static Currency AED => Of("AED");
 
     /// <summary>AFA.</summary>
-    public static Currency AFA { get; } = new("AFA", 2, 2);
+    public static Currency AFA => Of("AFA");
 
     /// <summary>AFN.</summary>
-    public static Currency AFN { get; } = new("AFN", 2, 0);
+    public static Currency AFN => Of("AFN");
 
     /// <summary>ALK.</summary>
-    public static Currency ALK { get; } = new("ALK", 2, 2);
+    public static Currency ALK => Of("ALK");
 
     /// <summary>ALL.</summary>
-    public static Currency ALL { get; } = new("ALL", 2, 0);
+    public static Currency ALL => Of("ALL");
 
     /// <summary>AMD.</summary>
-    public static Currency AMD { get; } = new("AMD", 2, 0);
+    public static Currency AMD => Of("AMD");
 
     /// <summary>ANG.</summary>
-    public static Currency ANG { get; } = new("ANG", 2, 2);
+    public static Currency ANG => Of("ANG");
 
     /// <summary>AOA.</summary>
-    public static Currency AOA { get; } = new("AOA", 2, 2);
+    public static Currency AOA => Of("AOA");
 
     /// <summary>AOK.</summary>
-    public static Currency AOK { get; } = new("AOK", 2, 2);
+    public static Currency AOK => Of("AOK");
 
     /// <summary>AON.</summary>
-    public static Currency AON { get; } = new("AON", 2, 2);
+    public static Currency AON => Of("AON");
 
     /// <summary>AOR.</summary>
-    public static Currency AOR { get; } = new("AOR", 2, 2);
+    public static Currency AOR => Of("AOR");
 
     /// <summary>ARA.</summary>
-    public static Currency ARA { get; } = new("ARA", 2, 2);
+    public static Currency ARA => Of("ARA");
 
     /// <summary>ARL.</summary>
-    public static Currency ARL { get; } = new("ARL", 2, 2);
+    public static Currency ARL => Of("ARL");
 
     /// <summary>ARM.</summary>
-    public static Currency ARM { get; } = new("ARM", 2, 2);
+    public static Currency ARM => Of("ARM");
 
     /// <summary>ARP.</summary>
-    public static Currency ARP { get; } = new("ARP", 2, 2);
+    public static Currency ARP => Of("ARP");
 
     /// <summary>ARS.</summary>
-    public static Currency ARS { get; } = new("ARS", 2, 2);
+    public static Currency ARS => Of("ARS");
 
     /// <summary>ATS.</summary>
-    public static Currency ATS { get; } = new("ATS", 2, 2);
+    public static Currency ATS => Of("ATS");
 
     /// <summary>AUD.</summary>
-    public static Currency AUD { get; } = new("AUD", 2, 2);
+    public static Currency AUD => Of("AUD");
 
     /// <summary>AWG.</summary>
-    public static Currency AWG { get; } = new("AWG", 2, 2);
+    public static Currency AWG => Of("AWG");
 
     /// <summary>AZM.</summary>
-    public static Currency AZM { get; } = new("AZM", 2, 2);
+    public static Currency AZM => Of("AZM");
 
     /// <summary>AZN.</summary>
-    public static Currency AZN { get; } = new("AZN", 2, 2);
+    public static Currency AZN => Of("AZN");
 
     /// <summary>BAD.</summary>
-    public static Currency BAD { get; } = new("BAD", 2, 2);
+    public static Currency BAD => Of("BAD");
 
     /// <summary>BAM.</summary>
-    public static Currency BAM { get; } = new("BAM", 2, 2);
+    public static Currency BAM => Of("BAM");
 
     /// <summary>BAN.</summary>
-    public static Currency BAN { get; } = new("BAN", 2, 2);
+    public static Currency BAN => Of("BAN");
 
     /// <summary>BBD.</summary>
-    public static Currency BBD { get; } = new("BBD", 2, 2);
+    public static Currency BBD => Of("BBD");
 
     /// <summary>BDT.</summary>
-    public static Currency BDT { get; } = new("BDT", 2, 2);
+    public static Currency BDT => Of("BDT");
 
     /// <summary>BEC.</summary>
-    public static Currency BEC { get; } = new("BEC", 2, 2);
+    public static Currency BEC => Of("BEC");
 
     /// <summary>BEF.</summary>
-    public static Currency BEF { get; } = new("BEF", 2, 2);
+    public static Currency BEF => Of("BEF");
 
     /// <summary>BEL.</summary>
-    public static Currency BEL { get; } = new("BEL", 2, 2);
+    public static Currency BEL => Of("BEL");
 
     /// <summary>BGL.</summary>
-    public static Currency BGL { get; } = new("BGL", 2, 2);
+    public static Currency BGL => Of("BGL");
 
     /// <summary>BGM.</summary>
-    public static Currency BGM { get; } = new("BGM", 2, 2);
+    public static Currency BGM => Of("BGM");
 
     /// <summary>BGN.</summary>
-    public static Currency BGN { get; } = new("BGN", 2, 2);
+    public static Currency BGN => Of("BGN");
 
     /// <summary>BGO.</summary>
-    public static Currency BGO { get; } = new("BGO", 2, 2);
+    public static Currency BGO => Of("BGO");
 
     /// <summary>BHD.</summary>
-    public static Currency BHD { get; } = new("BHD", 3, 3);
+    public static Currency BHD => Of("BHD");
 
     /// <summary>BIF.</summary>
-    public static Currency BIF { get; } = new("BIF", 0, 0);
+    public static Currency BIF => Of("BIF");
 
     /// <summary>BMD.</summary>
-    public static Currency BMD { get; } = new("BMD", 2, 2);
+    public static Currency BMD => Of("BMD");
 
     /// <summary>BND.</summary>
-    public static Currency BND { get; } = new("BND", 2, 2);
+    public static Currency BND => Of("BND");
 
     /// <summary>BOB.</summary>
-    public static Currency BOB { get; } = new("BOB", 2, 2);
+    public static Currency BOB => Of("BOB");
 
     /// <summary>BOL.</summary>
-    public static Currency BOL { get; } = new("BOL", 2, 2);
+    public static Currency BOL => Of("BOL");
 
     /// <summary>BOP.</summary>
-    public static Currency BOP { get; } = new("BOP", 2, 2);
+    public static Currency BOP => Of("BOP");
 
     /// <summary>BOV.</summary>
-    public static Currency BOV { get; } = new("BOV", 2, 2);
+    public static Currency BOV => Of("BOV");
 
     /// <summary>BRB.</summary>
-    public static Currency BRB { get; } = new("BRB", 2, 2);
+    public static Currency BRB => Of("BRB");
 
     /// <summary>BRC.</summary>
-    public static Currency BRC { get; } = new("BRC", 2, 2);
+    public static Currency BRC => Of("BRC");
 
     /// <summary>BRE.</summary>
-    public static Currency BRE { get; } = new("BRE", 2, 2);
+    public static Currency BRE => Of("BRE");
 
     /// <summary>BRL.</summary>
-    public static Currency BRL { get; } = new("BRL", 2, 2);
+    public static Currency BRL => Of("BRL");
 
     /// <summary>BRN.</summary>
-    public static Currency BRN { get; } = new("BRN", 2, 2);
+    public static Currency BRN => Of("BRN");
 
     /// <summary>BRR.</summary>
-    public static Currency BRR { get; } = new("BRR", 2, 2);
+    public static Currency BRR => Of("BRR");
 
     /// <summary>BRZ.</summary>
-    public static Currency BRZ { get; } = new("BRZ", 2, 2);
+    public static Currency BRZ => Of("BRZ");
 
     /// <summary>BSD.</summary>
-    public static Currency BSD { get; } = new("BSD", 2, 2);
+    public static Currency BSD => Of("BSD");
 
     /// <summary>BTN.</summary>
-    public static Currency BTN { get; } = new("BTN", 2, 2);
+    public static Currency BTN => Of("BTN");
 
     /// <summary>BUK.</summary>
-    public static Currency BUK { get; } = new("BUK", 2, 2);
+    public static Currency BUK => Of("BUK");
 
     /// <summary>BWP.</summary>
-    public static Currency BWP { get; } = new("BWP", 2, 2);
+    public static Currency BWP => Of("BWP");
 
     /// <summary>BYB.</summary>
-    public static Currency BYB { get; } = new("BYB", 2, 2);
+    public static Currency BYB => Of("BYB");
 
     /// <summary>BYN.</summary>
-    public static Currency BYN { get; } = new("BYN", 2, 2);
+    public static Currency BYN => Of("BYN");
 
     /// <summary>BYR.</summary>
-    public static Currency BYR { get; } = new("BYR", 0, 0);
+    public static Currency BYR => Of("BYR");
 
     /// <summary>BZD.</summary>
-    public static Currency BZD { get; } = new("BZD", 2, 2);
+    public static Currency BZD => Of("BZD");
 
     /// <summary>CAD.</summary>
-    public static Currency CAD { get; } = new("CAD", 2, 2);
+    public static Currency CAD => Of("CAD");
 
     /// <summary>CDF.</summary>
-    public static Currency CDF { get; } = new("CDF", 2, 2);
+    public static Currency CDF => Of("CDF");
 
     /// <summary>CHE.</summary>
-    public static Currency CHE { get; } = new("CHE", 2, 2);
+    public static Currency CHE => Of("CHE");
 
     /// <summary>CHF.</summary>
-    public static Currency CHF { get; } = new("CHF", 2, 2);
+    public static Currency CHF => Of("CHF");
 
     /// <summary>CHW.</summary>
-    public static Currency CHW { get; } = new("CHW", 2, 2);
+    public static Currency CHW => Of("CHW");
 
     /// <summary>CLE.</summary>
-    public static Currency CLE { get; } = new("CLE", 2, 2);
+    public static Currency CLE => Of("CLE");
 
     /// <summary>CLF.</summary>
-    public static Currency CLF { get; } = new("CLF", 4, 4);
+    public static Currency CLF => Of("CLF");
 
     /// <summary>CLP.</summary>
-    public static Currency CLP { get; } = new("CLP", 0, 0);
+    public static Currency CLP => Of("CLP");
 
     /// <summary>CNH.</summary>
-    public static Currency CNH { get; } = new("CNH", 2, 2);
+    public static Currency CNH => Of("CNH");
 
     /// <summary>CNY.</summary>
-    public static Currency CNY { get; } = new("CNY", 2, 2);
+    public static Currency CNY => Of("CNY");
 
     /// <summary>COP.</summary>
-    public static Currency COP { get; } = new("COP", 2, 0);
+    public static Currency COP => Of("COP");
 
     /// <summary>COU.</summary>
-    public static Currency COU { get; } = new("COU", 2, 2);
+    public static Currency COU => Of("COU");
 
     /// <summary>CRC.</summary>
-    public static Currency CRC { get; } = new("CRC", 2, 0);
+    public static Currency CRC => Of("CRC");
 
     /// <summary>CSD.</summary>
-    public static Currency CSD { get; } = new("CSD", 2, 2);
+    public static Currency CSD => Of("CSD");
 
     /// <summary>CSK.</summary>
-    public static Currency CSK { get; } = new("CSK", 2, 2);
+    public static Currency CSK => Of("CSK");
 
     /// <summary>CUC.</summary>
-    public static Currency CUC { get; } = new("CUC", 2, 2);
+    public static Currency CUC => Of("CUC");
 
     /// <summary>CUP.</summary>
-    public static Currency CUP { get; } = new("CUP", 2, 2);
+    public static Currency CUP => Of("CUP");
 
     /// <summary>CVE.</summary>
-    public static Currency CVE { get; } = new("CVE", 2, 2);
+    public static Currency CVE => Of("CVE");
 
     /// <summary>CYP.</summary>
-    public static Currency CYP { get; } = new("CYP", 2, 2);
+    public static Currency CYP => Of("CYP");
 
     /// <summary>CZK.</summary>
-    public static Currency CZK { get; } = new("CZK", 2, 0);
+    public static Currency CZK => Of("CZK");
 
     /// <summary>DDM.</summary>
-    public static Currency DDM { get; } = new("DDM", 2, 2);
+    public static Currency DDM => Of("DDM");
 
     /// <summary>DEM.</summary>
-    public static Currency DEM { get; } = new("DEM", 2, 2);
+    public static Currency DEM => Of("DEM");
 
     /// <summary>DJF.</summary>
-    public static Currency DJF { get; } = new("DJF", 0, 0);
+    public static Currency DJF => Of("DJF");
 
     /// <summary>DKK.</summary>
-    public static Currency DKK { get; } = new("DKK", 2, 2);
+    public static Currency DKK => Of("DKK");
 
     /// <summary>DOP.</summary>
-    public static Currency DOP { get; } = new("DOP", 2, 2);
+    public static Currency DOP => Of("DOP");
 
     /// <summary>DZD.</summary>
-    public static Currency DZD { get; } = new("DZD", 2, 2);
+    public static Currency DZD => Of("DZD");
 
     /// <summary>ECS.</summary>
-    public static Currency ECS { get; } = new("ECS", 2, 2);
+    public static Currency ECS => Of("ECS");
 
     /// <summary>ECV.</summary>
-    public static Currency ECV { get; } = new("ECV", 2, 2);
+    public static Currency ECV => Of("ECV");
 
     /// <summary>EEK.</summary>
-    public static Currency EEK { get; } = new("EEK", 2, 2);
+    public static Currency EEK => Of("EEK");
 
     /// <summary>EGP.</summary>
-    public static Currency EGP { get; } = new("EGP", 2, 2);
+    public static Currency EGP => Of("EGP");
 
     /// <summary>ERN.</summary>
-    public static Currency ERN { get; } = new("ERN", 2, 2);
+    public static Currency ERN => Of("ERN");
 
     /// <summary>ESA.</summary>
-    public static Currency ESA { get; } = new("ESA", 2, 2);
+    public static Currency ESA => Of("ESA");
 
     /// <summary>ESB.</summary>
-    public static Currency ESB { get; } = new("ESB", 2, 2);
+    public static Currency ESB => Of("ESB");
 
     /// <summary>ESP.</summary>
-    public static Currency ESP { get; } = new("ESP", 0, 0);
+    public static Currency ESP => Of("ESP");
 
     /// <summary>ETB.</summary>
-    public static Currency ETB { get; } = new("ETB", 2, 2);
+    public static Currency ETB => Of("ETB");
 
     /// <summary>EUR.</summary>
-    public static Currency EUR { get; } = new("EUR", 2, 2);
+    public static Currency EUR => Of("EUR");
 
     /// <summary>FIM.</summary>
-    public static Currency FIM { get; } = new("FIM", 2, 2);
+    public static Currency FIM => Of("FIM");
 
     /// <summary>FJD.</summary>
-    public static Currency FJD { get; } = new("FJD", 2, 2);
+    public static Currency FJD => Of("FJD");
 
     /// <summary>FKP.</summary>
-    public static Currency FKP { get; } = new("FKP", 2, 2);
+    public static Currency FKP => Of("FKP");
 
     /// <summary>FRF.</summary>
-    public static Currency FRF { get; } = new("FRF", 2, 2);
+    public static Currency FRF => Of("FRF");
 
     /// <summary>GBP.</summary>
-    public static Currency GBP { get; } = new("GBP", 2, 2);
+    public static Currency GBP => Of("GBP");
 
     /// <summary>GEK.</summary>
-    public static Currency GEK { get; } = new("GEK", 2, 2);
+    public static Currency GEK => Of("GEK");
 
     /// <summary>GEL.</summary>
-    public static Currency GEL { get; } = new("GEL", 2, 2);
+    public static Currency GEL => Of("GEL");
 
     /// <summary>GHC.</summary>
-    public static Currency GHC { get; } = new("GHC", 2, 2);
+    public static Currency GHC => Of("GHC");
 
     /// <summary>GHS.</summary>
-    public static Currency GHS { get; } = new("GHS", 2, 2);
+    public static Currency GHS => Of("GHS");
 
     /// <summary>GIP.</summary>
-    public static Currency GIP { get; } = new("GIP", 2, 2);
+    public static Currency GIP => Of("GIP");
 
     /// <summary>GMD.</summary>
-    public static Currency GMD { get; } = new("GMD", 2, 2);
+    public static Currency GMD => Of("GMD");
 
     /// <summary>GNF.</summary>
-    public static Currency GNF { get; } = new("GNF", 0, 0);
+    public static Currency GNF => Of("GNF");
 
     /// <summary>GNS.</summary>
-    public static Currency GNS { get; } = new("GNS", 2, 2);
+    public static Currency GNS => Of("GNS");
 
     /// <summary>GQE.</summary>
-    public static Currency GQE { get; } = new("GQE", 2, 2);
+    public static Currency GQE => Of("GQE");
 
     /// <summary>GRD.</summary>
-    public static Currency GRD { get; } = new("GRD", 2, 2);
+    public static Currency GRD => Of("GRD");
 
     /// <summary>GTQ.</summary>
-    public static Currency GTQ { get; } = new("GTQ", 2, 2);
+    public static Currency GTQ => Of("GTQ");
 
     /// <summary>GWE.</summary>
-    public static Currency GWE { get; } = new("GWE", 2, 2);
+    public static Currency GWE => Of("GWE");
 
     /// <summary>GWP.</summary>
-    public static Currency GWP { get; } = new("GWP", 2, 2);
+    public static Currency GWP => Of("GWP");
 
     /// <summary>GYD.</summary>
-    public static Currency GYD { get; } = new("GYD", 2, 0);
+    public static Currency GYD => Of("GYD");
 
     /// <summary>HKD.</summary>
-    public static Currency HKD { get; } = new("HKD", 2, 2);
+    public static Currency HKD => Of("HKD");
 
     /// <summary>HNL.</summary>
-    public static Currency HNL { get; } = new("HNL", 2, 2);
+    public static Currency HNL => Of("HNL");
 
     /// <summary>HRD.</summary>
-    public static Currency HRD { get; } = new("HRD", 2, 2);
+    public static Currency HRD => Of("HRD");
 
     /// <summary>HRK.</summary>
-    public static Currency HRK { get; } = new("HRK", 2, 2);
+    public static Currency HRK => Of("HRK");
 
     /// <summary>HTG.</summary>
-    public static Currency HTG { get; } = new("HTG", 2, 2);
+    public static Currency HTG => Of("HTG");
 
     /// <summary>HUF.</summary>
-    public static Currency HUF { get; } = new("HUF", 2, 0);
+    public static Currency HUF => Of("HUF");
 
     /// <summary>IDR.</summary>
-    public static Currency IDR { get; } = new("IDR", 2, 0);
+    public static Currency IDR => Of("IDR");
 
     /// <summary>IEP.</summary>
-    public static Currency IEP { get; } = new("IEP", 2, 2);
+    public static Currency IEP => Of("IEP");
 
     /// <summary>ILP.</summary>
-    public static Currency ILP { get; } = new("ILP", 2, 2);
+    public static Currency ILP => Of("ILP");
 
     /// <summary>ILR.</summary>
-    public static Currency ILR { get; } = new("ILR", 2, 2);
+    public static Currency ILR => Of("ILR");
 
     /// <summary>ILS.</summary>
-    public static Currency ILS { get; } = new("ILS", 2, 2);
+    public static Currency ILS => Of("ILS");
 
     /// <summary>INR.</summary>
-    public static Currency INR { get; } = new("INR", 2, 2);
+    public static Currency INR => Of("INR");
 
     /// <summary>IQD.</summary>
-    public static Currency IQD { get; } = new("IQD", 3, 0);
+    public static Currency IQD => Of("IQD");
 
     /// <summary>IRR.</summary>
-    public static Currency IRR { get; } = new("IRR", 2, 0);
+    public static Currency IRR => Of("IRR");
 
     /// <summary>ISJ.</summary>
-    public static Currency ISJ { get; } = new("ISJ", 2, 2);
+    public static Currency ISJ => Of("ISJ");
 
     /// <summary>ISK.</summary>
-    public static Currency ISK { get; } = new("ISK", 0, 0);
+    public static Currency ISK => Of("ISK");
 
     /// <summary>ITL.</summary>
-    public static Currency ITL { get; } = new("ITL", 0, 0);
+    public static Currency ITL => Of("ITL");
 
     /// <summary>JMD.</summary>
-    public static Currency JMD { get; } = new("JMD", 2, 2);
+    public static Currency JMD => Of("JMD");
 
     /// <summary>JOD.</summary>
-    public static Currency JOD { get; } = new("JOD", 3, 3);
+    public static Currency JOD => Of("JOD");
 
     /// <summary>JPY.</summary>
-    public static Currency JPY { get; } = new("JPY", 0, 0);
+    public static Currency JPY => Of("JPY");
 
     /// <summary>KES.</summary>
-    public static Currency KES { get; } = new("KES", 2, 2);
+    public static Currency KES => Of("KES");
 
     /// <summary>KGS.</summary>
-    public static Currency KGS { get; } = new("KGS", 2, 2);
+    public static Currency KGS => Of("KGS");
 
     /// <summary>KHR.</summary>
-    public static Currency KHR { get; } = new("KHR", 2, 2);
+    public static Currency KHR => Of("KHR");
 
     /// <summary>KMF.</summary>
-    public static Currency KMF { get; } = new("KMF", 0, 0);
+    public static Currency KMF => Of("KMF");
 
     /// <summary>KPW.</summary>
-    public static Currency KPW { get; } = new("KPW", 2, 0);
+    public static Currency KPW => Of("KPW");
 
     /// <summary>KRH.</summary>
-    public static Currency KRH { get; } = new("KRH", 2, 2);
+    public static Currency KRH => Of("KRH");
 
     /// <summary>KRO.</summary>
-    public static Currency KRO { get; } = new("KRO", 2, 2);
+    public static Currency KRO => Of("KRO");
 
     /// <summary>KRW.</summary>
-    public static Currency KRW { get; } = new("KRW", 0, 0);
+    public static Currency KRW => Of("KRW");
 
     /// <summary>KWD.</summary>
-    public static Currency KWD { get; } = new("KWD", 3, 3);
+    public static Currency KWD => Of("KWD");
 
     /// <summary>KYD.</summary>
-    public static Currency KYD { get; } = new("KYD", 2, 2);
+    public static Currency KYD => Of("KYD");
 
     /// <summary>KZT.</summary>
-    public static Currency KZT { get; } = new("KZT", 2, 2);
+    public static Currency KZT => Of("KZT");
 
     /// <summary>LAK.</summary>
-    public static Currency LAK { get; } = new("LAK", 2, 0);
+    public static Currency LAK => Of("LAK");
 
     /// <summary>LBP.</summary>
-    public static Currency LBP { get; } = new("LBP", 2, 0);
+    public static Currency LBP => Of("LBP");
 
     /// <summary>LKR.</summary>
-    public static Currency LKR { get; } = new("LKR", 2, 2);
+    public static Currency LKR => Of("LKR");
 
     /// <summary>LRD.</summary>
-    public static Currency LRD { get; } = new("LRD", 2, 2);
+    public static Currency LRD => Of("LRD");
 
     /// <summary>LSL.</summary>
-    public static Currency LSL { get; } = new("LSL", 2, 2);
+    public static Currency LSL => Of("LSL");
 
     /// <summary>LTL.</summary>
-    public static Currency LTL { get; } = new("LTL", 2, 2);
+    public static Currency LTL => Of("LTL");
 
     /// <summary>LTT.</summary>
-    public static Currency LTT { get; } = new("LTT", 2, 2);
+    public static Currency LTT => Of("LTT");
 
     /// <summary>LUC.</summary>
-    public static Currency LUC { get; } = new("LUC", 2, 2);
+    public static Currency LUC => Of("LUC");
 
     /// <summary>LUF.</summary>
-    public static Currency LUF { get; } = new("LUF", 0, 0);
+    public static Currency LUF => Of("LUF");
 
     /// <summary>LUL.</summary>
-    public static Currency LUL { get; } = new("LUL", 2, 2);
+    public static Currency LUL => Of("LUL");
 
     /// <summary>LVL.</summary>
-    public static Currency LVL { get; } = new("LVL", 2, 2);
+    public static Currency LVL => Of("LVL");
 
     /// <summary>LVR.</summary>
-    public static Currency LVR { get; } = new("LVR", 2, 2);
+    public static Currency LVR => Of("LVR");
 
     /// <summary>LYD.</summary>
-    public static Currency LYD { get; } = new("LYD", 3, 3);
+    public static Currency LYD => Of("LYD");
 
     /// <summary>MAD.</summary>
-    public static Currency MAD { get; } = new("MAD", 2, 2);
+    public static Currency MAD => Of("MAD");
 
     /// <summary>MAF.</summary>
-    public static Currency MAF { get; } = new("MAF", 2, 2);
+    public static Currency MAF => Of("MAF");
 
     /// <summary>MCF.</summary>
-    public static Currency MCF { get; } = new("MCF", 2, 2);
+    public static Currency MCF => Of("MCF");
 
     /// <summary>MDC.</summary>
-    public static Currency MDC { get; } = new("MDC", 2, 2);
+    public static Currency MDC => Of("MDC");
 
     /// <summary>MDL.</summary>
-    public static Currency MDL { get; } = new("MDL", 2, 2);
+    public static Currency MDL => Of("MDL");
 
     /// <summary>MGA.</summary>
-    public static Currency MGA { get; } = new("MGA", 2, 0);
+    public static Currency MGA => Of("MGA");
 
     /// <summary>MGF.</summary>
-    public static Currency MGF { get; } = new("MGF", 0, 0);
+    public static Currency MGF => Of("MGF");
 
     /// <summary>MKD.</summary>
-    public static Currency MKD { get; } = new("MKD", 2, 2);
+    public static Currency MKD => Of("MKD");
 
     /// <summary>MKN.</summary>
-    public static Currency MKN { get; } = new("MKN", 2, 2);
+    public static Currency MKN => Of("MKN");
 
     /// <summary>MLF.</summary>
-    public static Currency MLF { get; } = new("MLF", 2, 2);
+    public static Currency MLF => Of("MLF");
 
     /// <summary>MMK.</summary>
-    public static Currency MMK { get; } = new("MMK", 2, 0);
+    public static Currency MMK => Of("MMK");
 
     /// <summary>MNT.</summary>
-    public static Currency MNT { get; } = new("MNT", 2, 0);
+    public static Currency MNT => Of("MNT");
 
     /// <summary>MOP.</summary>
-    public static Currency MOP { get; } = new("MOP", 2, 2);
+    public static Currency MOP => Of("MOP");
 
     /// <summary>MRO.</summary>
-    public static Currency MRO { get; } = new("MRO", 0, 0);
+    public static Currency MRO => Of("MRO");
 
     /// <summary>MRU.</summary>
-    public static Currency MRU { get; } = new("MRU", 2, 2);
+    public static Currency MRU => Of("MRU");
 
     /// <summary>MTL.</summary>
-    public static Currency MTL { get; } = new("MTL", 2, 2);
+    public static Currency MTL => Of("MTL");
 
     /// <summary>MTP.</summary>
-    public static Currency MTP { get; } = new("MTP", 2, 2);
+    public static Currency MTP => Of("MTP");
 
     /// <summary>MUR.</summary>
-    public static Currency MUR { get; } = new("MUR", 2, 0);
+    public static Currency MUR => Of("MUR");
 
     /// <summary>MVP.</summary>
-    public static Currency MVP { get; } = new("MVP", 2, 2);
+    public static Currency MVP => Of("MVP");
 
     /// <summary>MVR.</summary>
-    public static Currency MVR { get; } = new("MVR", 2, 2);
+    public static Currency MVR => Of("MVR");
 
     /// <summary>MWK.</summary>
-    public static Currency MWK { get; } = new("MWK", 2, 2);
+    public static Currency MWK => Of("MWK");
 
     /// <summary>MXN.</summary>
-    public static Currency MXN { get; } = new("MXN", 2, 2);
+    public static Currency MXN => Of("MXN");
 
     /// <summary>MXP.</summary>
-    public static Currency MXP { get; } = new("MXP", 2, 2);
+    public static Currency MXP => Of("MXP");
 
     /// <summary>MXV.</summary>
-    public static Currency MXV { get; } = new("MXV", 2, 2);
+    public static Currency MXV => Of("MXV");
 
     /// <summary>MYR.</summary>
-    public static Currency MYR { get; } = new("MYR", 2, 2);
+    public static Currency MYR => Of("MYR");
 
     /// <summary>MZE.</summary>
-    public static Currency MZE { get; } = new("MZE", 2, 2);
+    public static Currency MZE => Of("MZE");
 
     /// <summary>MZM.</summary>
-    public static Currency MZM { get; } = new("MZM", 2, 2);
+    public static Currency MZM => Of("MZM");
 
     /// <summary>MZN.</summary>
-    public static Currency MZN { get; } = new("MZN", 2, 2);
+    public static Currency MZN => Of("MZN");
 
     /// <summary>NAD.</summary>
-    public static Currency NAD { get; } = new("NAD", 2, 2);
+    public static Currency NAD => Of("NAD");
 
     /// <summary>NGN.</summary>
-    public static Currency NGN { get; } = new("NGN", 2, 2);
+    public static Currency NGN => Of("NGN");
 
     /// <summary>NIC.</summary>
-    public static Currency NIC { get; } = new("NIC", 2, 2);
+    public static Currency NIC => Of("NIC");
 
     /// <summary>NIO.</summary>
-    public static Currency NIO { get; } = new("NIO", 2, 2);
+    public static Currency NIO => Of("NIO");
 
     /// <summary>NLG.</summary>
-    public static Currency NLG { get; } = new("NLG", 2, 2);
+    public static Currency NLG => Of("NLG");
 
     /// <summary>NOK.</summary>
-    public static Currency NOK { get; } = new("NOK", 2, 0);
+    public static Currency NOK => Of("NOK");
 
     /// <summary>NPR.</summary>
-    public static Currency NPR { get; } = new("NPR", 2, 2);
+    public static Currency NPR => Of("NPR");
 
     /// <summary>NZD.</summary>
-    public static Currency NZD { get; } = new("NZD", 2, 2);
+    public static Currency NZD => Of("NZD");
 
     /// <summary>OMR.</summary>
-    public static Currency OMR { get; } = new("OMR", 3, 3);
+    public static Currency OMR => Of("OMR");
 
     /// <summary>PAB.</summary>
-    public static Currency PAB { get; } = new("PAB", 2, 2);
+    public static Currency PAB => Of("PAB");
 
     /// <summary>PEI.</summary>
-    public static Currency PEI { get; } = new("PEI", 2, 2);
+    public static Currency PEI => Of("PEI");
 
     /// <summary>PEN.</summary>
-    public static Currency PEN { get; } = new("PEN", 2, 2);
+    public static Currency PEN => Of("PEN");
 
     /// <summary>PES.</summary>
-    public static Currency PES { get; } = new("PES", 2, 2);
+    public static Currency PES => Of("PES");
 
     /// <summary>PGK.</summary>
-    public static Currency PGK { get; } = new("PGK", 2, 2);
+    public static Currency PGK => Of("PGK");
 
     /// <summary>PHP.</summary>
-    public static Currency PHP { get; } = new("PHP", 2, 2);
+    public static Currency PHP => Of("PHP");
 
     /// <summary>PKR.</summary>
-    public static Currency PKR { get; } = new("PKR", 2, 0);
+    public static Currency PKR => Of("PKR");
 
     /// <summary>PLN.</summary>
-    public static Currency PLN { get; } = new("PLN", 2, 2);
+    public static Currency PLN => Of("PLN");
 
     /// <summary>PLZ.</summary>
-    public static Currency PLZ { get; } = new("PLZ", 2, 2);
+    public static Currency PLZ => Of("PLZ");
 
     /// <summary>PTE.</summary>
-    public static Currency PTE { get; } = new("PTE", 2, 2);
+    public static Currency PTE => Of("PTE");
 
     /// <summary>PYG.</summary>
-    public static Currency PYG { get; } = new("PYG", 0, 0);
+    public static Currency PYG => Of("PYG");
 
     /// <summary>QAR.</summary>
-    public static Currency QAR { get; } = new("QAR", 2, 2);
+    public static Currency QAR => Of("QAR");
 
     /// <summary>RHD.</summary>
-    public static Currency RHD { get; } = new("RHD", 2, 2);
+    public static Currency RHD => Of("RHD");
 
     /// <summary>ROL.</summary>
-    public static Currency ROL { get; } = new("ROL", 2, 2);
+    public static Currency ROL => Of("ROL");
 
     /// <summary>RON.</summary>
-    public static Currency RON { get; } = new("RON", 2, 2);
+    public static Currency RON => Of("RON");
 
     /// <summary>RSD.</summary>
-    public static Currency RSD { get; } = new("RSD", 2, 0);
+    public static Currency RSD => Of("RSD");
 
     /// <summary>RUB.</summary>
-    public static Currency RUB { get; } = new("RUB", 2, 2);
+    public static Currency RUB => Of("RUB");
 
     /// <summary>RUR.</summary>
-    public static Currency RUR { get; } = new("RUR", 2, 2);
+    public static Currency RUR => Of("RUR");
 
     /// <summary>RWF.</summary>
-    public static Currency RWF { get; } = new("RWF", 0, 0);
+    public static Currency RWF => Of("RWF");
 
     /// <summary>SAR.</summary>
-    public static Currency SAR { get; } = new("SAR", 2, 2);
+    public static Currency SAR => Of("SAR");
 
     /// <summary>SBD.</summary>
-    public static Currency SBD { get; } = new("SBD", 2, 2);
+    public static Currency SBD => Of("SBD");
 
     /// <summary>SCR.</summary>
-    public static Currency SCR { get; } = new("SCR", 2, 2);
+    public static Currency SCR => Of("SCR");
 
     /// <summary>SDD.</summary>
-    public static Currency SDD { get; } = new("SDD", 2, 2);
+    public static Currency SDD => Of("SDD");
 
     /// <summary>SDG.</summary>
-    public static Currency SDG { get; } = new("SDG", 2, 2);
+    public static Currency SDG => Of("SDG");
 
     /// <summary>SDP.</summary>
-    public static Currency SDP { get; } = new("SDP", 2, 2);
+    public static Currency SDP => Of("SDP");
 
     /// <summary>SEK.</summary>
-    public static Currency SEK { get; } = new("SEK", 2, 0);
+    public static Currency SEK => Of("SEK");
 
     /// <summary>SGD.</summary>
-    public static Currency SGD { get; } = new("SGD", 2, 2);
+    public static Currency SGD => Of("SGD");
 
     /// <summary>SHP.</summary>
-    public static Currency SHP { get; } = new("SHP", 2, 2);
+    public static Currency SHP => Of("SHP");
 
     /// <summary>SIT.</summary>
-    public static Currency SIT { get; } = new("SIT", 2, 2);
+    public static Currency SIT => Of("SIT");
 
     /// <summary>SKK.</summary>
-    public static Currency SKK { get; } = new("SKK", 2, 2);
+    public static Currency SKK => Of("SKK");
 
     /// <summary>SLE.</summary>
-    public static Currency SLE { get; } = new("SLE", 2, 2);
+    public static Currency SLE => Of("SLE");
 
     /// <summary>SLL.</summary>
-    public static Currency SLL { get; } = new("SLL", 0, 0);
+    public static Currency SLL => Of("SLL");
 
     /// <summary>SOS.</summary>
-    public static Currency SOS { get; } = new("SOS", 2, 0);
+    public static Currency SOS => Of("SOS");
 
     /// <summary>SRD.</summary>
-    public static Currency SRD { get; } = new("SRD", 2, 2);
+    public static Currency SRD => Of("SRD");
 
     /// <summary>SRG.</summary>
-    public static Currency SRG { get; } = new("SRG", 2, 2);
+    public static Currency SRG => Of("SRG");
 
     /// <summary>SSP.</summary>
-    public static Currency SSP { get; } = new("SSP", 2, 2);
+    public static Currency SSP => Of("SSP");
 
     /// <summary>STD.</summary>
-    public static Currency STD { get; } = new("STD", 0, 0);
+    public static Currency STD => Of("STD");
 
     /// <summary>STN.</summary>
-    public static Currency STN { get; } = new("STN", 2, 2);
+    public static Currency STN => Of("STN");
 
     /// <summary>SUR.</summary>
-    public static Currency SUR { get; } = new("SUR", 2, 2);
+    public static Currency SUR => Of("SUR");
 
     /// <summary>SVC.</summary>
-    public static Currency SVC { get; } = new("SVC", 2, 2);
+    public static Currency SVC => Of("SVC");
 
     /// <summary>SYP.</summary>
-    public static Currency SYP { get; } = new("SYP", 2, 0);
+    public static Currency SYP => Of("SYP");
 
     /// <summary>SZL.</summary>
-    public static Currency SZL { get; } = new("SZL", 2, 2);
+    public static Currency SZL => Of("SZL");
 
     /// <summary>THB.</summary>
-    public static Currency THB { get; } = new("THB", 2, 2);
+    public static Currency THB => Of("THB");
 
     /// <summary>TJR.</summary>
-    public static Currency TJR { get; } = new("TJR", 2, 2);
+    public static Currency TJR => Of("TJR");
 
     /// <summary>TJS.</summary>
-    public static Currency TJS { get; } = new("TJS", 2, 2);
+    public static Currency TJS => Of("TJS");
 
     /// <summary>TMM.</summary>
-    public static Currency TMM { get; } = new("TMM", 0, 0);
+    public static Currency TMM => Of("TMM");
 
     /// <summary>TMT.</summary>
-    public static Currency TMT { get; } = new("TMT", 2, 2);
+    public static Currency TMT => Of("TMT");
 
     /// <summary>TND.</summary>
-    public static Currency TND { get; } = new("TND", 3, 3);
+    public static Currency TND => Of("TND");
 
     /// <summary>TOP.</summary>
-    public static Currency TOP { get; } = new("TOP", 2, 2);
+    public static Currency TOP => Of("TOP");
 
     /// <summary>TPE.</summary>
-    public static Currency TPE { get; } = new("TPE", 2, 2);
+    public static Currency TPE => Of("TPE");
 
     /// <summary>TRL.</summary>
-    public static Currency TRL { get; } = new("TRL", 0, 0);
+    public static Currency TRL => Of("TRL");
 
     /// <summary>TRY.</summary>
-    public static Currency TRY { get; } = new("TRY", 2, 2);
+    public static Currency TRY => Of("TRY");
 
     /// <summary>TTD.</summary>
-    public static Currency TTD { get; } = new("TTD", 2, 2);
+    public static Currency TTD => Of("TTD");
 
     /// <summary>TWD.</summary>
-    public static Currency TWD { get; } = new("TWD", 2, 0);
+    public static Currency TWD => Of("TWD");
 
     /// <summary>TZS.</summary>
-    public static Currency TZS { get; } = new("TZS", 2, 0);
+    public static Currency TZS => Of("TZS");
 
     /// <summary>UAH.</summary>
-    public static Currency UAH { get; } = new("UAH", 2, 2);
+    public static Currency UAH => Of("UAH");
 
     /// <summary>UAK.</summary>
-    public static Currency UAK { get; } = new("UAK", 2, 2);
+    public static Currency UAK => Of("UAK");
 
     /// <summary>UGS.</summary>
-    public static Currency UGS { get; } = new("UGS", 2, 2);
+    public static Currency UGS => Of("UGS");
 
     /// <summary>UGX.</summary>
-    public static Currency UGX { get; } = new("UGX", 0, 0);
+    public static Currency UGX => Of("UGX");
 
     /// <summary>USD.</summary>
-    public static Currency USD { get; } = new("USD", 2, 2);
+    public static Currency USD => Of("USD");
 
     /// <summary>USN.</summary>
-    public static Currency USN { get; } = new("USN", 2, 2);
+    public static Currency USN => Of("USN");
 
     /// <summary>USS.</summary>
-    public static Currency USS { get; } = new("USS", 2, 2);
+    public static Currency USS => Of("USS");
 
     /// <summary>UYI.</summary>
-    public static Currency UYI { get; } = new("UYI", 0, 0);
+    public static Currency UYI => Of("UYI");
 
     /// <summary>UYP.</summary>
-    public static Currency UYP { get; } = new("UYP", 2, 2);
+    public static Currency UYP => Of("UYP");
 
     /// <summary>UYU.</summary>
-    public static Currency UYU { get; } = new("UYU", 2, 2);
+    public static Currency UYU => Of("UYU");
 
     /// <summary>UYW.</summary>
-    public static Currency UYW { get; } = new("UYW", 4, 4);
+    public static Currency UYW => Of("UYW");
 
     /// <summary>UZS.</summary>
-    public static Currency UZS { get; } = new("UZS", 2, 0);
+    public static Currency UZS => Of("UZS");
 
     /// <summary>VEB.</summary>
-    public static Currency VEB { get; } = new("VEB", 2, 2);
+    public static Currency VEB => Of("VEB");
 
     /// <summary>VED.</summary>
-    public static Currency VED { get; } = new("VED", 2, 2);
+    public static Currency VED => Of("VED");
 
     /// <summary>VEF.</summary>
-    public static Currency VEF { get; } = new("VEF", 2, 0);
+    public static Currency VEF => Of("VEF");
 
     /// <summary>VES.</summary>
-    public static Currency VES { get; } = new("VES", 2, 2);
+    public static Currency VES => Of("VES");
 
     /// <summary>VND.</summary>
-    public static Currency VND { get; } = new("VND", 0, 0);
+    public static Currency VND => Of("VND");
 
     /// <summary>VNN.</summary>
-    public static Currency VNN { get; } = new("VNN", 2, 2);
+    public static Currency VNN => Of("VNN");
 
     /// <summary>VUV.</summary>
-    public static Currency VUV { get; } = new("VUV", 0, 0);
+    public static Currency VUV => Of("VUV");
 
     /// <summary>WST.</summary>
-    public static Currency WST { get; } = new("WST", 2, 2);
+    public static Currency WST => Of("WST");
 
     /// <summary>XAF.</summary>
-    public static Currency XAF { get; } = new("XAF", 0, 0);
+    public static Currency XAF => Of("XAF");
 
     /// <summary>XAG.</summary>
-    public static Currency XAG { get; } = new("XAG", 2, 2);
+    public static Currency XAG => Of("XAG");
 
     /// <summary>XAU.</summary>
-    public static Currency XAU { get; } = new("XAU", 2, 2);
+    public static Currency XAU => Of("XAU");
 
     /// <summary>XBA.</summary>
-    public static Currency XBA { get; } = new("XBA", 2, 2);
+    public static Currency XBA => Of("XBA");
 
     /// <summary>XBB.</summary>
-    public static Currency XBB { get; } = new("XBB", 2, 2);
+    public static Currency XBB => Of("XBB");
 
     /// <summary>XBC.</summary>
-    public static Currency XBC { get; } = new("XBC", 2, 2);
+    public static Currency XBC => Of("XBC");
 
     /// <summary>XBD.</summary>
-    public static Currency XBD { get; } = new("XBD", 2, 2);
+    public static Currency XBD => Of("XBD");
 
     /// <summary>XCD.</summary>
-    public static Currency XCD { get; } = new("XCD", 2, 2);
+    public static Currency XCD => Of("XCD");
 
     /// <summary>XCG.</summary>
-    public static Currency XCG { get; } = new("XCG", 2, 2);
+    public static Currency XCG => Of("XCG");
 
     /// <summary>XDR.</summary>
-    public static Currency XDR { get; } = new("XDR", 2, 2);
+    public static Currency XDR => Of("XDR");
 
     /// <summary>XEU.</summary>
-    public static Currency XEU { get; } = new("XEU", 2, 2);
+    public static Currency XEU => Of("XEU");
 
     /// <summary>XFO.</summary>
-    public static Currency XFO { get; } = new("XFO", 2, 2);
+    public static Currency XFO => Of("XFO");
 
     /// <summary>XFU.</summary>
-    public static Currency XFU { get; } = new("XFU", 2, 2);
+    public static Currency XFU => Of("XFU");
 
     /// <summary>XOF.</summary>
-    public static Currency XOF { get; } = new("XOF", 0, 0);
+    public static Currency XOF => Of("XOF");
 
     /// <summary>XPD.</summary>
-    public static Currency XPD { get; } = new("XPD", 2, 2);
+    public static Currency XPD => Of("XPD");
 
     /// <summary>XPF.</summary>
-    public static Currency XPF { get; } = new("XPF", 0, 0);
+    public static Currency XPF => Of("XPF");
 
     /// <summary>XPT.</summary>
-    public static Currency XPT { get; } = new("XPT", 2, 2);
+    public static Currency XPT => Of("XPT");
 
     /// <summary>XRE.</summary>
-    public static Currency XRE { get; } = new("XRE", 2, 2);
+    public static Currency XRE => Of("XRE");
 
     /// <summary>XSU.</summary>
-    public static Currency XSU { get; } = new("XSU", 2, 2);
+    public static Currency XSU => Of("XSU");
 
     /// <summary>XTS.</summary>
-    public static Currency XTS { get; } = new("XTS", 2, 2);
+    public static Currency XTS => Of("XTS");
 
     /// <summary>XUA.</summary>
-    public static Currency XUA { get; } = new("XUA", 2, 2);
+    public static Currency XUA => Of("XUA");
 
     /// <summary>XXX.</summary>
-    public static Currency XXX { get; } = new("XXX", 2, 2);
+    public static Currency XXX => Of("XXX");
 
     /// <summary>YDD.</summary>
-    public static Currency YDD { get; } = new("YDD", 2, 2);
+    public static Currency YDD => Of("YDD");
 
     /// <summary>YER.</summary>
-    public static Currency YER { get; } = new("YER", 2, 0);
+    public static Currency YER => Of("YER");
 
     /// <summary>YUD.</summary>
-    public static Currency YUD { get; } = new("YUD", 2, 2);
+    public static Currency YUD => Of("YUD");
 
     /// <summary>YUM.</summary>
-    public static Currency YUM { get; } = new("YUM", 2, 2);
+    public static Currency YUM => Of("YUM");
 
     /// <summary>YUN.</summary>
-    public static Currency YUN { get; } = new("YUN", 2, 2);
+    public static Currency YUN => Of("YUN");
 
     /// <summary>YUR.</summary>
-    public static Currency YUR { get; } = new("YUR", 2, 2);
+    public static Currency YUR => Of("YUR");
 
     /// <summary>ZAL.</summary>
-    public static Currency ZAL { get; } = new("ZAL", 2, 2);
+    public static Currency ZAL => Of("ZAL");
 
     /// <summary>ZAR.</summary>
-    public static Currency ZAR { get; } = new("ZAR", 2, 2);
+    public static Currency ZAR => Of("ZAR");
 
     /// <summary>ZMK.</summary>
-    public static Currency ZMK { get; } = new("ZMK", 0, 0);
+    public static Currency ZMK => Of("ZMK");
 
     /// <summary>ZMW.</summary>
-    public static Currency ZMW { get; } = new("ZMW", 2, 2);
+    public static Currency ZMW => Of("ZMW");
 
     /// <summary>ZRN.</summary>
-    public static Currency ZRN { get; } = new("ZRN", 2, 2);
+    public static Currency ZRN => Of("ZRN");
 
     /// <summary>ZRZ.</summary>
-    public static Currency ZRZ { get; } = new("ZRZ", 2, 2);
+    public static Currency ZRZ => Of("ZRZ");
 
     /// <summary>ZWD.</summary>
-    public static Currency ZWD { get; } = new("ZWD", 0, 0);
+    public static Currency ZWD => Of("ZWD");
 
     /// <summary>ZWG.</summary>
-    public static Currency ZWG { get; } = new("ZWG", 2, 2);
+    public static Currency ZWG => Of("ZWG");
 
     /// <summary>ZWL.</summary>
-    public static Currency ZWL { get; } = new("ZWL", 2, 2);
+    public static Currency ZWL => Of("ZWL");
 
     /// <summary>ZWR.</summary>
-    public static Currency ZWR { get; } = new("ZWR", 2, 2);
+    public static Currency ZWR => Of("ZWR");
+
+    // Each code, its minor unit and the places it is written to, a digit each: HUF20.
+    private const string Written =
+        "ADP00 AED22 AFA22 AFN20 ALK22 ALL20 AMD20 ANG22 AOA22 AOK22 AON22 AOR22 ARA22 ARL22 ARM22 ARP22 "
+        + "ARS22 ATS22 AUD22 AWG22 AZM22 AZN22 BAD22 BAM22 BAN22 BBD22 BDT22 BEC22 BEF22 BEL22 BGL22 BGM22 "
+        + "BGN22 BGO22 BHD33 BIF00 BMD22 BND22 BOB22 BOL22 BOP22 BOV22 BRB22 BRC22 BRE22 BRL22 BRN22 BRR22 "
+        + "BRZ22 BSD22 BTN22 BUK22 BWP22 BYB22 BYN22 BYR00 BZD22 CAD22 CDF22 CHE22 CHF22 CHW22 CLE22 CLF44 "
+        + "CLP00 CNH22 CNY22 COP20 COU22 CRC20 CSD22 CSK22 CUC22 CUP22 CVE22 CYP22 CZK20 DDM22 DEM22 DJF00 "
+        + "DKK22 DOP22 DZD22 ECS22 ECV22 EEK22 EGP22 ERN22 ESA22 ESB22 ESP00 ETB22 EUR22 FIM22 FJD22 FKP22 "
+        + "FRF22 GBP22 GEK22 GEL22 GHC22 GHS22 GIP22 GMD22 GNF00 GNS22 GQE22 GRD22 GTQ22 GWE22 GWP22 GYD20 "
+        + "HKD22 HNL22 HRD22 HRK22 HTG22 HUF20 IDR20 IEP22 ILP22 ILR22 ILS22 INR22 IQD30 IRR20 ISJ22 ISK00 "
+        + "ITL00 JMD22 JOD33 JPY00 KES22 KGS22 KHR22 KMF00 KPW20 KRH22 KRO22 KRW00 KWD33 KYD22 KZT22 LAK20 "
+        + "LBP20 LKR22 LRD22 LSL22 LTL22 LTT22 LUC22 LUF00 LUL22 LVL22 LVR22 LYD33 MAD22 MAF22 MCF22 MDC22 "
+        + "MDL22 MGA20 MGF00 MKD22 MKN22 MLF22 MMK20 MNT20 MOP22 MRO00 MRU22 MTL22 MTP22 MUR20 MVP22 MVR22 "
+        + "MWK22 MXN22 MXP22 MXV22 MYR22 MZE22 MZM22 MZN22 NAD22 NGN22 NIC22 NIO22 NLG22 NOK20 NPR22 NZD22 "
+        + "OMR33 PAB22 PEI22 PEN22 PES22 PGK22 PHP22 PKR20 PLN22 PLZ22 PTE22 PYG00 QAR22 RHD22 ROL22 RON22 "
+        + "RSD20 RUB22 RUR22 RWF00 SAR22 SBD22 SCR22 SDD22 SDG22 SDP22 SEK20 SGD22 SHP22 SIT22 SKK22 SLE22 "
+        + "SLL00 SOS20 SRD22 SRG22 SSP22 STD00 STN22 SUR22 SVC22 SYP20 SZL22 THB22 TJR22 TJS22 TMM00 TMT22 "
+        + "TND33 TOP22 TPE22 TRL00 TRY22 TTD22 TWD20 TZS20 UAH22 UAK22 UGS22 UGX00 USD22 USN22 USS22 UYI00 "
+        + "UYP22 UYU22 UYW44 UZS20 VEB22 VED22 VEF20 VES22 VND00 VNN22 VUV00 WST22 XAF00 XAG22 XAU22 XBA22 "
+        + "XBB22 XBC22 XBD22 XCD22 XCG22 XDR22 XEU22 XFO22 XFU22 XOF00 XPD22 XPF00 XPT22 XRE22 XSU22 XTS22 "
+        + "XUA22 XXX22 YDD22 YER20 YUD22 YUM22 YUN22 YUR22 ZAL22 ZAR22 ZMK00 ZMW22 ZRN22 ZRZ22 ZWD00 ZWG22 "
+        + "ZWL22 ZWR22";
 
     private static readonly global::System.Collections.Frozen.FrozenDictionary<string, Currency> ByCode =
-        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(new global::System.Collections.Generic.Dictionary<string, Currency>(global::System.StringComparer.OrdinalIgnoreCase)
-    {
-        ["ADP"] = ADP,
-        ["AED"] = AED,
-        ["AFA"] = AFA,
-        ["AFN"] = AFN,
-        ["ALK"] = ALK,
-        ["ALL"] = ALL,
-        ["AMD"] = AMD,
-        ["ANG"] = ANG,
-        ["AOA"] = AOA,
-        ["AOK"] = AOK,
-        ["AON"] = AON,
-        ["AOR"] = AOR,
-        ["ARA"] = ARA,
-        ["ARL"] = ARL,
-        ["ARM"] = ARM,
-        ["ARP"] = ARP,
-        ["ARS"] = ARS,
-        ["ATS"] = ATS,
-        ["AUD"] = AUD,
-        ["AWG"] = AWG,
-        ["AZM"] = AZM,
-        ["AZN"] = AZN,
-        ["BAD"] = BAD,
-        ["BAM"] = BAM,
-        ["BAN"] = BAN,
-        ["BBD"] = BBD,
-        ["BDT"] = BDT,
-        ["BEC"] = BEC,
-        ["BEF"] = BEF,
-        ["BEL"] = BEL,
-        ["BGL"] = BGL,
-        ["BGM"] = BGM,
-        ["BGN"] = BGN,
-        ["BGO"] = BGO,
-        ["BHD"] = BHD,
-        ["BIF"] = BIF,
-        ["BMD"] = BMD,
-        ["BND"] = BND,
-        ["BOB"] = BOB,
-        ["BOL"] = BOL,
-        ["BOP"] = BOP,
-        ["BOV"] = BOV,
-        ["BRB"] = BRB,
-        ["BRC"] = BRC,
-        ["BRE"] = BRE,
-        ["BRL"] = BRL,
-        ["BRN"] = BRN,
-        ["BRR"] = BRR,
-        ["BRZ"] = BRZ,
-        ["BSD"] = BSD,
-        ["BTN"] = BTN,
-        ["BUK"] = BUK,
-        ["BWP"] = BWP,
-        ["BYB"] = BYB,
-        ["BYN"] = BYN,
-        ["BYR"] = BYR,
-        ["BZD"] = BZD,
-        ["CAD"] = CAD,
-        ["CDF"] = CDF,
-        ["CHE"] = CHE,
-        ["CHF"] = CHF,
-        ["CHW"] = CHW,
-        ["CLE"] = CLE,
-        ["CLF"] = CLF,
-        ["CLP"] = CLP,
-        ["CNH"] = CNH,
-        ["CNY"] = CNY,
-        ["COP"] = COP,
-        ["COU"] = COU,
-        ["CRC"] = CRC,
-        ["CSD"] = CSD,
-        ["CSK"] = CSK,
-        ["CUC"] = CUC,
-        ["CUP"] = CUP,
-        ["CVE"] = CVE,
-        ["CYP"] = CYP,
-        ["CZK"] = CZK,
-        ["DDM"] = DDM,
-        ["DEM"] = DEM,
-        ["DJF"] = DJF,
-        ["DKK"] = DKK,
-        ["DOP"] = DOP,
-        ["DZD"] = DZD,
-        ["ECS"] = ECS,
-        ["ECV"] = ECV,
-        ["EEK"] = EEK,
-        ["EGP"] = EGP,
-        ["ERN"] = ERN,
-        ["ESA"] = ESA,
-        ["ESB"] = ESB,
-        ["ESP"] = ESP,
-        ["ETB"] = ETB,
-        ["EUR"] = EUR,
-        ["FIM"] = FIM,
-        ["FJD"] = FJD,
-        ["FKP"] = FKP,
-        ["FRF"] = FRF,
-        ["GBP"] = GBP,
-        ["GEK"] = GEK,
-        ["GEL"] = GEL,
-        ["GHC"] = GHC,
-        ["GHS"] = GHS,
-        ["GIP"] = GIP,
-        ["GMD"] = GMD,
-        ["GNF"] = GNF,
-        ["GNS"] = GNS,
-        ["GQE"] = GQE,
-        ["GRD"] = GRD,
-        ["GTQ"] = GTQ,
-        ["GWE"] = GWE,
-        ["GWP"] = GWP,
-        ["GYD"] = GYD,
-        ["HKD"] = HKD,
-        ["HNL"] = HNL,
-        ["HRD"] = HRD,
-        ["HRK"] = HRK,
-        ["HTG"] = HTG,
-        ["HUF"] = HUF,
-        ["IDR"] = IDR,
-        ["IEP"] = IEP,
-        ["ILP"] = ILP,
-        ["ILR"] = ILR,
-        ["ILS"] = ILS,
-        ["INR"] = INR,
-        ["IQD"] = IQD,
-        ["IRR"] = IRR,
-        ["ISJ"] = ISJ,
-        ["ISK"] = ISK,
-        ["ITL"] = ITL,
-        ["JMD"] = JMD,
-        ["JOD"] = JOD,
-        ["JPY"] = JPY,
-        ["KES"] = KES,
-        ["KGS"] = KGS,
-        ["KHR"] = KHR,
-        ["KMF"] = KMF,
-        ["KPW"] = KPW,
-        ["KRH"] = KRH,
-        ["KRO"] = KRO,
-        ["KRW"] = KRW,
-        ["KWD"] = KWD,
-        ["KYD"] = KYD,
-        ["KZT"] = KZT,
-        ["LAK"] = LAK,
-        ["LBP"] = LBP,
-        ["LKR"] = LKR,
-        ["LRD"] = LRD,
-        ["LSL"] = LSL,
-        ["LTL"] = LTL,
-        ["LTT"] = LTT,
-        ["LUC"] = LUC,
-        ["LUF"] = LUF,
-        ["LUL"] = LUL,
-        ["LVL"] = LVL,
-        ["LVR"] = LVR,
-        ["LYD"] = LYD,
-        ["MAD"] = MAD,
-        ["MAF"] = MAF,
-        ["MCF"] = MCF,
-        ["MDC"] = MDC,
-        ["MDL"] = MDL,
-        ["MGA"] = MGA,
-        ["MGF"] = MGF,
-        ["MKD"] = MKD,
-        ["MKN"] = MKN,
-        ["MLF"] = MLF,
-        ["MMK"] = MMK,
-        ["MNT"] = MNT,
-        ["MOP"] = MOP,
-        ["MRO"] = MRO,
-        ["MRU"] = MRU,
-        ["MTL"] = MTL,
-        ["MTP"] = MTP,
-        ["MUR"] = MUR,
-        ["MVP"] = MVP,
-        ["MVR"] = MVR,
-        ["MWK"] = MWK,
-        ["MXN"] = MXN,
-        ["MXP"] = MXP,
-        ["MXV"] = MXV,
-        ["MYR"] = MYR,
-        ["MZE"] = MZE,
-        ["MZM"] = MZM,
-        ["MZN"] = MZN,
-        ["NAD"] = NAD,
-        ["NGN"] = NGN,
-        ["NIC"] = NIC,
-        ["NIO"] = NIO,
-        ["NLG"] = NLG,
-        ["NOK"] = NOK,
-        ["NPR"] = NPR,
-        ["NZD"] = NZD,
-        ["OMR"] = OMR,
-        ["PAB"] = PAB,
-        ["PEI"] = PEI,
-        ["PEN"] = PEN,
-        ["PES"] = PES,
-        ["PGK"] = PGK,
-        ["PHP"] = PHP,
-        ["PKR"] = PKR,
-        ["PLN"] = PLN,
-        ["PLZ"] = PLZ,
-        ["PTE"] = PTE,
-        ["PYG"] = PYG,
-        ["QAR"] = QAR,
-        ["RHD"] = RHD,
-        ["ROL"] = ROL,
-        ["RON"] = RON,
-        ["RSD"] = RSD,
-        ["RUB"] = RUB,
-        ["RUR"] = RUR,
-        ["RWF"] = RWF,
-        ["SAR"] = SAR,
-        ["SBD"] = SBD,
-        ["SCR"] = SCR,
-        ["SDD"] = SDD,
-        ["SDG"] = SDG,
-        ["SDP"] = SDP,
-        ["SEK"] = SEK,
-        ["SGD"] = SGD,
-        ["SHP"] = SHP,
-        ["SIT"] = SIT,
-        ["SKK"] = SKK,
-        ["SLE"] = SLE,
-        ["SLL"] = SLL,
-        ["SOS"] = SOS,
-        ["SRD"] = SRD,
-        ["SRG"] = SRG,
-        ["SSP"] = SSP,
-        ["STD"] = STD,
-        ["STN"] = STN,
-        ["SUR"] = SUR,
-        ["SVC"] = SVC,
-        ["SYP"] = SYP,
-        ["SZL"] = SZL,
-        ["THB"] = THB,
-        ["TJR"] = TJR,
-        ["TJS"] = TJS,
-        ["TMM"] = TMM,
-        ["TMT"] = TMT,
-        ["TND"] = TND,
-        ["TOP"] = TOP,
-        ["TPE"] = TPE,
-        ["TRL"] = TRL,
-        ["TRY"] = TRY,
-        ["TTD"] = TTD,
-        ["TWD"] = TWD,
-        ["TZS"] = TZS,
-        ["UAH"] = UAH,
-        ["UAK"] = UAK,
-        ["UGS"] = UGS,
-        ["UGX"] = UGX,
-        ["USD"] = USD,
-        ["USN"] = USN,
-        ["USS"] = USS,
-        ["UYI"] = UYI,
-        ["UYP"] = UYP,
-        ["UYU"] = UYU,
-        ["UYW"] = UYW,
-        ["UZS"] = UZS,
-        ["VEB"] = VEB,
-        ["VED"] = VED,
-        ["VEF"] = VEF,
-        ["VES"] = VES,
-        ["VND"] = VND,
-        ["VNN"] = VNN,
-        ["VUV"] = VUV,
-        ["WST"] = WST,
-        ["XAF"] = XAF,
-        ["XAG"] = XAG,
-        ["XAU"] = XAU,
-        ["XBA"] = XBA,
-        ["XBB"] = XBB,
-        ["XBC"] = XBC,
-        ["XBD"] = XBD,
-        ["XCD"] = XCD,
-        ["XCG"] = XCG,
-        ["XDR"] = XDR,
-        ["XEU"] = XEU,
-        ["XFO"] = XFO,
-        ["XFU"] = XFU,
-        ["XOF"] = XOF,
-        ["XPD"] = XPD,
-        ["XPF"] = XPF,
-        ["XPT"] = XPT,
-        ["XRE"] = XRE,
-        ["XSU"] = XSU,
-        ["XTS"] = XTS,
-        ["XUA"] = XUA,
-        ["XXX"] = XXX,
-        ["YDD"] = YDD,
-        ["YER"] = YER,
-        ["YUD"] = YUD,
-        ["YUM"] = YUM,
-        ["YUN"] = YUN,
-        ["YUR"] = YUR,
-        ["ZAL"] = ZAL,
-        ["ZAR"] = ZAR,
-        ["ZMK"] = ZMK,
-        ["ZMW"] = ZMW,
-        ["ZRN"] = ZRN,
-        ["ZRZ"] = ZRZ,
-        ["ZWD"] = ZWD,
-        ["ZWG"] = ZWG,
-        ["ZWL"] = ZWL,
-        ["ZWR"] = ZWR,
-    }, global::System.StringComparer.OrdinalIgnoreCase);
+        global::System.Collections.Frozen.FrozenDictionary.ToFrozenDictionary(
+            global::System.Linq.Enumerable.Select(Written.Split(' '), static written => new Currency(written[..3], written[3] - '0', written[4] - '0')),
+            static known => known.Code,
+            global::System.StringComparer.OrdinalIgnoreCase);
 }

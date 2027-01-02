@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 namespace Rask.Core.Browser;
 
 /// <summary>Options for creating (registering) a passkey — <c>navigator.credentials.create</c>.</summary>
+[JsonWire(typeof(BrowserJson.PublicKeyCredentialCreationOptionsJson))]
 public sealed record PublicKeyCredentialCreationOptions
 {
     /// <summary>Server-issued random challenge as base64url (sign it, don't reuse).</summary>

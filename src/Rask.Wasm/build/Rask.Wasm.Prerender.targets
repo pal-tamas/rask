@@ -160,6 +160,8 @@
       <_RaskPrerenderLine Include="    &lt;Nullable&gt;$(Nullable)&lt;/Nullable&gt;"/>
       <_RaskPrerenderLine Include="    &lt;ImplicitUsings&gt;$(ImplicitUsings)&lt;/ImplicitUsings&gt;"/>
       <_RaskPrerenderLine Include="    &lt;LangVersion&gt;$(LangVersion)&lt;/LangVersion&gt;"/>
+      <!-- An app that calls JavaScript with [JSImport] has it, for the code that is written for it: CS0227 in the companion otherwise. -->
+      <_RaskPrerenderLine Condition=" '$(AllowUnsafeBlocks)' == 'true' " Include="    &lt;AllowUnsafeBlocks&gt;true&lt;/AllowUnsafeBlocks&gt;"/>
       <_RaskPrerenderLine Include="    &lt;RootNamespace&gt;$(RootNamespace)&lt;/RootNamespace&gt;"/>
       <_RaskPrerenderLine Include="    &lt;AssemblyName&gt;$(RaskPrerenderCompanionName)&lt;/AssemblyName&gt;"/>
       <_RaskPrerenderLine Condition=" '$(RaskEntries)' != '' " Include="    &lt;RaskEntries&gt;$(RaskEntries)&lt;/RaskEntries&gt;"/>

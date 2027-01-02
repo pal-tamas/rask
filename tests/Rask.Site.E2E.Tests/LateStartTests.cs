@@ -20,6 +20,8 @@ public sealed class LateStartTests(WasmExampleAppFixture app, PlaywrightFixture 
 
     protected override string ServerLog => app.ServerLog;
 
+    protected override ServiceWorkerPolicy ServiceWorkers => ServiceWorkerPolicy.Block;
+
     // The page as it is before its runtime, for as long as a test wants it.
     private async Task OpenWithNoRuntimeYetAsync(string address)
     {

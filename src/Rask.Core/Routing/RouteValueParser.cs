@@ -17,6 +17,16 @@ internal static class RouteValueParser
         .GetMethod(nameof(ParseTyped), BindingFlags.Static | BindingFlags.NonPublic)!;
 #pragma warning restore S3011
 
+    /// <summary>Whether <see cref="TryParse" /> can read text as the type at all: nothing reads a type that is no <c>IParsable</c>, or one a full-AOT build was not told of.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "As TryParse, below: the same parser, asked for before there is text.")]
+    public static bool CanParse(Type targetType)
+    {
+        var underlying = Nullable.GetUnderlyingType(targetType) ?? targetType;
+        return underlying == typeof(string) || underlying.IsEnum || TypedParserRegistry.TryGet(underlying, out _)
+               || Rask.Values.CodeKinds.TryOf(underlying, out _) || typeof(Rask.Values.DateRange).IsAssignableFrom(underlying)
+               || _cache.GetOrAdd(underlying, BuildParser) is not null;
+    }
+
     [UnconditionalSuppressMessage("Trimming", "IL2067",
         Justification = "targetType is passed to BuildParser via a Func<Type, ...> method-group, which erases " +
                         "the DAM annotation. BuildParser carries explicit suppressions for the same reasons.")]

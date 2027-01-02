@@ -1,6 +1,7 @@
 namespace Rask.Core.Browser;
 
 /// <summary>How a peer connection reaches the other side.</summary>
+[JsonWire(typeof(BrowserJson.RtcConfigurationJson))]
 public sealed record RtcConfiguration
 {
     /// <summary>

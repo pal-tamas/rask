@@ -12,11 +12,12 @@ public static class RaskBinding
     ///     string (a form field, route segment, or query value) without runtime code generation.
     ///     <para>
     ///         Only needed for a <b>full WASM AOT</b> publish (<c>RaskWasmAot=true</c>), and only for
-    ///         <b>custom</b> value types used in <b>form models</b> — every BCL <c>IParsable</c>
-    ///         primitive is registered automatically, and custom types used as routed-page
+    ///         <b>custom</b> value types used in <b>form models</b>, and <c>BigInteger</c> there — every other BCL
+    ///         <c>IParsable</c> primitive is registered automatically, and custom types used as routed-page
     ///         <c>[RouteParam]</c>/<c>[QueryParam]</c> properties are registered by the source
     ///         generator. Under the default interpreter build this call is optional (the framework
-    ///         falls back to reflection). Call once at startup, before the first bind.
+    ///         falls back to reflection). Call once at startup, before the first bind. A field whose type nothing can
+    ///         read throws as it is first drawn, and names this line.
     ///     </para>
     /// </summary>
     /// <typeparam name="T">A value type implementing <see cref="IParsable{TSelf}" />.</typeparam>

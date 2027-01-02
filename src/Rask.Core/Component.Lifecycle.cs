@@ -107,6 +107,8 @@ public abstract partial class Component
     ///     The component's <see cref="CancellationToken" /> is still live here and cancelled right after. Awaited
     ///     on asynchronous teardown (a session disposing); on a synchronous one it runs on, and a fault is logged.
     ///     <see cref="StateHasChanged()" /> inside it does nothing — the component is leaving.
+    ///     A call to the browser ends at once when the page is closed: <c>JSDisconnectedException</c>, or <c>JSException</c> for one
+    ///     already on its way. Neither is logged.
     /// </remarks>
     protected virtual Task OnUnmount() => Task.CompletedTask;
 

@@ -15,6 +15,8 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
             ViewportSize = new ViewportSize { Width = width, Height = height },
             JavaScriptEnabled = script,
             ReducedMotion = motion,
+            // The worker, once it answers for the page, would fetch past the route that holds the runtime back.
+            ServiceWorkers = ServiceWorkerPolicy.Block,
         });
         return await context.NewPageAsync();
     }
@@ -57,8 +59,15 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
     public async Task The_keyboard_follows_the_steps_and_what_was_followed_stays_when_the_app_takes_the_page_over()
     {
         var page = await OpenAsync();
+        var arrives = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
+            // The runtime comes when the steps have been followed, never before.
+            await page.RouteAsync("**/_framework/**", async route =>
+            {
+                await arrives.Task;
+                await route.ContinueAsync();
+            });
             await page.GotoAsync("/");
 
             await Step(page, "Add a todo", "field").FocusAsync();
@@ -69,9 +78,14 @@ public sealed class HomePageTests(WasmExampleAppFixture app, PlaywrightFixture p
 
             await Expect(Step(page, "Add a todo", "create")).ToBeFocusedAsync();
             await Expect(page.Locator("#code-create")).ToHaveAttributeAsync("data-lit", "");
+            await Expect(page.Locator(".says")).ToHaveTextAsync("The todo is made and stored.");
+            arrives.SetResult();
             await Expect(page.Locator("html:not([data-rask-prerendered])")).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 60_000 });
             await Expect(page.Locator("#code-create")).ToHaveAttributeAsync("data-lit", "");
             await Expect(page.Locator("a.step[aria-current]")).ToHaveAttributeAsync("data-step", "create");
+            await Expect(page.Locator("html[data-rask-busy]")).ToHaveCountAsync(0);
+            await Expect(page.Locator(".says")).ToHaveTextAsync("The todo is made and stored.");
+            await Expect(page.Locator(".files")).ToHaveAttributeAsync("data-file", await page.Locator(".file:has(#code-create)").EvaluateAsync<string>("file => file.id.replace('file-', '')"));
         }
         finally
         {

@@ -5,14 +5,15 @@
 //     carried; focus goes to that fragment's element, else to the page's own `autofocus` field
 //     (rask-autofocus.ts), else into its `<main>` (or `[role=main]`, or its first `<h1>`) — so a keyboard user
 //     goes on from the new page rather than from the link at the top of the document that is gone.
-//   * BACK AND FORWARD (popstate): the scroll is the browser's to restore and focus is moved only to an
-//     `autofocus` field that arrived; the page is still announced.
+//   * BACK AND FORWARD (popstate): the reader is where he was on that page (rask-back.ts) and focus is moved only
+//     to an `autofocus` field that arrived; the page is still announced.
 //   * Any other replaced address (a query the page set, a redirect) is the same page, and says nothing.
 //
 // The announcement is the new `<title>`, through one polite live region — the visible page changing is silent
 // to a screen reader.
 
 import {focusArrived} from "./rask-autofocus.js";
+import {cameBack, comingBack, letGo} from "./rask-back.js";
 
 const ANNOUNCER = "rask-route-announcer";
 
@@ -43,6 +44,7 @@ export function installRouteAnnouncer(): HTMLElement {
 /** The reader went Back or Forward: the reply that answers it is a navigation to announce. */
 export function backOrForward(): void {
     poppedState = true;
+    comingBack();
 }
 
 // The title still to be written: a navigation that follows inside the pause replaces it, so an older page's
@@ -104,11 +106,15 @@ export function navigationShown(history: {action?: string} | null | undefined, h
         const popped = !!history && poppedState;
         if (history) poppedState = false;
         focusArrived(history);
-        if (popped) announce();
+        if (popped) {
+            cameBack();
+            announce();
+        }
         return;
     }
 
     poppedState = false;
+    letGo();
     const anchor = anchorOf(hash);
     if (anchor) anchor.scrollIntoView();
     else window.scrollTo(0, 0);
