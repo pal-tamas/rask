@@ -8,21 +8,21 @@ namespace Rask.Testing;
 /// </summary>
 /// <remarks>
 ///     A row is a data <c>tbody tr</c> of the table — the open dialog's or flyout's when one is open, the page's otherwise.
-///     Every read first waits until the page has settled and the table's skeleton rows (Rask's loading placeholders, which
-///     an app never types) are gone, within the site's <see cref="RaskSite.Patience" />; the next page is the pager's
+///     Every read first waits until the page has settled and the table's skeleton rows (those with a <c>Ui.Skeleton</c> in
+///     them, drawn while it loads) are gone, within the site's <see cref="RaskSite.Patience" />; the next page is the pager's
 ///     <c>next</c> button.
 /// </remarks>
 public static class PageLists
 {
-    // The skeleton rows Rask draws while a table loads, and its "nothing here" row: neither is data.
-    private const string Placeholders = ":not([data-rask-key^=ui-skeleton]):not([data-rask-key=ui-empty])";
+    // A row drawn while its table loads — one with a Ui.Skeleton in it — and a "nothing here" row: neither is data.
+    private const string Placeholders = ":not([data-rask-key^=ui-skeleton]):not([data-rask-key=ui-empty]):not(:has([data-slot=skeleton]))";
 
     private const string Row = "table tbody tr" + Placeholders;
 
     // Only what is shown: a closed dialog's table is in the page too.
     private const string Shown = Row + ":visible";
 
-    private const string Skeleton = "table tbody tr[data-rask-key^=ui-skeleton]";
+    private const string Skeleton = "table tbody tr:is([data-rask-key^=ui-skeleton], :has([data-slot=skeleton]))";
 
     private const string Next = "[data-rask-key=next]:visible:not([disabled]):not([aria-disabled=true])";
 
