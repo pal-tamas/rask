@@ -51,6 +51,22 @@ public class HeardFieldTests
         Assert.Contains("data-rask-heard=\"2:hello\"", again, StringComparison.Ordinal);
     }
 
+    // The message under the first field takes a handler's id, so every id behind it moves by one: the word is the field's, not its id's.
+    [Fact]
+    public async Task A_message_that_appears_ahead_of_a_password_does_not_write_it_beside_the_field_before_it()
+    {
+        using var host = RaskTestHost.Create<SecretBehindNoteApp>(diffMode: LiveDiffMode.DisabledFull);
+        var (html, sessionId) = await StartAsync(host);
+        await using var connection = await LiveTestConnection.OpenAsync(host, LiveTransportKind.WebSocket, sessionId);
+
+        await connection.SendRawAsync(Batch(
+            Change(html, "name", ""), Change(html, "note", "two lines"), Change(html, "password", "correct-horse"), $$$"""{"id":"{{{Submit(html)}}}","type":"submit","form":{},"v":0}"""));
+        var answer = HtmlOf(await connection.ReceiveUntilAsync(static frame => frame.Contains("data-rask-refused", StringComparison.Ordinal), "the refused submit's render"));
+
+        Assert.DoesNotContain("correct-horse", answer, StringComparison.Ordinal);
+        Assert.Contains("data-rask-heard=\"1:two lines\"", answer, StringComparison.Ordinal);
+    }
+
     internal static async Task<(string Html, string SessionId)> StartAsync(RaskTestHost host)
     {
         var html = await (await host.Http.GetAsync("/start", TestContext.Current.CancellationToken)).Content
@@ -61,7 +77,7 @@ public class HeardFieldTests
     internal static string Batch(params string[] events) => $$"""{"type":"batch","events":[{{string.Join(',', events)}}]}""";
 
     internal static string Change(string html, string id, string value) =>
-        $$"""{"id":"{{Attr(html, id, "data-rask-on-change")}}","type":"change","value":"{{value}}"}""";
+        $$"""{"id":"{{Attr(html, id, "data-rask-on-change")}}","type":"change","value":"{{value}}","v":0}""";
 
     internal static string Submit(string html) => Regex.Match(html, "data-rask-on-submit=\"(h\\d+)\"").Groups[1].Value;
 
@@ -122,5 +138,31 @@ public sealed partial class ChatBoxApp : Component
         public string Message { get; set; } = "";
 
         public string Notes { get; set; } = "";
+    }
+}
+
+/// <summary>A name that is refused when it is empty, and behind it a note and a password.</summary>
+public sealed partial class SecretBehindNoteApp : Component
+{
+    private readonly Account _account = new() { Name = "Ada" };
+
+    protected override Component? HeadAssets => Markup.Title["secret"];
+
+    protected override string? HtmlLang => null;
+
+    protected override Component? Render() =>
+        Form.Model(_account).OnSubmit(static _ => { })[
+            Input.Bind(() => _account.Name).Id("name").Validate(static name => name.Length > 0 ? [] : ["A name is needed."]),
+            Validation.Message.Template(static messages => Markup.P[messages[0]]).For(() => _account.Name),
+            Textarea.Bind(() => _account.Note).Id("note"),
+            Input.Bind(() => _account.Password).Type(InputType.Password).Id("password")];
+
+    private sealed class Account
+    {
+        public string Name { get; set; } = "";
+
+        public string Note { get; set; } = "";
+
+        public string Password { get; set; } = "";
     }
 }
