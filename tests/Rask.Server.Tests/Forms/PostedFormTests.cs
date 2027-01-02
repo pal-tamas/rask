@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +12,7 @@ using Rask.Server.Tests.Infrastructure;
 namespace Rask.Server.Tests.Forms;
 
 /// <summary>A form a browser sends by itself, as one without script does: read off the page it was served, and posted as HTML says.</summary>
-public sealed partial class PostedFormTests : IDisposable
+public sealed class PostedFormTests : IDisposable
 {
     private const string Typed = "Grüne Lampe & <b>";
 
@@ -414,106 +413,10 @@ public sealed partial class PostedFormTests : IDisposable
         Assert.Empty(_store.Saved);
     }
 
-    private async Task<ServedPage> PageAsync(string path, RaskTestHost? host = null)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Add("Accept", "text/html");
-        if (_reader is not null)
-        {
-            request.Headers.Add("reader", _reader);
-        }
+    private Task<ServedPage> PageAsync(string path, RaskTestHost? host = null) => ServedPage.OpenAsync(host ?? _host, path, _reader);
 
-        using var answer = await (host ?? _host).Http.SendAsync(request, Token);
-        return await ReadAsync(answer);
-    }
+    private static Task<ServedPage> ReadAsync(HttpResponseMessage answer) => ServedPage.ReadAsync(answer);
 
-    private static async Task<ServedPage> ReadAsync(HttpResponseMessage answer) =>
-        new(await answer.Content.ReadAsStringAsync(Token), answer.Headers.CacheControl?.ToString() ?? "");
-
-    private async Task<HttpResponseMessage> PostAsync(string path, ServedForm form, RaskTestHost? host = null, string? origin = "http://localhost", string? site = "same-origin", bool chunked = false)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new FormUrlEncodedContent(form.Posts()) };
-        request.Headers.Add("Accept", "text/html");
-        request.Headers.TransferEncodingChunked = chunked;
-        foreach (var (name, value) in new[] { ("Origin", origin), ("Sec-Fetch-Site", site), ("reader", _reader) })
-        {
-            if (value is not null)
-            {
-                request.Headers.TryAddWithoutValidation(name, value);
-            }
-        }
-
-        return await (host ?? _host).Http.SendAsync(request, Token);
-    }
-
-    private sealed record ServedPage(string Html, string CacheControl)
-    {
-        public ServedForm this[string id] => ServedForm.In(Html, id);
-    }
-
-    /// <summary>A form as a browser holds it: its fields and what each says.</summary>
-    private sealed partial record ServedForm(string? Stamp, Dictionary<string, string> Fields, HashSet<string> Disabled)
-    {
-        public string this[string name] => Fields.GetValueOrDefault(name, "");
-
-        public ServedForm Set(string name, string value)
-        {
-            Fields[name] = value;
-            return this;
-        }
-
-        public IEnumerable<KeyValuePair<string, string>> Posts() => Stamp is null ? Fields : Fields.Append(new("__rask", Stamp));
-
-        public static ServedForm In(string html, string id)
-        {
-            var form = Regex.Match(html, $"<form[^>]*id=\"{id}\".*?</form>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)).Value;
-            Assert.NotEqual("", form);
-            var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-            string? stamp = null;
-            foreach (Match input in Inputs().Matches(form))
-            {
-                var tag = input.Value;
-                var (name, type, value) = (Of(tag, "name"), Of(tag, "type"), Of(tag, "value"));
-                if (name is "__rask")
-                {
-                    stamp = value;
-                }
-                else if (name is not null && (type is not ("checkbox" or "radio") || Checked().IsMatch(tag)))
-                {
-                    fields[name] = value ?? (type is "checkbox" ? "on" : "");
-                }
-            }
-
-            foreach (Match select in Selects().Matches(form))
-            {
-                fields[Of(select.Value, "name")!] = Of(Selected().Match(select.Value).Value, "value")!;
-            }
-
-            foreach (Match text in Texts().Matches(form))
-            {
-                var said = WebUtility.HtmlDecode(text.Groups[1].Value);
-                fields[Of(text.Value, "name")!] = said.StartsWith('\n') ? said[1..] : said;
-            }
-
-            return new ServedForm(stamp, fields, []);
-        }
-
-        private static string? Of(string tag, string name) =>
-            Regex.Match(tag, $" {name}=\"([^\"]*)\"", RegexOptions.None, TimeSpan.FromSeconds(5)) is { Success: true } found ? WebUtility.HtmlDecode(found.Groups[1].Value) : null;
-
-        [GeneratedRegex("<input[^>]*>", RegexOptions.None, 5000)]
-        private static partial Regex Inputs();
-
-        [GeneratedRegex("<select.*?</select>", RegexOptions.Singleline, 5000)]
-        private static partial Regex Selects();
-
-        [GeneratedRegex("<option[^>]* selected[^>]*>", RegexOptions.None, 5000)]
-        private static partial Regex Selected();
-
-        [GeneratedRegex("<textarea[^>]*>(.*?)</textarea>", RegexOptions.Singleline, 5000)]
-        private static partial Regex Texts();
-
-        [GeneratedRegex(" checked[ />]", RegexOptions.None, 5000)]
-        private static partial Regex Checked();
-    }
+    private Task<HttpResponseMessage> PostAsync(string path, ServedForm form, RaskTestHost? host = null, string? origin = "http://localhost", string? site = "same-origin", bool chunked = false) =>
+        ServedPage.SendAsync(host ?? _host, path, form, _reader, origin, site, chunked);
 }
