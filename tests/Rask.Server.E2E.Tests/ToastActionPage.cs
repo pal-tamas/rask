@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using Rask.Core;
 using Rask.Core.Components;
 
@@ -26,7 +27,7 @@ public sealed partial class ToastActionPage : Component
 }
 
 /// <summary>What the toasts' buttons change is shown here.</summary>
-public sealed partial class ToastSender : Component
+public sealed partial class ToastSender(IJSRuntime js) : Component
 {
     private int _saved;
     private string _state = "idle";
@@ -42,7 +43,7 @@ public sealed partial class ToastSender : Component
     private async Task Slowly()
     {
         _state = "saving";
-        await Task.Delay(300);
+        await js.InvokeVoidAsync("stored"); // until the journey says so: no clock, and no press, which would wait behind this handler
         (_saved, _state) = (_saved + 1, "idle");
     }
 
