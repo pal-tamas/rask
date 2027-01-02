@@ -100,6 +100,33 @@ public sealed class RuntimeArrivalTests(WasmExampleAppFixture app, PlaywrightFix
         }
     }
 
+    // As a theme does, in the head and before the first paint. Written into the page on its way here, before the first script it has of its own.
+    [Fact]
+    public async Task What_a_script_in_the_head_writes_on_the_page_is_there_after_the_runtime_arrives()
+    {
+        var context = await pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = app.BaseUrl, ServiceWorkers = ServiceWorkerPolicy.Block });
+        var page = await context.NewPageAsync();
+        try
+        {
+            await page.RouteAsync("**/docs/forms/", async route =>
+            {
+                var html = await (await route.FetchAsync()).TextAsync();
+                var own = html.IndexOf("<script", html.IndexOf("__raskWritten={", StringComparison.Ordinal), StringComparison.Ordinal);
+                await route.FulfillAsync(new RouteFulfillOptions { ContentType = "text/html", Body = html.Insert(own, "<script>document.documentElement.setAttribute('data-theme','night')</script>") });
+            });
+            await page.GotoAsync("/docs/forms/");
+
+            await Expect(page.Locator("html[data-rask-prerendered]")).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 90_000 });
+            await Expect(page.Locator("html[data-rask-busy]")).ToHaveCountAsync(0);
+
+            await Expect(page.Locator("html")).ToHaveAttributeAsync("data-theme", "night");
+        }
+        finally
+        {
+            await context.CloseAsync();
+        }
+    }
+
     [Fact]
     public async Task After_a_move_from_page_to_page_the_menu_shows_the_new_page()
     {

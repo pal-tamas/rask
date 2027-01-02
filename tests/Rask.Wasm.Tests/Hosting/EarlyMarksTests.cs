@@ -14,5 +14,14 @@ public sealed class EarlyMarksTests
     }
 
     [Fact]
+    public void It_comes_before_the_page_s_own_scripts_and_after_what_says_how_the_page_is_read()
+    {
+        var page = EarlyMarks.AddTo("<html><head><meta charset=\"utf-8\"><title>t</title><script>theme()</script><script src=\"a.js\"></script></head><body><script>b()</script></body></html>");
+
+        Assert.StartsWith("<html><head><meta charset=\"utf-8\"><title>t</title><script data-rask-managed>(function(){", page, StringComparison.Ordinal);
+        Assert.Contains("})();</script><script>theme()</script>", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_part_of_a_page_is_as_it_was() => Assert.Equal("<p>part</p>", EarlyMarks.AddTo("<p>part</p>"));
 }

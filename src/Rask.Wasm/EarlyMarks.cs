@@ -19,10 +19,17 @@ internal static class EarlyMarks
         "if(m.oldValue!==null||!e.hasAttribute(n))return;s=a.get(e);if(!s)a.set(e,s=new Set);s.add(n);});});" +
         "o.observe(document,{attributes:true,attributeOldValue:true,subtree:true});w.__raskWritten={added:a,watch:o,depth:0};})();</script>";
 
-    /// <summary><paramref name="html" /> with the script as the last thing in its head; as it was when it has no head.</summary>
+    /// <summary><paramref name="html" /> with the script before the first one in its head, whose marks count too (a theme's on <c>html</c>); as it was when it has no head.</summary>
     internal static string AddTo(string html)
     {
-        var at = html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase);
-        return at < 0 ? html : string.Concat(html.AsSpan(0, at), Tag, html.AsSpan(at));
+        var end = html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase);
+        if (end < 0)
+        {
+            return html;
+        }
+
+        var script = html.AsSpan(0, end).IndexOf("<script", StringComparison.OrdinalIgnoreCase);
+        var at = script < 0 ? end : script;
+        return string.Concat(html.AsSpan(0, at), Tag, html.AsSpan(at));
     }
 }
