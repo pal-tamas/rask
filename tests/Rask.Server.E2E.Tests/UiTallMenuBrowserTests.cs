@@ -1,8 +1,6 @@
 using Microsoft.Playwright;
-using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
-
-#pragma warning disable RASK019 // a small test page; its <head> is not what is under test
+using Journey = Rask.Tests.Playwright.Journey;
 
 namespace Rask.Server.E2E.Tests;
 
@@ -18,7 +16,7 @@ public sealed class UiTallMenuBrowserTests(PlaywrightFixture playwright) : IClas
         () => {
             const menu = [...document.querySelectorAll('[role=menu]')].find(m => m.checkVisibility());
             const box = menu.getBoundingClientRect();
-            return JSON.stringify({ top: box.top, bottom: box.bottom, height: box.height, scrollable: menu.scrollHeight > menu.clientHeight, overflowY: getComputedStyle(menu).overflowY });
+            return JSON.stringify({ top: box.top, bottom: box.bottom, height: box.height, scrollable: menu.scrollHeight > menu.clientHeight, overflowY: getComputedStyle(menu).overflowY, scrollTop: menu.scrollTop, firstInside: (() => { const row = menu.querySelector('[role^=menuitem]').getBoundingClientRect(); return row.top >= box.top - 1 && row.bottom <= box.bottom + 1; })() });
         }
         """;
 
@@ -37,9 +35,10 @@ public sealed class UiTallMenuBrowserTests(PlaywrightFixture playwright) : IClas
     [InlineData("bottom", 620)]
     public async Task A_menu_taller_than_the_room_is_held_to_the_room_scrolls_inside_and_keeps_the_focused_row_in_sight(string where, int at)
     {
-        await using var session = await HookSession.OpenAsync<TallMenusPage>(playwright, new() { ViewportSize = new() { Width = 390, Height = 664 }, HasTouch = true, IsMobile = true }, journey: nameof(UiTallMenuBrowserTests) + "." + where);
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(UiTallMenuBrowserTests) + "." + where, new() { ViewportSize = new() { Width = 390, Height = 664 }, HasTouch = true, IsMobile = true });
         var page = session.Page;
-        await session.HooksLoadedAsync();
+        await page.GotoAsync(app.BaseUrl + "/tall-menus");
         var trigger = page.Locator("#menu-12");
 
         await session.StepAsync($"opened with its trigger at {where} of the viewport", async () =>
@@ -55,6 +54,9 @@ public sealed class UiTallMenuBrowserTests(PlaywrightFixture playwright) : IClas
             Assert.True(box.GetProperty("bottom").GetDouble() <= 664, "the menu ends below the viewport: " + box);
             Assert.True(box.GetProperty("scrollable").GetBoolean(), "the menu does not scroll inside: " + box);
             Assert.Equal("auto", box.GetProperty("overflowY").GetString());
+            // A menu that opens scrolled hides its first row.
+            Assert.Equal(0, box.GetProperty("scrollTop").GetDouble());
+            Assert.True(box.GetProperty("firstInside").GetBoolean(), "the first row is not in the menu's box as it opens: " + box);
         });
 
         await session.StepAsync("every row the arrow keys reach is in the menu's box", async () =>
@@ -68,29 +70,4 @@ public sealed class UiTallMenuBrowserTests(PlaywrightFixture playwright) : IClas
             }
         });
     }
-}
-
-/// <summary>Twenty-four rows, each with a menu of forty-three actions in three groups.</summary>
-public sealed partial class TallMenusPage : Component
-{
-    protected override Component? HeadAssets => [Markup.Title["tall menus"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
-
-    protected override string? HtmlLang => "en";
-
-    protected override Component? Render() =>
-        Div.Class("p-4")[Enumerable.Range(1, 24).Select(id => Div.Key(id).Class("flex h-12 items-center justify-between")[
-            Span["Row " + id],
-            Ui.DropdownMenu[
-                Ui.DropdownMenuTrigger[Ui.Button.Outline.Id("menu-" + id)["⋯"]],
-                Ui.DropdownMenuContent[
-                    Ui.DropdownMenuGroup[Ui.DropdownMenuLabel["Download"], Enumerable.Range(1, 30).Select(i => Ui.DropdownMenuItem.Key("ask" + i)["Query " + i])],
-                    Ui.DropdownMenuSeparator,
-                    Ui.DropdownMenuGroup[Ui.DropdownMenuLabel["Upload"], Enumerable.Range(1, 4).Select(i => Ui.DropdownMenuItem.Key("tell" + i)["Upload " + i])],
-                    Ui.DropdownMenuSeparator,
-                    Ui.DropdownMenuItem["Stop"],
-                    Ui.DropdownMenuItem["Cancel"],
-                    Ui.DropdownMenuItem["Retry"]
-                ]
-            ]
-        ])];
 }

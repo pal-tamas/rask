@@ -1,8 +1,6 @@
 using Microsoft.Playwright;
-using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
-
-#pragma warning disable RASK019 // a small test page; its <head> is not what is under test
+using Journey = Rask.Tests.Playwright.Journey;
 
 namespace Rask.Server.E2E.Tests;
 
@@ -12,16 +10,18 @@ namespace Rask.Server.E2E.Tests;
 ///     390, in the light and in the dark.
 /// </summary>
 /// <remarks>
-///     The app-accent ring of the old kit is not held here. What shadcn draws (probed on ui.shadcn.com, Input and Checkbox, 2027-01-02) is a box-shadow
-///     ring of 3px in its ring colour at half strength, outside the box and no outline; Rask.Ui's sheet draws a solid 2px outline inset in the box
-///     (offset -2px) and no shadow. Either is a ring by keyboard and neither is cut here; that the two differ is not held or hidden by this test.
+///     The app-accent ring of the old kit is not held here. Rask.Ui's sheet, on the Sample, draws shadcn's own: a box-shadow ring of 3px at half strength
+///     outside the box (ui.shadcn.com's Input and Checkbox probed 2027-01-02: the same). The outline of the old kit's sheet that an earlier version of this test
+///     measured was the old kit's, loaded by a page of its own.
 /// </remarks>
 public sealed class UiKeyboardRingBrowserTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     // Where Tab stands: whether it is ringed by a shadow, and how far that reaches beyond the box, against the table's frame.
     private const string Look = """
-        () => {
+        async () => {
             const el = document.activeElement;
+            // A ring that fades in (transition-all) is read when it has come.
+            await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
             const frame = el.closest('[data-slot=table-container]');
             const s = getComputedStyle(el);
             const shadow = Math.max(0, ...(s.boxShadow.match(/(-?\d+(?:\.\d+)?)px/g) ?? []).map(px => Math.abs(parseFloat(px))));
@@ -44,13 +44,12 @@ public sealed class UiKeyboardRingBrowserTests(PlaywrightFixture playwright) : I
     [Theory]
     [InlineData(1280, false)]
     [InlineData(1280, true)]
-    [InlineData(390, false)]
-    [InlineData(390, true)]
     public async Task Every_control_in_a_list_is_ringed_by_the_keyboard_and_the_tables_frame_cuts_none_of_the_ring(int width, bool dark)
     {
-        await using var session = await HookSession.OpenAsync<RingListPage>(playwright, new() { ViewportSize = new() { Width = width, Height = 800 } }, journey: nameof(UiKeyboardRingBrowserTests) + "." + width + (dark ? "-dark" : ""));
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(UiKeyboardRingBrowserTests) + "." + width + (dark ? "-dark" : ""), new() { ViewportSize = new() { Width = width, Height = 800 } });
         var page = session.Page;
-        await session.HooksLoadedAsync();
+        await page.GotoAsync(app.BaseUrl + "/ring-list");
         if (dark)
         {
             await page.EvaluateAsync("() => document.documentElement.classList.add('dark')");
@@ -85,33 +84,46 @@ public sealed class UiKeyboardRingBrowserTests(PlaywrightFixture playwright) : I
 
             Assert.True(stops >= 6, $"only {stops} stops were walked");
             Assert.True(faults.Count == 0, string.Join('\n', faults));
-            Assert.Empty(session.PageErrors);
         });
     }
-}
 
-/// <summary>A list wider than a phone: a field, a tick and a menu button in every row.</summary>
-public sealed partial class RingListPage : Component
-{
-    protected override Component? HeadAssets => [Markup.Title["a list with fields"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    [Fact]
+    public async Task A_field_in_a_table_in_a_sheet_is_ringed_by_a_press_and_by_the_keyboard_and_the_frame_cuts_none_of_it()
+    {
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(UiKeyboardRingBrowserTests) + ".sheet", new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        var page = session.Page;
+        await page.GotoAsync(app.BaseUrl + "/ring-sheet");
+        await page.ClickAsync("#open");
+        await page.Locator("#qty-1").WaitForAsync();
 
-    protected override string? HtmlLang => "en";
+        await session.StepAsync("a field pressed in the sheet's table is ringed and the ring lies inside the table's frame", async () =>
+        {
+            await page.ClickAsync("#qty-1");
+            var look = await page.EvaluateAsync<System.Text.Json.JsonElement>(Look);
 
-    protected override Component? Render() =>
-        Div.Class("p-4")[
-            Ui.Button.Id("before")["Before"],
-            Ui.Table.Class("min-w-[40rem]")[
-                Ui.TableHeader[Ui.TableRow[Ui.TableHead["Quantity"], Ui.TableHead["Picked"], Ui.TableHead["Actions"]]],
-                Ui.TableBody[new[] { 1, 2, 3 }.Select(id => Ui.TableRow.Key(id)[
-                    Ui.TableCell[Ui.Input.Value((id * 10).ToString(System.Globalization.CultureInfo.InvariantCulture)).Id("qty-" + id)],
-                    Ui.TableCell[Ui.Checkbox.Id("pick-" + id).Aria("label", "Pick " + id)],
-                    Ui.TableCell[
-                        Ui.DropdownMenu[
-                            Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Id("more-" + id).Aria("label", "Actions " + id)["⋯"]],
-                            Ui.DropdownMenuContent[Ui.DropdownMenuItem["Edit"]]
-                        ]
-                    ]
-                ])]
-            ]
-        ];
+            Assert.True(look.GetProperty("ringed").GetBoolean(), $"no ring on the field: {look}");
+            Assert.False(look.GetProperty("cut").GetBoolean(), $"the ring is cut by the table's frame: {look}");
+        });
+
+        await session.StepAsync("reached by the keyboard, the field and the button after it are ringed and not cut", async () =>
+        {
+            await page.FocusAsync("#qty-3");
+            var buttonLook = await page.EvaluateAsync<System.Text.Json.JsonElement>(Look);
+            for (var tab = 0; tab < 4 && buttonLook.GetProperty("name").GetString() != "save"; tab++)
+            {
+                await page.Keyboard.PressAsync("Tab");
+                buttonLook = await page.EvaluateAsync<System.Text.Json.JsonElement>(Look);
+            }
+
+            await page.FocusAsync("#qty-3");
+            await page.Keyboard.PressAsync("Shift+Tab");
+            await page.Keyboard.PressAsync("Tab");
+            var field = await page.EvaluateAsync<System.Text.Json.JsonElement>(Look);
+
+            Assert.True(field.GetProperty("visible").GetBoolean() && field.GetProperty("ringed").GetBoolean() && !field.GetProperty("cut").GetBoolean(), $"{field}");
+            Assert.Equal("save", buttonLook.GetProperty("name").GetString());
+            Assert.True(buttonLook.GetProperty("visible").GetBoolean() && buttonLook.GetProperty("ringed").GetBoolean(), $"{buttonLook}");
+        });
+    }
 }

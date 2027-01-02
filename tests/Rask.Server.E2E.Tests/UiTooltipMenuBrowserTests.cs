@@ -1,9 +1,7 @@
 using Microsoft.Playwright;
-using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
-
-#pragma warning disable RASK019 // a small test page; its <head> is not what is under test
+using Journey = Rask.Tests.Playwright.Journey;
 
 namespace Rask.Server.E2E.Tests;
 
@@ -22,9 +20,10 @@ public sealed class UiTooltipMenuBrowserTests(PlaywrightFixture playwright) : IC
     [InlineData(390)]
     public async Task A_menu_the_mouse_opened_and_closed_hands_focus_back_to_its_button_without_its_tooltip_and_a_Tab_shows_it(int width)
     {
-        await using var session = await HookSession.OpenAsync<TooltipMenuPage>(playwright, new() { ViewportSize = new() { Width = width, Height = 800 } }, journey: nameof(UiTooltipMenuBrowserTests) + "." + width);
+        await using var app = await SampleApp.StartAsync();
+        await using var session = await Journey.StartAsync(playwright.Browser, "server", nameof(UiTooltipMenuBrowserTests) + "." + width, new() { ViewportSize = new() { Width = width, Height = 800 } });
         var page = session.Page;
-        await session.HooksLoadedAsync();
+        await page.GotoAsync(app.BaseUrl + "/tooltip-menu");
         var trigger = page.Locator("#actions-1");
 
         foreach (var close in new[] { "pick", "outside", "escape" })
@@ -67,33 +66,4 @@ public sealed class UiTooltipMenuBrowserTests(PlaywrightFixture playwright) : IC
             Assert.True(box[0] >= 0 && box[1] >= 0 && box[2] <= box[4] && box[3] <= box[5], $"the tooltip runs off the viewport: {string.Join(",", box)}");
         });
     }
-}
-
-/// <summary>A row of a list whose menu button wears a tooltip.</summary>
-public sealed partial class TooltipMenuPage : Component
-{
-    private int _picked;
-
-    protected override Component? HeadAssets => [Markup.Title["a menu button with a tooltip"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
-
-    protected override string? HtmlLang => "en";
-
-    protected override Component? Render() =>
-        Div.Class("p-4")[
-            Ui.Button.Id("before")["Before"],
-            P.Id("picked")["Picked " + _picked],
-            Div.Class("flex items-center gap-4 p-2")[
-                Span["Beszállító 1"],
-                Ui.DropdownMenu[
-                    Ui.Tooltip[
-                        Ui.TooltipTrigger[Ui.DropdownMenuTrigger[Ui.Button.Ghost.IconSm.Id("actions-1").Aria("label", "Actions")["⋯"]]],
-                        Ui.TooltipContent["Actions"]
-                    ],
-                    Ui.DropdownMenuContent[
-                        Ui.DropdownMenuItem.OnClick(() => _picked++)["Edit"],
-                        Ui.DropdownMenuItem["Remove"]
-                    ]
-                ]
-            ]
-        ];
 }
