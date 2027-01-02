@@ -46,6 +46,7 @@
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\VirtualListJourneys.cs" Link="Infrastructure\VirtualListJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\AddressListJourneys.cs" Link="Infrastructure\AddressListJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\BackJourneys.cs" Link="Infrastructure\BackJourneys.cs"/>
+    <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\SectionJourneys.cs" Link="Infrastructure\SectionJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\ToastActionJourneys.cs" Link="Infrastructure\ToastActionJourneys.cs"/>
     <Compile Include="..\Rask.Site.E2E.Tests\Infrastructure\DeletedRowJourneys.cs" Link="Infrastructure\DeletedRowJourneys.cs"/>
     <Compile Include="..\Rask.Server.E2E.Tests\SubmitOnceJourneys.cs" Link="Infrastructure\SubmitOnceJourneys.cs"/>

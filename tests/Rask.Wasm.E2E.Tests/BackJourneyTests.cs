@@ -25,4 +25,21 @@ public sealed class BackJourneyTests(PlaywrightFixture playwright) : IClassFixtu
         await journey.StepAsync("a reload between", () => BackJourneys.ComesBackAfterAReloadAsync(journey.Page, host.BaseUrl));
         await journey.StepAsync("Back twice in a row", () => BackJourneys.GoesBackTwiceAsync(journey.Page, host.BaseUrl));
     }
+
+    [Fact]
+    public async Task A_link_to_a_section_that_comes_later_leads_to_it_unless_the_reader_does_something_himself()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(
+            playwright.Browser, "wasm", nameof(BackJourneyTests) + ".Section", new() { ViewportSize = new() { Width = 1000, Height = 700 } });
+
+        await journey.StepAsync("led to it", () => SectionJourneys.IsLedToItAsync(journey.Page, host.BaseUrl));
+        foreach (var act in SectionJourneys.Acts)
+        {
+            await journey.StepAsync("meanwhile: " + act.Data, () => SectionJourneys.DoesSomethingHimselfAsync(journey.Page, host.BaseUrl, act.Data));
+        }
+
+        await journey.StepAsync("in a field", () => SectionJourneys.IsInAFieldAsync(journey.Page, host.BaseUrl));
+        await journey.StepAsync("it never comes", () => SectionJourneys.NeverComesAsync(journey.Page, host.BaseUrl));
+    }
 }

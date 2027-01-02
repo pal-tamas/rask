@@ -1,4 +1,4 @@
-// Where the reader was on a page, for Back and Forward.
+// Where the reader is to stand on a page: where he was, for Back and Forward, and the section a link led him to.
 //
 // The browser keeps a place for every entry of its history and sets it as it goes back, which is before the page
 // stands there: what it scrolls is the page being left. On the way back from a page shorter than the place it could
@@ -9,6 +9,9 @@
 // page come back to is held at its place from its first frame on: with the anchoring off, and again each time the
 // page grows, for its rows may come a moment after it. It is let go once the page has been still for a while, and at
 // once when the reader does something himself: where he goes then is his.
+//
+// A link's section is held the same way, and waited for: a page may show itself before the part that has it. Each frame looks for it once, so a page that
+// never gets it costs nothing and is moved nowhere; whatever lets a held page go ends the wait too.
 //
 // The places outlive a reload (a deploy's) in sessionStorage. No DOM access at import. Every page downloads this.
 
@@ -28,9 +31,12 @@ export function entryState(fresh: boolean): {raskEntry: string} {
     return {raskEntry: !fresh && entry() || "" + Math.random()};
 }
 
-// The page being come back to, from the press of Back until it is let go.
+// Back was pressed, until its page is let go: where that page is scrolled to meanwhile is not the reader's place.
 let coming = false;
-let place: ScrollToOptions | undefined;
+// Puts the held page where it is to stand, and says whether it got there.
+let stand: (() => boolean) | undefined;
+// Looks for the section a link led to that no frame has had yet.
+let look: (() => void) | undefined;
 let anchoring = "";
 let until = 0;
 let timer = 0;
@@ -61,38 +67,73 @@ export function keepPlaces(): void {
 
 /** The page come back to is the reader's again: he acted himself, it has settled, or another one is shown. */
 export function letGo(): void {
-    if (!coming) return;
     coming = false;
+    look = undefined;
+    if (!stand) return;
+    stand = undefined;
     clearTimeout(timer);
     grows?.disconnect();
-    if (place) document.documentElement.style.overflowAnchor = anchoring;
+    document.documentElement.style.overflowAnchor = anchoring;
+}
+
+function holdBy(how: () => boolean): void {
+    stand = how;
+    const {style} = document.documentElement;
+    anchoring = style.overflowAnchor;
+    style.overflowAnchor = "none";
 }
 
 /** Back or Forward was pressed, and its page is still to come. */
 export function comingBack(): void {
     letGo();
     coming = true;
-    place = places[entry()];
+    const place = places[entry()];
     if (place) {
-        const {style} = document.documentElement;
-        anchoring = style.overflowAnchor;
-        style.overflowAnchor = "none";
+        holdBy(() => {
+            scrollTo(place);
+            // Give or take a pixel's fraction.
+            return Math.abs(scrollY - place.top!) < 1;
+        });
     }
 }
 
 function hold(): void {
-    scrollTo(place);
+    const isThere = stand!();
     clearTimeout(timer);
-    // At its place, give or take a pixel's fraction: the rest is for what is still to come above it.
-    timer = window.setTimeout(letGo, Math.min(Math.abs(scrollY - place!.top!) < 1 ? STILL_MS : LONGEST_MS, until - Date.now()));
+    // At its place, the rest is for what is still to come above it.
+    timer = window.setTimeout(letGo, Math.min(isThere ? STILL_MS : LONGEST_MS, until - Date.now()));
+}
+
+function holdOn(): void {
+    until = Date.now() + LONGEST_MS;
+    hold();
+    grows = new ResizeObserver(hold);
+    grows.observe(document.body);
 }
 
 /** The page come back to is on the page. */
 export function cameBack(): void {
     if (!coming) return;
-    if (!place) return letGo();
-    until = Date.now() + LONGEST_MS;
-    hold();
-    grows = new ResizeObserver(hold);
-    grows.observe(document.body);
+    if (!stand) return letGo();
+    holdOn();
+}
+
+/** The section a link led to is on the page: `show` scrolls to it, now and as the page grows. */
+export function holdAt(show: () => void): void {
+    letGo();
+    holdBy(() => {
+        show();
+        return true;
+    });
+    holdOn();
+}
+
+/** The section a link led to is not on the page yet: `again` is asked with each frame. */
+export function lookWithEachFrame(again: () => void): void {
+    look = again;
+}
+
+/** A frame is on the page. */
+export function frameShown(): void {
+    look?.();
 }

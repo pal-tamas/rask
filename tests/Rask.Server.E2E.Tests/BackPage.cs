@@ -30,7 +30,7 @@ public sealed partial class BackPage : Component
             await Task.Delay(Late, CancellationToken);
         }
 
-        _rows = Kind == "short" ? 3 : 400;
+        _rows = Kind switch { "short" => 3, "held" => 0, _ => 400 };
         if (Kind == "filtered")
         {
             Filter = "all"; // the page moves its own address as it opens
@@ -41,7 +41,12 @@ public sealed partial class BackPage : Component
         Main.Style("margin:0;line-height:20px")[
             Nav.Style("position:fixed;top:0;right:0;z-index:1")[
                 new[] { "plain", "tall", "late", "short", "filtered" }.Select(static kind => NavLink.Key(kind).Id("to-" + kind).Href("/back/" + kind)[kind + " "]),
-                A.Id("to-section").Href("#row-100")["section"]],
+                A.Id("to-section").Href("#row-100")["section"],
+                // A page that shows itself first and has its rows when Rows is pressed, and a link to one of them.
+                NavLink.Id("to-held-section").Href("/back/held#row-100")["a section that comes later "],
+                NavLink.Id("to-no-section").Href("/back/held#row-none")["a section that never comes "],
+                Button.Id("rows-come").OnClick(() => _rows = 400)["Rows"],
+                Input.Of<string>().Id("field").Aria("label", "Field")],
             // One element for every kind: what changes its height under the reader is this.
             P.Id("lead").Style($"margin:0;height:{(Kind == "tall" ? 200 : 20)}px")[Kind],
             Ul.Id("rows").Data("kind", Kind).Data("count", _rows.ToString(System.Globalization.CultureInfo.InvariantCulture)).Style("margin:0;padding:0;list-style:none")[
