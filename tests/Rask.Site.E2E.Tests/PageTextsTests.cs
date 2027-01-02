@@ -97,6 +97,7 @@ public sealed class PageTextsTests(WasmExampleAppFixture app, PlaywrightFixture 
         await Page.EvaluateAsync("() => window.arrive()");
 
         await Expect(Page.Locator($"[id='{id}']")).ToBeInViewportAsync();
+        await Expect(Page.Locator($"[id='{id}']")).ToBeFocusedAsync();
     });
 
     [Fact]
