@@ -9,17 +9,15 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     A form with pickers the kit draws, as an app's first picker page writes one — a name with a rule the
-///     store answers, a searchable listbox under it, <c>ConfirmLeave</c> around both — in a real browser.
+///     store answers, a select and a searched combobox under it, <c>ConfirmLeave</c> around both — in a real browser.
 ///     One journey: a pick in each family of drawn control is asked about, what only opens, searches or pages a
 ///     list is not, a taken name is told at save and not before, and a saved pick is not asked about.
 /// </summary>
 /// <remarks>
-///     What is chosen in a drawn control raises no <c>input</c> in the browser: the page hears the press and
-///     says so on the form (<c>data-rask-edited</c>), and the guard asks. Every step counts the questions it
+///     What is chosen in a list raises no <c>input</c> in the browser: the page hears the press and says so on the
+///     form (<c>data-rask-edited</c>), and the guard asks. Every step counts the questions it
 ///     was asked, because a guard that never asked and one that was answered look the same from the page. Each
 ///     step after the first loads the form again: a new page on the server, nothing chosen and nothing asked.
 /// </remarks>
@@ -29,26 +27,23 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
 
     private const string Edited = "form[data-rask-edited]";
 
+    private const string Row = "[role=option]:visible:not([data-hidden])";
+
+    private const string Day = "td[data-date]:not([data-outside]) button:visible";
+
+    private const string Searched = "#combobox input[role=combobox]";
+
     // How the reader changes the value of each family of drawn control: what opens it, when anything does,
-    // and what is then pressed. Ui.Autocomplete is not here: its pick first writes the input through a call
-    // into the browser, and that the commit behind it marks the form is ReaderChangesMakeTheFormUnsavedTests'.
+    // and what is then pressed.
     private static readonly (string Family, string? Opens, string Picks)[] Families =
     [
-        ("listbox", "[data-ui-select-button]", "[data-ui-option]:visible"),
-        ("several", "[data-ui-select-button]", "[data-ui-option]:visible"),
-        ("combobox", "input[role=combobox]", "[data-ui-option]:visible"),
-        ("pillbox", "[role=combobox]", "[data-ui-listbox-option]:visible"),
-        ("calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])"),
-        ("date", "[data-ui-date-picker-button]", "td[data-date]:not([data-outside]) button:visible:not([disabled])"),
-        ("time", "button", "button[role=option]:visible"),
-        ("colour", "[data-ui-color-picker-swatch-button]", "[data-ui-color-picker-swatch]:visible"),
-    ];
-
-    // A box narrowed by typing: the box, its input, its options and the trigger that says whether it is open.
-    private static readonly (string Box, string Input, string Option, string Trigger)[] Narrowed =
-    [
-        ("#combobox", "input[role=combobox]", "[data-ui-option]", "input[role=combobox]"),
-        ("#pillbox-typed", "input[role=combobox]", "[data-ui-listbox-option]", "[data-ui-pillbox-trigger]"),
+        ("select", "[data-slot=select-trigger]", Row),
+        ("several", "[data-slot=select-trigger]", Row),
+        ("combobox", "input[role=combobox]", Row),
+        ("chips", "input[role=combobox]", Row),
+        ("radio", null, "input[type=radio]"),
+        ("toggle", null, "button"),
+        ("calendar", null, Day),
     ];
 
     [Fact]
@@ -85,47 +80,33 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
         {
             await StartOverAsync(session, asked);
 
-            await page.ClickAsync("#listbox [data-ui-select-button]");
-            await Expect(page.Locator("#listbox [data-ui-option]:visible").First).ToBeVisibleAsync();
+            await page.ClickAsync("#select [data-slot=select-trigger]");
+            await Expect(page.Locator("#select " + Row).First).ToBeVisibleAsync();
             await page.Keyboard.PressAsync("Escape");
             await page.ClickAsync("#to-list");
 
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
             Assert.Empty(asked);
         });
-        await session.StepAsync("text typed into a list's search field is no edit and cancel goes without asking", async () =>
+        foreach (var box in new[] { "#combobox", "#chips" })
         {
-            await StartOverAsync(session, asked);
-
-            await page.ClickAsync("#listbox [data-ui-select-button]");
-            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ba");
-            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Bag"]);
-            await page.Keyboard.PressAsync("Escape");
-            await page.ClickAsync("#cancel");
-
-            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
-            Assert.Empty(asked);
-        });
-        foreach (var (box, input, option, trigger) in Narrowed)
-        {
-            await session.StepAsync($"text typed to narrow {box} is no edit either", async () =>
+            await session.StepAsync($"text typed to narrow {box} is no edit, and cancel goes without asking", async () =>
             {
                 await StartOverAsync(session, asked);
 
-                var field = page.Locator(box).Locator(input);
+                var field = page.Locator(box + " input[role=combobox]");
                 await field.ClickAsync();
                 await field.PressSequentiallyAsync("Ba");
-                await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["Bag"]);
-                await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "true");
+                await Expect(page.Locator(box + " " + Row)).ToHaveTextAsync(["Bag"]);
                 await page.Keyboard.PressAsync("Escape");
-
-                // The page has answered Escape once its trigger says shut: the reader's next press comes after that.
-                await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "false");
+                await Expect(field).ToHaveAttributeAsync("aria-expanded", "false");
 
                 // Asked of the guard itself, as a link asks it: true is "go", with no question put to the reader.
                 var mayLeave = await page.EvaluateAsync<bool>("() => window.__raskHookSeam.leave(() => {})");
+                await page.ClickAsync("#cancel");
 
                 Assert.True(mayLeave);
+                await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
                 Assert.Empty(asked);
             });
         }
@@ -134,53 +115,54 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
         {
             await StartOverAsync(session, asked);
 
-            await page.Locator("#calendar-lists select").First.SelectOptionAsync("3");
-            await Expect(page.Locator("#calendar-lists td[data-date$=\"-03-15\"]")).ToHaveCountAsync(1);
+            await page.Locator("#calendar select").First.SelectOptionAsync(new SelectOptionValue { Index = 2 });
+            await Expect(page.Locator("#calendar select").First).ToHaveJSPropertyAsync("selectedIndex", 2);
             await page.ClickAsync("#cancel");
 
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
             Assert.Empty(asked);
         });
-        await session.StepAsync("a taken name is told at save and not while the list under it is opened, searched and picked from", async () =>
+        await session.StepAsync("a taken name is told at save and not while the list under it is opened and searched", async () =>
         {
             await StartOverAsync(session, asked);
-            var message = page.Locator("#name-field [data-ui-error]");
+            var message = page.Locator("#name-field [data-slot=field-error]");
 
             await page.FillAsync("#name", "Keleti");
-            await page.ClickAsync("#listbox [data-ui-select-button]");
-            await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Cs");
-            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Csomag"]);
-            await page.Locator("#listbox [data-ui-option]:not([data-hidden])").ClickAsync();
-            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Csomag");
-            var beforeSave = await message.TextContentAsync();
+            await page.ClickAsync(Searched);
+            await page.Locator(Searched).PressSequentiallyAsync("Cs");
+            await Expect(page.Locator("#combobox " + Row)).ToHaveTextAsync(["Csomag"]);
+            var beforeThePick = await message.CountAsync();
+            await page.ClickAsync("#combobox " + Row);
+            await Expect(page.Locator(Searched)).ToHaveValueAsync("Csomag");
             await page.ClickAsync("#save");
 
             await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=");
-            Assert.Equal(string.Empty, beforeSave);
+            Assert.Equal(0, beforeThePick);
         });
         await session.StepAsync("what was typed while a list drew itself still goes ahead of the reader's next action", async () =>
         {
             await StartOverAsync(session, asked);
-            var message = page.Locator("#name-field [data-ui-error]");
+            var message = page.Locator("#name-field [data-slot=field-error]");
+            var trigger = page.Locator("#select [data-slot=select-trigger]");
 
             await page.FillAsync("#name", "Keleti");
-            await page.ClickAsync("#listbox [data-ui-select-button]");
-            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "true");
+            await trigger.ClickAsync();
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
             await page.Keyboard.PressAsync("Escape");
-            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToHaveAttributeAsync("aria-expanded", "false");
-            var afterTheList = await message.TextContentAsync();
+            await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+            var afterTheList = await message.CountAsync();
             await page.ClickAsync("#count");
 
             await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
             await Expect(message).ToHaveTextAsync(PickerFormPage.Taken);
-            Assert.Equal(string.Empty, afterTheList);
+            Assert.Equal(0, afterTheList);
         });
         await session.StepAsync("a pick that was saved is not asked about and one made after the save is", async () =>
         {
             await StartOverAsync(session, asked);
 
-            await ChooseAsync(page, "listbox", "[data-ui-select-button]", "[data-ui-option]:visible");
+            await ChooseAsync(page, "select", "[data-slot=select-trigger]", Row);
             await page.ClickAsync("#save");
             await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|Csomag");
             await Expect(page.Locator(Edited)).ToHaveCountAsync(0);
@@ -188,7 +170,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
             var askedAfterTheSave = asked.Count;
             await page.ClickAsync("#to-form");
-            await ChooseAsync(page, "calendar", null, "td[data-date]:not([data-outside]) button:not([disabled])");
+            await ChooseAsync(page, "calendar", null, Day);
             await page.ClickAsync("#to-list");
             await page.ClickAsync("#count");
 
@@ -219,14 +201,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
         }
 
         await control.Locator(picks).First.ClickAsync();
-        await Expect(control.Locator("[aria-selected=true], [data-selected], [aria-checked=true], [aria-pressed=true]").First).ToBeAttachedAsync();
-        // The colour picker, the calendars, a bound select and a bound pillbox are the browser's: a pick is an
-        // `input` on their field, which the form counts as it counts typing, and the page hears of it only with the
-        // next action. Every other family is drawn by the page, which marks the form.
-        if (family is not ("colour" or "calendar" or "date" or "listbox" or "several" or "combobox" or "pillbox" or "pillbox-typed"))
-        {
-            await Expect(page.Locator(Edited)).ToHaveCountAsync(1);
-        }
+        await Expect(page.Locator(Edited)).ToHaveCountAsync(1);
     }
 
     // The guard's question is answered "stay" and written down. The browser's own question as the next step loads
@@ -261,19 +236,11 @@ internal sealed class YardDraft
 
     public List<string> Tags { get; set; } = [];
 
-    public string City { get; set; } = "";
+    public string Plan { get; set; } = "";
+
+    public bool Pinned { get; set; }
 
     public DateOnly? Day { get; set; }
-
-    public List<string> Labels { get; set; } = [];
-
-    public DateOnly? Checked { get; set; }
-
-    public DateOnly? From { get; set; }
-
-    public TimeOnly? At { get; set; }
-
-    public string Colour { get; set; } = "";
 }
 
 /// <summary>A guarded form of drawn pickers at <c>/</c>, each in a box named after its family, and a path to leave it for.</summary>
@@ -306,27 +273,24 @@ public sealed partial class PickerFormPage(RouteState route) : Component
         Form.Model(_yard).OnSubmit(Save).ConfirmLeave("Elhagyja a raktárt mentés nélkül?")[
             Div.Id("name-field")[
                 Ui.Field[
-                    Ui.Label["Megnevezés"],
-                    Ui.Input.Bind(() => _yard.Name).Id("name").Validate(name => name == "Keleti" ? [Taken] : []),
-                    Ui.Error
+                    Ui.FieldLabel["Megnevezés"],
+                    Ui.Input.Bind(() => _yard.Name).Id("name").Validate(name => name == "Keleti" ? [Taken] : [])
                 ]
             ],
-            Div.Id("listbox")[Ui.Select.Bind(() => _yard.Package).Listbox.Searchable().Placeholder("Válasszon…")[Options()]],
-            Div.Id("several")[Ui.Select.Bind(() => _yard.Packages).Listbox.Multiple().Placeholder("Válasszon…")[Options()]],
-            Div.Id("combobox")[Ui.Select.Bind(() => _yard.Kind).Combobox.Placeholder("Válasszon…")[Options()]],
-            Div.Id("pillbox")[Ui.Pillbox.Bind(() => _yard.Tags).Placeholder("Válasszon…")[Packages.Select(package => Ui.PillboxOption.Key(package)[package])]],
-            Div.Id("pillbox-typed")[Ui.Pillbox.Bind(() => _yard.Labels).Combobox.Placeholder("Válasszon…")[Packages.Select(package => Ui.PillboxOption.Key(package)[package])]],
-            Div.Id("calendar-lists")[Ui.Calendar.Bind(() => _yard.Checked).SelectableHeader()],
-            Div.Id("autocomplete")[Ui.Autocomplete.Bind(() => _yard.City)[Packages.Select(package => Ui.AutocompleteItem.Key(package)[package])]],
-            Div.Id("calendar")[Ui.Calendar.Bind(() => _yard.Day)],
-            Div.Id("date")[Ui.DatePicker.Bind(() => _yard.From).Type(Ui.DatePickerType.Button)],
-            Div.Id("time")[Ui.TimePicker.Bind(() => _yard.At)],
-            Div.Id("colour")[Ui.ColorPicker.Bind(() => _yard.Colour)],
+            Div.Id("select")[Ui.Select.Bind(() => _yard.Package)[Trigger(), Rows()]],
+            Div.Id("several")[Ui.Select.Bind(() => _yard.Packages)[Trigger(), Rows()]],
+            Div.Id("combobox")[Ui.Combobox.Bind(() => _yard.Kind).Items(Packages)],
+            Div.Id("chips")[Ui.Combobox.Bind(() => _yard.Tags).Items(Packages)],
+            Div.Id("radio")[Ui.RadioGroup.Bind(() => _yard.Plan)[Ui.RadioGroupItem.Value("day"), Ui.RadioGroupItem.Value("night")]],
+            Div.Id("toggle")[Ui.Toggle.Bind(() => _yard.Pinned)["Kitűzve"]],
+            Div.Id("calendar")[Ui.Calendar.Bind(() => _yard.Day).Dropdown(true)],
             NavLink.Href("/list").Id("cancel")["Mégse"],
-            Ui.Button.Primary.Submit.Id("save")["Mentés"]
+            Ui.Button.Submit.Id("save")["Mentés"]
         ];
 
-    private static IEnumerable<Component> Options() => Packages.Select(package => Ui.SelectOption.Key(package).Value(package)[package]);
+    private static Component Trigger() => Ui.SelectTrigger[Ui.SelectValue.Placeholder("Válasszon…")];
+
+    private static Component Rows() => Ui.SelectContent[Packages.Select(package => Ui.SelectItem.Key(package).Value(package)[package])];
 
     private void Save() => _saved = $"{_yard.Name}|{_yard.Package}";
 }

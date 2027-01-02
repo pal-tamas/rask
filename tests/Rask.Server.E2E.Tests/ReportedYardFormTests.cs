@@ -17,13 +17,13 @@ namespace Rask.Server.E2E.Tests;
 [Collection(PathBaseCollection.Name)]
 public sealed class ReportedYardFormTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Trigger = "[data-ui-select-button]";
+    private const string Trigger = "[data-slot=select-trigger]";
 
     // The new yard, a stored one, and the page that asks why a yard is in.
     private static readonly string[] Paths = ["yards/new", "yards/7", "why-in"];
 
     private static ILocator Option(IPage page, string name) =>
-        page.Locator("[data-ui-option]").Filter(new() { HasText = name });
+        page.Locator("[role=option]").Filter(new() { HasText = name });
 
     [Fact]
     public async Task Every_pick_in_the_reported_yard_form_is_answered_with_a_diff()
@@ -67,7 +67,7 @@ public sealed class ReportedYardFormTests(PlaywrightFixture playwright) : IClass
                 await Option(page, "Glock").ClickAsync();
                 await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
                 await Option(page, "Beretta").ClickAsync();
-                await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
+                await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock, Beretta");
                 await page.Keyboard.PressAsync("Escape");
                 await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "false");
 

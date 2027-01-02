@@ -7,11 +7,9 @@ using Rask.Core.Routing;
 
 namespace Rask.Server.E2E.Tests.Infrastructure;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
-///     The app a whole page a pick was reported from, as its sources write it: a sidebar layout with the toasts
-///     and the leave dialog, a page that reads what it edits in <c>OnUpdated</c>, and the editor as its keyed child.
+///     The app a whole page a pick was reported from, as its sources write it: a sidebar layout with the
+///     toasts, a page that reads what it edits in <c>OnUpdated</c>, and the editor as its keyed child.
 /// </summary>
 public sealed partial class YardApp : Component
 {
@@ -21,7 +19,6 @@ public sealed partial class YardApp : Component
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
         Base.Href("/uj/"),
         AppearanceScript,
-        Ui.SidebarScript,
         Markup.Title["Fleet"],
     ];
 
@@ -41,33 +38,35 @@ public sealed partial class YardLayout(IUserProvider users, RouteState route) : 
 {
     protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | Fleet" : "Fleet"];
 
-    private const string Ground = "border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900";
-
     protected override Component? Render() =>
     [
-        Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile).Class("border-e " + Ground)[
-            Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.YardListPage()), Ui.SidebarCollapse],
-            Ui.Text.Id("partner").Class("px-2 sidebar-rail:hidden")["Partner"],
-            Ui.SidebarNav.Class("min-h-0 flex-1 overflow-y-auto")[
-                Ui.SidebarItem.Key("yards").Icon(Ui.IconName.Home).Href(Routes.YardListPage()).Current(true)["Raktárok"]
+        Ui.SidebarProvider[
+            Ui.Sidebar[
+                Ui.SidebarHeader[A.Href(Routes.YardListPage())["Fleet"], P.Id("partner")["Partner"]],
+                Ui.SidebarContent[
+                    Ui.SidebarMenu[Ui.SidebarMenuItem.Key("yards")[Ui.SidebarMenuButton.Href(Routes.YardListPage()).IsActive(true)["Raktárok"]]]
+                ],
+                Ui.SidebarFooter[
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[Ui.Button.Ghost[users.Current.Identity?.Name ?? string.Empty]],
+                        Ui.DropdownMenuContent[Ui.DropdownMenuItem.Href(Routes.YardListPage())["Kijelentkezés"]]
+                    ]
+                ]
             ],
-            Ui.Dropdown.Top.Start[
-                Ui.SidebarProfile.Name(users.Current.Identity?.Name ?? string.Empty),
-                Ui.Menu[Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).Href(Routes.YardListPage())["Kijelentkezés"]]
+            Ui.SidebarInset[
+                Header[
+                    Ui.SidebarTrigger,
+                    Ui.Breadcrumb[Ui.BreadcrumbList[
+                        Ui.BreadcrumbItem.Key("home")[Ui.BreadcrumbLink.Href(Routes.YardListPage())["Fleet"]],
+                        Ui.BreadcrumbSeparator,
+                        Ui.BreadcrumbItem.Key("page")[Ui.BreadcrumbPage[route.Title ?? string.Empty]]
+                    ]],
+                    null
+                ],
+                Outlet
             ]
         ],
-        Ui.Header.Class("border-b " + Ground)[
-            Div.Class("lg:hidden")[Ui.SidebarToggle.Inset(Ui.Position.Left)],
-            Ui.Breadcrumbs[
-                Ui.BreadcrumbsItem.Key("home").Href(Routes.YardListPage()).Icon(Ui.IconName.Home),
-                Ui.BreadcrumbsItem.Key("page")[route.Title ?? string.Empty]
-            ],
-            Ui.Spacer,
-            null
-        ],
-        Ui.Main[Outlet],
-        Ui.Toast,
-        Ui.ConfirmLeave.Stay("Nem").Leave("Igen"),
+        Ui.Toaster,
         Footer[P.Id("ready")["ready"]],
     ];
 }
@@ -79,7 +78,7 @@ public sealed partial class YardListPage : Component
     protected override Component? Render() => P.Id("yards")["Nincs raktár"];
 }
 
-/// <summary>The twelve lines the report was narrowed to, under the layout: a keyed multiple listbox alone in a div.</summary>
+/// <summary>The twelve lines the report was narrowed to, under the layout: a keyed multiple select alone in a div.</summary>
 [Route("why-in")]
 [ParentRoute(typeof(YardLayout))]
 [Authorize]
@@ -89,9 +88,9 @@ public sealed partial class WhyInPage : Component
 
     protected override Component? Render() =>
         Div.Class("max-w-lg p-6")[
-            Ui.Select.Key("list").Values((ICollection<string>)[.. _picked]).Listbox.Multiple().Placeholder("Válasszon…")
-                .OnChange((ICollection<string> ids) => { _picked = [.. ids]; })[
-                new[] { "Glock", "Beretta", "Walther" }.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
+            Ui.Select.Key("list").Value(_picked).OnChange(ids => { _picked = ids; })[
+                Ui.SelectTrigger[Ui.SelectValue.Placeholder("Válasszon…")],
+                Ui.SelectContent[new[] { "Glock", "Beretta", "Walther" }.Select(name => Ui.SelectItem.Key(name).Value(name)[name])]
             ]
         ];
 }
@@ -103,7 +102,7 @@ public sealed partial class NewYardPage : Component
 {
     protected override string? PageTitle => "Új raktár";
 
-    protected override Component? Render() => [Ui.Heading.Level(1).Xl.Class("mb-6")[PageTitle], YardEditorShape];
+    protected override Component? Render() => [H1[PageTitle], YardEditorShape];
 }
 
 [Route("yards/{Id}")]
@@ -126,7 +125,7 @@ public sealed partial class EditYardPage : Component
     }
 
     protected override Component? Render() => _read
-        ? [Ui.Heading.Level(1).Xl.Class("mb-6")[PageTitle], YardEditorShape.Key(Id).YardId(Id).Saved(_saved)]
+        ? [H1[PageTitle], YardEditorShape.Key(Id).YardId(Id).Saved(_saved)]
         : null;
 }
 
@@ -158,67 +157,65 @@ public sealed partial class YardEditorShape : Component
     }
 
     protected override Component? Render() => _missing
-        ? Ui.Callout.Danger.Heading("Nincs ilyen raktár.")
+        ? Ui.Alert.Destructive[Ui.AlertTitle["Nincs ilyen raktár."]]
         :
         [
             Form.Model(_form).OnSubmit(Save).ConfirmLeave("Elveti a módosításokat?").Class("max-w-4xl space-y-6")[
                 Div.Class("grid max-w-lg gap-6")[
                     Ui.Field[
-                        Ui.Label.Badge("Kötelező")["Megnevezés"],
-                        Ui.Input.Bind(() => _form.Name).MaxLength(1000).Autofocus(true).ShowValidation(false).Validate(Named),
-                        Ui.Error
+                        Ui.FieldLabel["Megnevezés"],
+                        Ui.Input.Bind(() => _form.Name).MaxLength(1000).Autofocus(true).Validate(Named)
                     ],
                     Ui.Field[
-                        Ui.Label.Badge("Kötelező")["Méret (L)"],
-                        Ui.Input.Bind(() => _form.Size).Type(InputType.Number).ShowValidation(false).Validate(Litres),
-                        Ui.Error
+                        Ui.FieldLabel["Méret (L)"],
+                        Ui.Input.Bind(() => _form.Size).Validate(Litres)
                     ],
                     Ui.Field[
-                        Ui.Label.Badge("Kötelező")["Polcok"],
-                        Ui.Select.Bind(() => _form.ShelfIds).Listbox.Multiple().Placeholder("Válasszon…").ShowValidation(false).Validate(AtLeastOne)[
-                            _shelves.Select(shelf => Ui.SelectOption.Key(shelf.Id).Value(shelf.Id)[shelf.Name])
-                        ],
-                        Ui.Error
+                        Ui.FieldLabel["Polcok"],
+                        Ui.Select.Bind(() => _form.ShelfIds).Validate(AtLeastOne)[
+                            Ui.SelectTrigger[Ui.SelectValue.Placeholder("Válasszon…")],
+                            Ui.SelectContent[_shelves.Select(shelf => Ui.SelectItem.Key(shelf.Id).Value(shelf.Id)[shelf.Name])]
+                        ]
                     ]
                 ],
-                Ui.Heading.Level(2).Lg["Virtuális raktárok"],
+                H2["Virtuális raktárok"],
                 Ui.Table[
-                    Ui.TableColumns[
-                        Ui.TableColumn.Key("name")["Megnevezés"],
-                        Ui.TableColumn.Key("size")["Méret (L)"],
-                        Ui.TableColumn.Key("critical")["Kritikus szint (L)"],
-                        Ui.TableColumn.Key("company")["Cég"],
-                        Ui.TableColumn.Key("actions").End[Span.Class("sr-only")["Műveletek"]]
-                    ],
-                    Ui.TableRows[_form.VirtualYards.Select(Row)]
+                    Ui.TableHeader[Ui.TableRow[
+                        Ui.TableHead.Key("name")["Megnevezés"],
+                        Ui.TableHead.Key("size")["Méret (L)"],
+                        Ui.TableHead.Key("critical")["Kritikus szint (L)"],
+                        Ui.TableHead.Key("company")["Cég"],
+                        Ui.TableHead.Key("actions")[Span.Class("sr-only")["Műveletek"]]
+                    ]],
+                    Ui.TableBody[_form.VirtualYards.Select(Row)]
                 ],
-                Ui.Button.Key("add-row").Ghost.Icon(Ui.IconName.Plus).OnClick(() => _form.VirtualYards.Add(new VirtualYard()))["Új virtuális raktár"],
+                Ui.Button.Key("add-row").Ghost.OnClick(() => _form.VirtualYards.Add(new VirtualYard()))["Új virtuális raktár"],
                 Div.Class("flex gap-2")[
-                    Ui.Spacer,
                     Ui.Button.Key("cancel").Ghost["Mégse"],
-                    Ui.Button.Key("save").Primary.Submit["Mentés"]
+                    Ui.Button.Key("save").Submit["Mentés"]
                 ]
             ],
             P.Id("saved")[_saved],
-            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Raktár törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.DialogContent[Ui.DialogTitle["Raktár törlése"]]]
         ];
 
     private Component Row(VirtualYard row) =>
         Ui.TableRow.Key(row.Key)[
             Ui.TableCell.Class("align-top")[Ui.Field[
-                Ui.Input.Bind(() => row.Name).MaxLength(1000).ShowValidation(false).Validate(Named), Ui.Error]],
+                Ui.Input.Bind(() => row.Name).MaxLength(1000).Validate(Named)]],
             Ui.TableCell.Class("align-top")[Ui.Field[
-                Ui.Input.Bind(() => row.Size).Type(InputType.Number).ShowValidation(false).Validate(Litres), Ui.Error]],
+                Ui.Input.Bind(() => row.Size).Validate(Litres)]],
             Ui.TableCell.Class("align-top")[Ui.Field[
-                Ui.Input.Bind(() => row.CriticalLevel).Type(InputType.Number).ShowValidation(false).Validate(Litres), Ui.Error]],
+                Ui.Input.Bind(() => row.CriticalLevel).Validate(Litres)]],
             Ui.TableCell.Class("align-top")[Ui.Field[
-                Ui.Select.Bind(() => row.CompanyId).Placeholder("Válasszon…").ShowValidation(false).Validate(Chosen)[
-                    _companies.Select(company => Ui.SelectOption.Key(company.Id).Value(company.Id)[company.Name])
-                ], Ui.Error]],
-            Ui.TableCell.Key("actions").End.Class("align-top")[
+                Ui.NativeSelect.Bind(() => row.CompanyId).Validate(Chosen)[
+                    Ui.NativeSelectOption.Value("")["Válasszon…"],
+                    _companies.Select(company => Ui.NativeSelectOption.Key(company.Id).Value(company.Id)[company.Name])
+                ]]],
+            Ui.TableCell.Key("actions").Class("align-top")[
                 _form.VirtualYards.Count > 1
-                    ? Ui.Button.Key("remove-row").Ghost.Sm.Square(true).Icon(Ui.IconName.Trash).Tooltip("Virtuális raktár törlése")
-                        .OnClick(() => _form.VirtualYards.Remove(row))
+                    ? Ui.Button.Key("remove-row").Ghost.Sm.Aria(("label", "Virtuális raktár törlése"))
+                        .OnClick(() => _form.VirtualYards.Remove(row))["×"]
                     : null
             ]
         ];

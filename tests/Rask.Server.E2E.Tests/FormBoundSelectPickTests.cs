@@ -7,8 +7,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     The reported form, on the host it was reported from: a routed page under a layout with the toasts and the
-///     leave dialog, mapped under a path base through the endpoint-routing overload, in Development.
+///     The reported form, on the host it was reported from: a routed page under a layout with the toasts,
+///     mapped under a path base through the endpoint-routing overload, in Development.
 /// </summary>
 /// <remarks>
 ///     <c>SelectPickKeepsTypingTests</c> holds a one-page app to a diff a pick. The app that reported the whole
@@ -23,10 +23,10 @@ namespace Rask.Server.E2E.Tests;
 [Collection(PathBaseCollection.Name)]
 public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Trigger = "[data-ui-select-button]";
+    private const string Trigger = "[data-slot=select-trigger]";
 
     private static ILocator Option(IPage page, string name) =>
-        page.Locator("[data-ui-option]").Filter(new() { HasText = name });
+        page.Locator("[role=option]").Filter(new() { HasText = name });
 
     private async Task<(HookSession Session, SocketFrames Frames)> OpenAsync(
         string page, string journey, bool slowReplies = false, bool wholePages = false)
@@ -97,19 +97,18 @@ public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : ICl
                 await Option(page, "Glock").ClickAsync();
                 await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
                 await Option(page, "Beretta").ClickAsync();
-                await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
+                await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock, Beretta");
                 await Option(page, "Beretta").ClickAsync();
                 await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
                 await page.Keyboard.PressAsync("Escape");
                 await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "false");
 
                 Assert.True(frames.FullPages.Count == 0, "A step was answered with the whole document:" + Environment.NewLine + frames.Trace());
-                // A bound pick sends nothing at all now (rask-hooks/lib/list-held.ts): whatever is answered stays a few hundred bytes.
                 Assert.InRange(frames.LargestReply, 0, 1_500);
             });
         }
 
-        await session.StepAsync("a named listbox in the form posts one field a picked shelf, in the order of the list", async () =>
+        await session.StepAsync("a named listbox in the form posts one field a picked shelf, in the order they were picked", async () =>
         {
             await GoAsync(session, frames, "new-named");
             var none = await PostedAsync(page, "shelves");
@@ -119,15 +118,15 @@ public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : ICl
             await Expect(page.Locator(Trigger)).ToHaveTextAsync("Walther");
             var one = await PostedAsync(page, "shelves");
             await Option(page, "Glock").ClickAsync();
-            await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
+            await Expect(page.Locator(Trigger)).ToHaveTextAsync("Walther, Glock");
             var two = await PostedAsync(page, "shelves");
             await Option(page, "Walther").ClickAsync();
             await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
             var fewer = await PostedAsync(page, "shelves");
 
-            Assert.Equal([string.Empty], none);
+            Assert.Empty(none);
             Assert.Equal(["7f3c"], one);
-            Assert.Equal(["7f1c", "7f3c"], two);
+            Assert.Equal(["7f3c", "7f1c"], two);
             Assert.Equal(["7f1c"], fewer);
         });
 
