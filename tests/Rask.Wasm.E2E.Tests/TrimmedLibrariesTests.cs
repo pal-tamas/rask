@@ -41,10 +41,26 @@ public sealed class TrimmedLibrariesTests
         Assert.True(bytes <= 7_631_000, $"{bytes} bytes");
     }
 
-    // The files the runtime is told to load: an older publish's stay in the folder beside them.
-    private static List<FileInfo> Published()
+    // An app of one page with a number and a button: what every browser app downloads, and nothing of what it does not use. Compressed it is 2,705,806 bytes on
+    // 2027-01-02, the runtime among them, and was about 180 KB more when each app carried all countries, currencies, cultures and big numbers, and the JSON of every
+    // browser type. The ceiling is that and two percent.
+    [Fact]
+    public void An_app_of_one_page_downloads_what_it_uses()
     {
-        var files = new DirectoryInfo(Path.Combine(SignInHost.Published, "_framework")).GetFiles();
+        var published = Published("Rask.Wasm.Fixture.OnePage");
+        var core = File.ReadAllBytes(Assert.Single(published, static file => file.Name.StartsWith("Rask.Core.", StringComparison.Ordinal)).FullName);
+        var bytes = published.Sum(static file => new FileInfo(file.FullName + ".gz").Length);
+
+        Assert.DoesNotContain(published, static file => file.Name.StartsWith("System.Runtime.Numerics.", StringComparison.Ordinal));
+        Assert.False(Holds(core, "DOMRectJson"));
+        Assert.False(Holds(core, "get_HUF"));
+        Assert.True(bytes <= 2_760_000, $"{bytes} bytes");
+    }
+
+    // The files the runtime is told to load: an older publish's stay in the folder beside them.
+    private static List<FileInfo> Published(string app = "Rask.Wasm.Fixture.Wasm")
+    {
+        var files = new DirectoryInfo(Path.Combine(SignInHost.PublishOf(app), "_framework")).GetFiles();
         var loader = files.Where(static file => file.Name.StartsWith("dotnet.", StringComparison.Ordinal) && file.Name.EndsWith(".js", StringComparison.Ordinal)
                 && !file.Name.Contains(".native.", StringComparison.Ordinal) && !file.Name.Contains(".runtime.", StringComparison.Ordinal))
             .MaxBy(static file => file.LastWriteTimeUtc)!;

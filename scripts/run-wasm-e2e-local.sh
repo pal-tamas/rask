@@ -44,8 +44,8 @@ project=tests/Rask.Wasm.E2E.Tests
 # Release for both, because the host serves the publish of the configuration its own assembly was built in.
 # NATIVE-LINKED (no -p:WasmBuildNative=false, unlike run-e2e-local.sh): the fixture's Rask.Data page (DataPage.cs) runs
 # EF Core on SQLite, and without the relink e_sqlite3 is not in the bundle and every database call fails. That is also
-# the proof a trimmed Rask.Data publish runs in a browser. The fixture is the only thing this gate publishes, and the
-# journey project's build does not touch it, so there is one WASM build mode here and no fingerprint drift. Serial,
+# the proof a trimmed Rask.Data publish runs in a browser. The two fixtures are the only things this gate publishes, and the
+# journey project's build does not touch them, so there is one WASM build mode here and no fingerprint drift. Serial,
 # because a WASM publish builds Rask.Core twice. MinVerSkip=true like every other gate, and no analyzers like every
 # other browser gate: the unit gate's `build` part runs them (run-e2e-local.sh).
 if ! dotnet workload list 2>/dev/null | grep -q '^wasm-tools'; then
@@ -66,6 +66,13 @@ else
   dotnet publish tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" \
     -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
     | tee "$build_log" || build_status=$?
+
+  if [ "$build_status" -eq 0 ]; then
+    echo "==> Publish the one-page app, whose size TrimmedLibrariesTests holds (Release)"
+    dotnet publish tests/Rask.Wasm.Fixture.OnePage/Rask.Wasm.Fixture.OnePage.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}" \
+      -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
+      | tee -a "$build_log" || build_status=$?
+  fi
 
   if [ "$build_status" -eq 0 ]; then
     echo "==> Build the browser-journey project (Release)"

@@ -521,6 +521,28 @@ public class RoutesGeneratorTests
         Assert.DoesNotContain("RegisterParsable<global::System.Int32>", output);
     }
 
+    // The framework registers it for nobody: every browser app would download the library of it.
+    [Fact]
+    public void A_page_with_a_BigInteger_in_its_address_registers_it()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  using System.Numerics;
+                  namespace Demo;
+                  [Route("/number/{value}")]
+                  public sealed class NumberPage : Component
+                  {
+                      public BigInteger Value { get; set; }
+                      public override Component? Render() => this;
+                  }
+                  """;
+
+        var output = GeneratorDriverFixture.RunRoutes(src).GeneratedSource("__RaskRoutesRegistry.g.cs");
+
+        Assert.Contains("global::Rask.Core.Forms.RaskBinding.RegisterParsable<global::System.Numerics.BigInteger>();", output);
+    }
+
     [Fact]
     public void The_registry_initializer_registers_a_non_primitive_BCL_parsable_param_type()
     {

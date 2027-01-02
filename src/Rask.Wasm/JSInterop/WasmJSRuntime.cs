@@ -45,10 +45,10 @@ internal sealed class WasmJSRuntime : RaskJSRuntimeBase
         // any T the user (or framework) can keep rooted via DAM or a
         // JsonSerializerContext.
         //
-        // Root the framework's own browser-API return types with their source-generated, trim-safe
-        // metadata ahead of the reflection fallback — so they survive PublishTrimmed without the caller
-        // wiring up a context.
-        JsonSerializerOptions.TypeInfoResolverChain.Add(Rask.Core.Browser.RaskBrowserJsonContext.Default);
+        // The framework's own browser-API types, each with its source-generated, trim-safe metadata, ahead of the
+        // reflection fallback — so they survive PublishTrimmed without the caller wiring up a context.
+        JsonSerializerOptions.TypeInfoResolverChain.Add(new Rask.Core.JsonWireResolver());
+        JsonSerializerOptions.TypeInfoResolverChain.Add(Rask.Core.Browser.BrowserJson.TextMapsJson.Default);
         JsonSerializerOptions.TypeInfoResolverChain.Add(Rask.Core.ScopedAssets.ScopedScriptJsonContext.Default);
         JsonSerializerOptions.TypeInfoResolverChain.Add(Rask.Core.RaskDomJsonContext.Default);
 
