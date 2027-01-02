@@ -25,7 +25,21 @@ public sealed class Toaster : IToaster, IToastQueue
 
     internal bool HasAppOutlet => Volatile.Read(ref _appOutlets) > 0;
 
-    internal void AppOutletMounted() => Interlocked.Increment(ref _appOutlets);
+    /// <summary>What the host's built-in outlet shows, taken off it.</summary>
+    internal Func<IReadOnlyList<ToastMessage>>? BuiltInHandsOver { get; set; }
+
+    // On a fresh load the built-in outlet stands there first, and has taken what the page said as it opened: that is the app's outlet's to show.
+    internal void AppOutletMounted()
+    {
+        Interlocked.Increment(ref _appOutlets);
+        if (BuiltInHandsOver?.Invoke() is { Count: > 0 } held)
+        {
+            lock (_gate)
+            {
+                _queue.InsertRange(0, held);
+            }
+        }
+    }
 
     internal void AppOutletUnmounted() => Interlocked.Decrement(ref _appOutlets);
 

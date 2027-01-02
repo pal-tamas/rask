@@ -95,6 +95,10 @@ public sealed partial class ToastOutlet : Component
             {
                 session.AppOutletMounted();
             }
+            else if (_toaster is Toaster own)
+            {
+                own.BuiltInHandsOver = HandOver;
+            }
 
             _toaster.Changed += OnToastChanged;
             _route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
@@ -131,6 +135,10 @@ public sealed partial class ToastOutlet : Component
             if (!BuiltIn && _toaster is Toaster session)
             {
                 session.AppOutletUnmounted();
+            }
+            else if (_toaster is Toaster own)
+            {
+                own.BuiltInHandsOver = null;
             }
         }
 
@@ -299,6 +307,27 @@ public sealed partial class ToastOutlet : Component
                 Schedule(message);
             }
         }
+    }
+
+    // The app's own outlet has come: what this one shows is that one's now.
+    private ToastMessage[] HandOver()
+    {
+        ToastMessage[] held;
+        lock (_gate)
+        {
+            held = [.. _messages];
+            foreach (var message in held)
+            {
+                Forget(message.Id);
+            }
+        }
+
+        if (held.Length > 0)
+        {
+            StateHasChanged();
+        }
+
+        return held;
     }
 
     // Takes one off the list and stops its timer. Called under _gate.
