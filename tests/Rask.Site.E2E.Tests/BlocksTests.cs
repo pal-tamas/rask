@@ -14,13 +14,19 @@ public sealed class BlocksTests(WasmExampleAppFixture app, PlaywrightFixture pw)
 
     protected override string ServerLog => app.ServerLog;
 
+    protected override ServiceWorkerPolicy ServiceWorkers => ServiceWorkerPolicy.Block;
+
+    // The page's own app starts in the background, as every page's does; a preview's is another matter.
+    private static bool IsAPreviewsRuntime(IRequest request) =>
+        request.Url.Contains("/_framework/dotnet.native.", StringComparison.Ordinal) && request.Frame.ParentFrame is not null;
+
     [Fact]
     public Task A_block_is_looked_at_at_three_widths_copied_and_tried() => RunAsync(async () =>
     {
         var started = new HashSet<string>(StringComparer.Ordinal);
         Page.Request += (_, request) =>
         {
-            if (request.Url.Contains("/_framework/dotnet.native.", StringComparison.Ordinal))
+            if (IsAPreviewsRuntime(request))
             {
                 lock (started)
                 {
@@ -71,7 +77,7 @@ public sealed class BlocksTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     public Task A_resting_preview_starts_by_a_press_or_the_keys_and_not_as_the_page_is_scrolled() => RunAsync(async () =>
     {
         var started = 0;
-        Page.Request += (_, request) => started += request.Url.Contains("/_framework/dotnet.native.", StringComparison.Ordinal) ? 1 : 0;
+        Page.Request += (_, request) => started += IsAPreviewsRuntime(request) ? 1 : 0;
         await Page.SetViewportSizeAsync(1440, 900);
         await Page.GotoAsync("/blocks/sidebar/");
         await WaitForInteractiveAsync();
