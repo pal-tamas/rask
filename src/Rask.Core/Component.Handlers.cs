@@ -478,8 +478,7 @@ public abstract partial class Component
         _live?.Handlers is { } handlers && handlers.TryGetValue(id, out var entry) ? entry.Item2 : null;
 
     /// <summary>The form over a model whose submit the handler <paramref name="id" /> is; null for a form without a model, and for any other handler.</summary>
-    internal IPostedForm? PostedFormOf(string id) =>
-        HandlerOf(id) is { } handler ? PersistedForms?.Values.FirstOrDefault(form => ReferenceEquals(form.SubmitHandler, handler))?.SubmitForm : null;
+    internal IPostedForm? PostedFormOf(string id) => (HandlerOf(id)?.Target as SubmitBridge)?.Form;
 
     /// <summary>How many events of this page ended in a refusal or a fault that was answered on the page: counted on the render root.</summary>
     internal int TurnedAway => _live?.HandlerState?.TurnedAway ?? 0;

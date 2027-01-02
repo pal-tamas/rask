@@ -328,14 +328,24 @@ public static partial class RaskEndpointExtensions
         // What could not be read is in no model, and a live page leaves it in the field: here it is written back.
         var typed = form is null ? [] : Retyped.Of(form, arrived.Posted, control => control.IsInvalid && was.Any(one => string.Equals(one.Name, control.Name, StringComparison.Ordinal) && string.Equals(one.Value, control.Value, StringComparison.Ordinal)));
         var render = new PageRenderResult(PageRenderKind.Rendered, drawn.Html, null, session.LastRenderFault is null ? StatusCodes.Status422UnprocessableEntity : StatusCodes.Status500InternalServerError) { Forms = forms, Rows = drawn.Rows };
-        await AnswerPostAsync(context, session, render, render.StatusCode, new FormAnswer(SaidTo(session, arrived.FirstWord), form, typed, RowsFor(render))).ConfigureAwait(false);
+        var said = SaidTo(session, arrived.FirstWord, form?.Controls.Any(static control => control.IsInvalid) == true);
+        await AnswerPostAsync(context, session, render, render.StatusCode, new FormAnswer(said, form, typed, RowsFor(render))).ConfigureAwait(false);
     }
 
-    // The messages that wait for a toast: an app's own toaster is opened by a script. The host's plain ones are in the page already.
-    private static IReadOnlyList<string> SaidTo(LiveSession session, int first) =>
-        session.Services.GetService<IToaster>() is Toaster { HasAppOutlet: true } toaster
-            ? [.. toaster.SaidSince(first).Select(static said => said.Title is { } title ? title + ": " + said.Message : said.Message)]
-            : [];
+    // The messages that wait for a toast: an app's own toaster is opened by a script. The host's plain ones are in the page already. Where neither they nor a field
+    // says anything, the page says itself that it did not work: a form that is not taken is never without a word.
+    private static IReadOnlyList<string> SaidTo(LiveSession session, int first, bool aFieldSaysIt)
+    {
+        var toaster = session.Services.GetService<IToaster>() as Toaster;
+        var said = toaster?.SaidSince(first) ?? [];
+        if (said.Count == 0 && !aFieldSaysIt)
+        {
+            using var culture = RaskCultureScope.PushFrom(session.Services);
+            return [RaskStrings.Get(RaskString.HandlerFailed, HandlerFault.English)];
+        }
+
+        return toaster is { HasAppOutlet: true } ? [.. said.Select(static one => one.Title is { } title ? title + ": " + one.Message : one.Message)] : [];
+    }
 
     private static IReadOnlyDictionary<ulong, int>? RowsFor(PageRenderResult render) =>
         render.Rows?.Versions is { Count: <= FormStamp.MostRows } rows ? rows : null;

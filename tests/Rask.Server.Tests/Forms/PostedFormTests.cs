@@ -7,6 +7,7 @@ using Rask.Core;
 using Rask.Core.Diagnostics;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
+using Rask.Data;
 using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.Forms;
@@ -209,6 +210,20 @@ public sealed class PostedFormTests : IDisposable
         _reader = sentBy;
 
         await NothingRanAsync("/", form, "Lamp");
+    }
+
+    [Fact]
+    public async Task What_was_typed_in_one_tenant_is_neither_run_nor_shown_in_another()
+    {
+        var tenant = Guid.NewGuid();
+        using var host = Host(all => all.AddRaskTenant(_ => tenant));
+        var form = (await PageAsync("/", host))["order"].Set("Name", "Chair");
+        tenant = Guid.NewGuid();
+
+        using var answer = await PostAsync("/", form, host);
+
+        Assert.Equal((HttpStatusCode.Conflict, "Lamp"), (answer.StatusCode, (await ReadAsync(answer))["order"]["Name"]));
+        Assert.Empty(_store.Saved);
     }
 
     [Fact]

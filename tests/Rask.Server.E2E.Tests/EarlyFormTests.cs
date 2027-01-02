@@ -97,7 +97,7 @@ public sealed class EarlyFormTests(PlaywrightFixture playwright) : IClassFixture
     }
 
     [Fact]
-    public async Task With_no_script_at_all_it_is_posted_and_the_reader_is_told_that_nothing_changed()
+    public async Task With_no_script_at_all_it_is_posted_and_taken()
     {
         await using var session = await OpenAsync(null, new() { JavaScriptEnabled = false });
 
@@ -105,10 +105,10 @@ public sealed class EarlyFormTests(PlaywrightFixture playwright) : IClassFixture
         await session.Page.FillAsync("#password", EarlyFormJourneys.Secret);
         await session.Page.ClickAsync("#send");
 
-        await Expect(session.Page.Locator("p").First).ToHaveTextAsync("The page wasn't ready to take what you sent, so nothing was changed.");
-        EarlyFormJourneys.NothingTypedIsInAnAddress(session.Page, _asked);
-        await session.Page.ClickAsync("a");
+        // Sent on to the same page, which is a new one: what the handler changed on its own page went with that.
         await Expect(session.Page.Locator("#said")).ToHaveTextAsync("0 as nobody");
+        await Expect(session.Page.Locator("[role=alert]")).ToHaveCountAsync(0);
+        EarlyFormJourneys.NothingTypedIsInAnAddress(session.Page, _asked);
     }
 
     [Fact]

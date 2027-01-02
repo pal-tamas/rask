@@ -8,7 +8,8 @@ namespace Rask.Core.Messaging;
 // does, as the error page would have; a form's save has its own sentence (SaveFault).
 internal static class HandlerFault
 {
-    private const string English = "That did not work. Please try again.";
+    /// <summary>The sentence of a handler that failed, in English.</summary>
+    internal const string English = "That did not work. Please try again.";
 
     /// <summary>Says that the handler failed, in an error toast, and whether a session drawing toasts took it.</summary>
     // Asked first: the reference is logged as it is made, and a fault no toast takes is the boundary's to log.

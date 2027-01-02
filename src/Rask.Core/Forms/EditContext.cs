@@ -668,9 +668,6 @@ public sealed partial class EditContext : IDisposable
     // left for the submit to ask once.
     internal Delegate? SubmitHandler { get; set; }
 
-    // The form that registered it, for a submit that comes without the page's runtime.
-    internal IPostedForm? SubmitForm { get; set; }
-
     internal bool SubmitFollows { get; set; }
 
     // The reader chose a value the session holds until the next action (PendingBinds): the field is edited,

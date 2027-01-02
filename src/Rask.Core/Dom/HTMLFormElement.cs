@@ -614,8 +614,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         if (validated)
         {
             ctx = ResolveContext();
-            submit = BuildSubmitBridge(ctx);
-            (ctx.SubmitHandler, ctx.SubmitForm) = (submit, this);
+            submit = new SubmitBridge(this, BuildSubmitBridge(ctx)).Run;
+            ctx.SubmitHandler = submit;
         }
         else
         {

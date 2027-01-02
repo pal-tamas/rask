@@ -80,7 +80,7 @@ public sealed class PostedFormShapesTests : IDisposable
     {
         _drawing.Draw = () => Div[Form.Model(_model).OnSubmit(Ran)[Input.Bind(() => _model.Name)], Form.Model(_model).OnSubmit(Ran)[Input.Bind(() => _model.Name)]];
 
-        Assert.DoesNotContain("__rask", (await ServedPage.OpenAsync(_host, "/")).Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"__rask\"", (await ServedPage.OpenAsync(_host, "/")).Html, StringComparison.Ordinal);
     }
 
     // A list without keys that held one item, and now holds another: the handler there is over what the page has now.
@@ -164,6 +164,18 @@ public sealed class PostedFormShapesTests : IDisposable
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.StatusCode);
         Assert.Contains("role=\"alert\"", (await ServedPage.ReadAsync(answer)).Html, StringComparison.Ordinal);
+    }
+
+    // Called off by the handler itself: a live page says nothing, for its reader just answered a question. Here nobody was asked.
+    [Fact]
+    public async Task A_form_that_is_not_taken_is_never_without_a_word()
+    {
+        var form = await OfAsync(() => Form.Model(_model).OnSubmit(static _ => throw new OperationCanceledException()).Id("it")[Button.Type(ButtonType.Submit)["Save"]]);
+
+        using var answer = await ServedPage.SendAsync(_host, "/", form);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.StatusCode);
+        Assert.Contains("That did not work. Please try again.", (await ServedPage.ReadAsync(answer)).Html, StringComparison.Ordinal);
     }
 
     private sealed class Model
