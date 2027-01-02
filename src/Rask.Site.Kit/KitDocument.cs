@@ -30,24 +30,42 @@ internal sealed partial class KitDocument : Component
 
     protected override Component? Render()
     {
+        // Each stretch between two examples is one piece and stands in a box that is no box of its own, so that the page lays out as one column.
+        var written = Write();
+        var pieces = new List<Component?>();
+        for (var i = 0; i < written.Gaps.Count; i++)
+        {
+            pieces.Add(Div.Key("piece-" + i).Class("contents")[written.Gaps[i]]);
+            if (i < written.Examples.Count)
+            {
+                var live = written.Examples[i];
+                pieces.Add(KitExample.Key($"{live.Name}-{live.At}").Name(live.Name).Code(live.Code).Room(live.Room).View(live.IsBlock ? View.Invoke(live.Name).ToString() : null));
+            }
+        }
+
+        return Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[pieces.OfType<Component>().ToArray()];
+    }
+
+    /// <summary>The page drawn in its parts, for an app that puts them in its own layout: each stretch of text and code between two examples, and the examples.</summary>
+    internal KitWritten Write()
+    {
         _ids.Clear();
         foreach (var heading in (KitPages.Find(Name) ?? KitPages.Introduction).Headings)
         {
             _ids.Enqueue(heading.Id);
         }
 
-        // Each stretch between two examples is one piece and stands in a box that is no box of its own, so that the page lays out as one column.
-        var (pieces, at) = (new List<Component?>(), 0);
+        var (gaps, examples) = (new List<Component[]>(), new List<KitLive>());
         foreach (var gap in Gaps(Split(Markdown)))
         {
-            pieces.Add(Div.Key("piece-" + at++).Class("contents")[gap.Blocks.Select(Draw).OfType<Component>().ToArray()]);
+            gaps.Add(gap.Blocks.Select(Draw).OfType<Component>().ToArray());
             if (gap.Next is { } live)
             {
-                pieces.Add(KitExample.Key($"{live.Name}-{live.At}").Name(live.Name).Code(live.Code).Room(live.Room).View(live.IsBlock ? View.Invoke(live.Name).ToString() : null));
+                examples.Add(live);
             }
         }
 
-        return Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[pieces.OfType<Component>().ToArray()];
+        return new KitWritten(gaps, examples);
     }
 
     private Component? Draw(KitSegment segment) => segment switch

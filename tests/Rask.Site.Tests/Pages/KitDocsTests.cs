@@ -38,6 +38,19 @@ public sealed partial class KitDocsTests
 
     [Theory]
     [MemberData(nameof(Pages))]
+    public async Task A_page_is_its_text_in_pieces_between_its_examples_and_the_code_of_each_inside_its_box(string name)
+    {
+        var html = await SiteDocument.At(global::Rask.Site.Routes.KitComponentPage(name));
+
+        var examples = KitPages.Find(name)!.Examples.Count;
+        var ids = Regex.Matches(html, "data-rask-opaque=\"\"[^>]*?id=\"([^\"]*~[^\"]*)\"|id=\"([^\"]*~[^\"]*)\"[^>]*?data-rask-opaque").Select(static m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
+
+        var address = $"/docs/components/{name}";
+        Assert.Equal(Enumerable.Range(0, examples + 1).Select(i => $"{address}~{i}").Concat(Enumerable.Range(0, examples).Select(i => $"{address}~c{i}")).Order(StringComparer.Ordinal), ids.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(Pages))]
     public void A_search_result_says_what_the_page_is_in_the_room_there_is(string name)
     {
         var page = KitPages.Find(name)!;
