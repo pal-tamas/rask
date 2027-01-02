@@ -1,0 +1,32 @@
+name: proof core size (never lands)
+on:
+  push:
+    branches: ['proof/core*']
+permissions:
+  contents: read
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-wasm-e2e-local.sh
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true -p:RunAnalyzers=false
+      - run: |
+          red=0
+          for p in Core Ui Generators Old Site Wasm; do
+            dotnet test tests/Rask.$p.Tests/Rask.$p.Tests.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false || red=1
+          done
+          exit $red
