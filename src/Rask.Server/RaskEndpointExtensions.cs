@@ -1229,7 +1229,7 @@ public static partial class RaskEndpointExtensions
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
         using (RaskCultureScope.PushFrom(httpContext.RequestServices))
         {
-            html = EarlyMarks.AddWhereAnAppWrites(EarlySubmit.AddTo(html));
+            html = EarlyMarks.AddWhereAnAppWrites(EarlySubmit.AddTo(html, RaskStrings.Get(RaskString.SentTooEarly, EarlySubmit.English)));
         }
 
         // A page with a URL per language names its others in its head, for a crawler (RaskCultureOptions.UrlPrefix).

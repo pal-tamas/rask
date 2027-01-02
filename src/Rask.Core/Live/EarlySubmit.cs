@@ -1,5 +1,4 @@
 using System.Net;
-using Rask.Core.Globalization;
 
 namespace Rask.Core.Live;
 
@@ -37,16 +36,18 @@ internal static class EarlySubmit
 {
     private const string HeadClose = "</head>";
 
-    /// <summary>What the reader of a form that was not sent is told, in English (<see cref="RaskString.SentTooEarly" />).</summary>
+    /// <summary>What the reader of a form that was not sent is told, in English (<c>RaskString.SentTooEarly</c>).</summary>
     internal const string English = "The page wasn't ready to take what you sent, so nothing was changed.";
 
-    /// <summary><paramref name="html" /> with the script as the last thing in its head; as it was when it has no head, or no form with a handler. Its sentence is in the language in scope.</summary>
-    internal static string AddTo(string html)
+    /// <summary><paramref name="html" /> with the script as the last thing in its head; as it was when it has no head, or no form with a handler.</summary>
+    /// <param name="html">The page.</param>
+    /// <param name="said">What the reader of a form that is not sent is told, in the page's language.</param>
+    internal static string AddTo(string html, string said = English)
     {
         var at = html.Contains("data-rask-on-submit", StringComparison.Ordinal) ? html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase) : -1;
         return at < 0 ? html : string.Concat(
             html.AsSpan(0, at),
-            $"<script data-rask-managed data-said=\"{WebUtility.HtmlEncode(RaskStrings.Get(RaskString.SentTooEarly, English))}\">{Js}</script>",
+            $"<script data-rask-managed data-said=\"{WebUtility.HtmlEncode(said)}\">{Js}</script>",
             html.AsSpan(at));
     }
 
