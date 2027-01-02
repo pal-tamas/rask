@@ -56,6 +56,6 @@ the new version starts.
 Trying the backup on the day it is needed. Do it now: with [Litestream](https://litestream.io/install/) on your machine and the storage's keys
 in the environment, `litestream restore -o copy.db s3://shop-backup/app` fetches it, and `copy.db` holds your orders. Never start a second app with the same `ReplicaUrl`: two would write one backup.
 
-The shop is live. Every subject has a page of its own: [deploying](https://rask.sh/docs/guides/deployment/),
-[data](https://rask.sh/docs/guides/data/), [jobs](https://rask.sh/docs/guides/jobs/), [testing](https://rask.sh/docs/guides/testing/).
+The shop is live. Every subject has a page of its own: [deploying](https://rask.sh/docs/deployment/),
+[data](https://rask.sh/docs/data/), [jobs](https://rask.sh/docs/jobs/), [testing](https://rask.sh/docs/testing/).
 */

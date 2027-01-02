@@ -104,10 +104,17 @@ internal static class ComponentLifecycle
         component.DisposeLifetimeToken();
     }
 
-    private static void LogDisposeError(Component component, Exception ex) =>
+    private static void LogDisposeError(Component component, Exception ex)
+    {
+        if (PageGone.Ended(ex))
+        {
+            return;
+        }
+
         RaskDiagnostics.Report(
             RaskLogLevel.Error,
             "Rask.Lifecycle",
             $"Rask component dispose on {component.GetType().Name} threw",
             ex);
+    }
 }

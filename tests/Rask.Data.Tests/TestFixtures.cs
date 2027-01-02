@@ -15,7 +15,7 @@ public sealed class Widget : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    // Reusable queries ("scopes"), declared as https://rask.sh/docs/guides/data/#a-list-with-filters shows: a static on the
+    // Reusable queries ("scopes"), declared as https://rask.sh/docs/data/#a-list-with-filters shows: a static on the
     // aggregate returning the ModelQuery that Widget.Where(…) returns. ModelSetTests composes them.
     public static ModelQuery<WidgetRead> Visible => Widget.Where(w => w.Name != "hidden");
 

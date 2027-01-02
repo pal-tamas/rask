@@ -208,6 +208,11 @@ public class ModelInputGeneratorTests
 
         // Nor a picker's members: they name Rask.Core's IChoiceSource, and Rask.Storage references no Rask.Core.
         Assert.DoesNotContain("IChoiceSource", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+
+        // The statement over many is there, as RASK187 tells to write it.
+        Assert.Contains("Task<int> ExecuteUpdate(", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+        Assert.Contains("Task<int> ExecuteDelete(", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
+        Assert.DoesNotContain("GetAsyncEnumerator", run.GeneratedSource("SessionRead"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -561,7 +566,7 @@ public class ModelInputGeneratorTests
         var diagnostic = Assert.Single(run.Diagnostics);
         Assert.Equal("RASK087", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.EndsWith("/docs/guides/diagnostics/#rask087", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
+        Assert.EndsWith("/docs/diagnostics/#rask087", diagnostic.Descriptor.HelpLinkUri, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
 
         // A collection is fixed on the OTHER side — the shipment holds the order's id, not the reverse.

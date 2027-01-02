@@ -27,11 +27,11 @@ namespace Rask.Wasm;
 /// <remarks>
 ///     <para>
 ///         <c>rask new Shop --template wasm</c> writes it. There is no database and no account in the browser, so data and sign-in are
-///         another server's. When that server is yours, <see href="https://rask.sh/docs/guides/spa/">it can serve the app too</see>.
+///         another server's. When that server is yours, <see href="https://rask.sh/docs/spa/">it can serve the app too</see>.
 ///     </para>
 ///     <para>
 ///         <c>dotnet publish -c Release</c> writes the files. Put them on any static host, and have it serve <c>index.html</c> for an address
-///         it has no file for. Under a folder, as on GitHub Pages, publish with <c>-p:RaskPathBase=/shop</c>. <see href="https://rask.sh/docs/guides/prerendering/">Pages written at publish</see> are there to read
+///         it has no file for. Under a folder, as on GitHub Pages, publish with <c>-p:RaskPathBase=/shop</c>. <see href="https://rask.sh/docs/prerendering/">Pages written at publish</see> are there to read
 ///         before the app has loaded.
 ///     </para>
 ///     <para><b>Faster code, a larger download</b></para>
@@ -86,9 +86,8 @@ public sealed class WasmHostBuilder
         // The options are a factory, registered before AddRaskCulture so its own TryAdd of them is a no-op:
         // AddRaskCulture runs its callback at once, and this constructor runs before Program.cs calls
         // UseCulture — a callback handed to it here configured nothing.
-        // Before AddRaskCulture, whose remember-nothing fallback is a TryAdd: the cookie is written through
-        // Rask.Web, which Core cannot see.
-        Services.TryAddSingleton<IRaskCulturePersistence, Rask.Web.CookieCulturePersistence>();
+        // Before AddRaskCulture, whose remember-nothing fallback is a TryAdd.
+        Services.TryAddSingleton<IRaskCulturePersistence, WasmCulturePersistence>();
         Services.AddSingleton(_ => CultureOptions());
         Services.AddRaskCulture(configure: null, ServiceLifetime.Singleton);
         // Typed browser API wrappers, Singleton (one per app instance). Registered via the shared helper
@@ -277,7 +276,7 @@ public sealed class WasmHostBuilder
 
         // The head every page starts with — the kit's dark-mode script and stylesheets — so App.cs is a title and a router.
         // Registered before either path below builds the container, so the boot and the baked pages agree.
-        Services.TryAddSingleton(RaskDocument.For(typeof(TApp).Assembly, WasmHostBuilderExtensions.UiEnabled(this), WasmHostBuilderExtensions.Toasts(this)));
+        Services.TryAddSingleton(RaskDocument.For(typeof(TApp).Assembly));
 
         // Publish-time prerendering, driven from the app's OWN entry point. Program.cs is where the
         // services are registered, so a generated entry point compiled without it would leave every

@@ -4,16 +4,15 @@ using System.Text.RegularExpressions;
 namespace Rask.Pdf.Tests.Host;
 
 /// <summary>
-/// rask.sh is static files and cannot print, so the PDF its demo downloads is printed here, from the very report the
-/// site shows. Set RASK_PDF_SITE_DEMO_WRITE=1 to rewrite the committed file; RASK_PDF_SHOTS=dir also writes the
-/// portrait and landscape prints there, for a person to look at.
+/// A real report, printed: the kit's table over several pages with its heading on each, a footer, and the fonts it names.
+/// RASK_PDF_SHOTS=dir writes the portrait and landscape prints there, for a person to look at.
 /// </summary>
 public sealed partial class SiteDemoPdfTests
 {
     private const string Footer = "Szállítási költség — 2026. III. negyedév";
 
     [Fact]
-    public async Task The_pdf_rask_sh_serves_is_still_the_report_the_site_shows()
+    public async Task The_report_prints_its_table_over_three_pages_with_the_heading_and_the_footer_on_each()
     {
         TestChromium.Require();
         await using var host = await PrintHost.Start(Fonts());
@@ -21,12 +20,12 @@ public sealed partial class SiteDemoPdfTests
         var printed = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.SiteReport(), new PdfOptions { Footer = Footer }));
 
         await Keep(printed, host);
-        var served = PrintedPdf.Pages(await File.ReadAllBytesAsync(SitePdf(), TestContext.Current.CancellationToken));
-        var table = served.Where(page => Invoice().IsMatch(page.Text)).ToList();
-        Assert.True(table.Count >= 3, $"The served report's table runs over {table.Count} pages; the demo shows one over three.");
+        var pages = PrintedPdf.Pages(printed).ToList();
+        var table = pages.Where(page => Invoice().IsMatch(page.Text)).ToList();
+        Assert.True(table.Count >= 3, $"The report's table runs over {table.Count} pages; it is meant to run over three.");
         Assert.All(table, page => Assert.Contains("Számlaszám", page.Text, StringComparison.Ordinal));
-        Assert.All(served, page => Assert.Contains(Footer, page.Text, StringComparison.Ordinal));
-        Assert.Equal(Invoices(PrintedPdf.Pages(printed)), Invoices(served));
+        Assert.All(pages, page => Assert.Contains(Footer, page.Text, StringComparison.Ordinal));
+        Assert.NotEmpty(Invoices(pages));
     }
 
     // Every invoice number, in order: the rows themselves, whatever page a font's metrics put them on.
@@ -35,12 +34,6 @@ public sealed partial class SiteDemoPdfTests
 
     private static async Task Keep(byte[] printed, PrintHost host)
     {
-        if (Environment.GetEnvironmentVariable("RASK_PDF_SITE_DEMO_WRITE") == "1")
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(SitePdf())!);
-            await File.WriteAllBytesAsync(SitePdf(), printed, TestContext.Current.CancellationToken);
-        }
-
         if (Environment.GetEnvironmentVariable("RASK_PDF_SHOTS") is { Length: > 0 } shots)
         {
             Directory.CreateDirectory(shots);
@@ -56,9 +49,6 @@ public sealed partial class SiteDemoPdfTests
         ["/fonts/inter-latin.woff2"] = File.ReadAllBytes(Path.Combine(Repo(), "src", "Rask.Old", "Fonts", "inter-latin.woff2")),
         ["/fonts/inter-latin-ext.woff2"] = File.ReadAllBytes(Path.Combine(Repo(), "src", "Rask.Old", "Fonts", "inter-latin-ext.woff2")),
     };
-
-    private static string SitePdf() =>
-        Path.Combine(Repo(), "src", "Rask.Site", "wwwroot", "demos", "pdf", "szallitas.pdf");
 
     private static string Repo([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));

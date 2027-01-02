@@ -29,10 +29,10 @@ namespace Rask.Values;
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>For</term><description>See</description></listheader>
-///         <item><term>your own texts</term><description><see href="https://rask.sh/docs/guides/translations/">translations</see></description></item>
-///         <item><term>the texts of Rask: "Next", "This field is required."</term><description><see href="https://rask.sh/docs/guides/framework-strings/">the framework's own text</see></description></item>
-///         <item><term>days, amounts, the order of names</term><description><see href="https://rask.sh/docs/guides/formatting/">dates, numbers and order</see></description></item>
-///         <item><term>an address for each language</term><description><see href="https://rask.sh/docs/guides/url-per-language/">a URL per language</see></description></item>
+///         <item><term>your own texts</term><description><see href="https://rask.sh/docs/translations/">translations</see></description></item>
+///         <item><term>the texts of Rask: "Next", "This field is required."</term><description><see href="https://rask.sh/docs/framework-strings/">the framework's own text</see></description></item>
+///         <item><term>days, amounts, the order of names</term><description><see href="https://rask.sh/docs/formatting/">dates, numbers and order</see></description></item>
+///         <item><term>an address for each language</term><description><see href="https://rask.sh/docs/url-per-language/">a URL per language</see></description></item>
 ///     </list>
 ///     <para><b>In a component</b></para>
 ///     <para>

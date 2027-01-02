@@ -26,7 +26,6 @@ internal static class TestServices
         // constructed without it. It goes FIRST so every override below re-registers over it and wins
         // (last registration wins for a single resolve). The base address is replaced below too, so the
         // resolver here is never invoked.
-        sc.AddExampleServices(_ => new Uri("https://example.test/"));
 
         // The typed browser wrappers and the toaster, exactly as the real hosts register them — demos
         // ctor-inject IIntersectionObserver, IBrowserStorage, IToaster, …. The browser wrappers are

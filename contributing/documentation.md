@@ -1,8 +1,7 @@
 # The documentation is written in the code
 
 A guide on rask.sh is the `///` comment of the type it is about. `scripts/docs/pages.cs` makes the pages from it; the site's
-build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin, `llms.txt` and `llms-full.txt`. One
-guide is still a file, `docs/ui-kit.md`.
+build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin, `llms.txt` and `llms-full.txt`.
 
 ## A page
 
@@ -24,14 +23,14 @@ The comment of the type a reader starts from, or of a method that is a subject o
 
 | Element | On the page |
 |---|---|
-| `<page>` | `address` under `/docs/guides/`; `group` and `order` in the sidebar (1 is first, and no two pages of a group share a place); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
+| `<page>` | `address` under `/docs/`; `group` and `order` in the sidebar (1 is first, and no two pages of a group share a place); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
 | `<para><b>…</b></para>` | a heading |
 | `<para><b><i>…</i></b></para>` | a heading under one |
 | `<code>` | C#, compiled as an app with the page's other examples (`ExamplesInCommentsTests`). Write it in CDATA: `=>` stays readable. Statements may stand alone, beside types; so may markup, and the members of a component |
 | `<code lang="bash">` | another language, not compiled |
 | `<code source="XDemo.cs">` | the site's demo of that name, running. Say its page's address inside, for the IDE |
 | `<list type="table">`, `bullet`, `number` | a table, a list |
-| `<see href="https://rask.sh/docs/guides/forms/">` | a link to a page of another package: the whole address, which an IDE opens |
+| `<see href="https://rask.sh/docs/forms/">` | a link to a page of another package: the whole address, which an IDE opens |
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
 | `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries, or the names of an enum. A rule about one member stands there, not in the prose |
@@ -51,7 +50,7 @@ framework, no app by name. Whoever changes Rask reads `//` comments and this fol
 
 ## A component of the kit
 
-The pages under `/ui/components/` are made the same way, and nobody writes their comments whole: `scripts/shadcn/generate.cs` puts shadcn's
+The pages under `/docs/components/` are made the same way, and nobody writes their comments whole: `scripts/shadcn/generate.cs` puts shadcn's
 sentences and sections on the component's class in `src/Rask.Ui/Generated`, with each example named by its class. The summary is one sentence,
 which is all an IDE shows at `Ui.Button`; the page stands on the class behind it, and what shadcn says of a part on that part.
 

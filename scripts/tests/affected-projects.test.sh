@@ -128,8 +128,6 @@ expect "the CHANGELOG does not force the whole solution" \
   "CHANGELOG.md" absent "tests/Rask.Server.Tests/Rask.Server.Tests.csproj"
 expect "a docs page reaches the tests that walk docs/" \
   "docs/forms.md" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
-expect "a docs page rebuilds the site that embeds it" \
-  "docs/forms.md" scoped "src/Rask.Site/Rask.Site.csproj"
 expect "a type whose comment is a page reaches the site's tests" \
   "src/Rask.Core/Dom/HTMLFormElement.cs" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
 expect "llms.txt reaches the test that regenerates it" \
@@ -146,7 +144,7 @@ expect "the site shell reaches the WASM prerender test" \
 expect "the kit stylesheet reaches the site's contrast tests" \
   "src/Rask.Old/Styles/ui.css" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
 expect "a precise glob keeps its extension filter" \
-  "docs/ui-kit.md" absent "tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj"
+  "contributing/documentation.md" absent "tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj"
 
 # The declarations must never be EVALUATED: MSBuild expands an item glob at every evaluation, and
 # "..\..\**\*.cs" would walk the whole repo — bin/, obj/, node_modules/ — on every build of the project.

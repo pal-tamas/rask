@@ -8,12 +8,12 @@ namespace Rask.Values;
 ///     <para><b>Which one do I write?</b></para>
 ///     <list type="table">
 ///         <listheader><term>The rule is about</term><description>Write</description></listheader>
-///         <item><term>one value: a length, a range, an address</term><description>a <see href="https://rask.sh/docs/guides/value-objects/">value object</see></description></item>
+///         <item><term>one value: a length, a range, an address</term><description>a <see href="https://rask.sh/docs/value-objects/">value object</see></description></item>
 ///         <item><term>a value that must be given</term><description>nothing: a type without <c>?</c> is required</description></item>
 ///         <item><term>several values of one model</term><description><c>IRules</c> on it</description></item>
 ///         <item><term>an aggregate, at any save</term><description><c>Saving()</c> and its like: <see cref="Problem" /></description></item>
 ///         <item><term>no two alike</term><description><c>Unique</c> on the value object; the database keeps it</description></item>
-///         <item><term>this one form</term><description><c>.Validate(…)</c> on the control or on the <see href="https://rask.sh/docs/guides/forms/">form</see></description></item>
+///         <item><term>this one form</term><description><c>.Validate(…)</c> on the control or on the <see href="https://rask.sh/docs/forms/">form</see></description></item>
 ///     </list>
 ///     <para><b>Where it is asked</b></para>
 ///     <para>
@@ -25,7 +25,7 @@ namespace Rask.Values;
 ///     <para>An endpoint answers a body that breaks a rule, or holds a value that is none, with a 422 problem document, before your code runs:</para>
 ///     <code lang="json">
 /// {
-///   "type": "https://rask.sh/docs/guides/validation/#a-rejected-request",
+///   "type": "https://rask.sh/docs/validation/#a-rejected-request",
 ///   "title": "Validation failed",
 ///   "status": 422,
 ///   "errors": { "Delivery": ["Delivery is after pickup."] }

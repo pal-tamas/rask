@@ -32,7 +32,7 @@ A BUILD key (kind `build`: a compile's outputs, scripts/lib/unit_build.py) and a
 2026-12-18: sources, Directory.*, package pins, the SDK, the build flags, the generator hash): the same files less
 .github/, .githooks/ and scripts/, which no MSBuild file imports — but with the scripts that invoke the build and set
 its properties, named in RASK_BUILD_WITH (space-separated paths). A build whose graph reaches Rask.Site also reads
-the newest commit of docs/ (src/Rask.Site/GuideHistory.targets embeds the guides' log), which goes into its salt.
+the newest commit of src/ and tests/Rask.Tutorial.Tests, where the guides are written (src/Rask.Site/GuideHistory.targets embeds the guides' log), which goes into its salt.
 
 A test project whose code reads the repository (it names the repo root) but declares nothing it reads is
 keyed on the whole tree: the graph cannot see what it reads. A `gate` key is always the whole tree.
@@ -429,7 +429,7 @@ def main() -> int:
         else:
             files = {p: b for p, b in tree_files(root).items() if not p.startswith(NOT_COMPILED) or p in build_with}
         if GUIDE_HISTORY in files:
-            docs_head = git(root, "log", "-1", "--no-merges", "--format=%H", "--", "docs").strip()
+            docs_head = git(root, "log", "-1", "--no-merges", "--format=%H", "--", "src", "tests/Rask.Tutorial.Tests").strip()
             salt = salt + [f"guides' log: {docs_head}"]
         print(key_name(args.kind, digest(files, salt, projects)))
         return 0

@@ -1,6 +1,8 @@
 #nullable enable
 Rask.WebPush.IWebPush
 Rask.WebPush.PushSubscriber.ExpiresAt.get -> Rask.Values.Moment?
+Rask.WebPush.PushSubscriberReadAccess.extension(Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!)
+Rask.WebPush.PushSubscriberReadAccess.extension(Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!).ExecuteUpdate(System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.WebPush.PushSubscriber!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Rask.WebPush.PushUrgency
 Rask.WebPush.PushUrgency.High = 3 -> Rask.WebPush.PushUrgency
 Rask.WebPush.PushUrgency.Low = 1 -> Rask.WebPush.PushUrgency
@@ -85,6 +87,7 @@ override Rask.WebPush.WebPushMessage.ToString() -> string!
 override Rask.WebPush.WebPushResult.Equals(object? obj) -> bool
 override Rask.WebPush.WebPushResult.GetHashCode() -> int
 override Rask.WebPush.WebPushResult.ToString() -> string!
+static Rask.WebPush.PushSubscriberReadAccess.ExecuteUpdate(this Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>! query, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<Rask.WebPush.PushSubscriber!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderBy(string? name, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where(string? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, string!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Where<TValue>(TValue? value, System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TValue!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!

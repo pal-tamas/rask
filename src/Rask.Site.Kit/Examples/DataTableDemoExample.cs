@@ -35,8 +35,8 @@ namespace Rask.Site.Kit;
 ///         Task.FromResult(new RowPage<Payment>(Payments.All, Payments.All.Count, page, size));
 /// }
 ///     ]]></code>
-///     <code source="PagedDataTable.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="DataTableNoRow.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="PagedDataTable.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="DataTableNoRow.cs">https://rask.sh/docs/components/data-table/</code>
 /// </remarks>
 public sealed partial class DataTableDemoExample : Component
 {

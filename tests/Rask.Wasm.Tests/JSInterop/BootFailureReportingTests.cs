@@ -116,6 +116,25 @@ public sealed class BootFailureReportingTests
         Assert.True(result.GetProperty("styleInjected").GetBoolean());
     }
 
+    /// <summary>On a prerendered page the runtime's files give way to what the reader asks for; a shell, which shows nothing without them, fetches them as the SDK does.</summary>
+    [Theory]
+    [InlineData("prerendered-already-painted", true)]
+    [InlineData("already-painted", false)]
+    public void Only_a_page_that_is_there_to_be_read_fetches_its_runtime_in_the_background(string scenario, bool inTheBackground) =>
+        Assert.Equal(inTheBackground, RunFixture(scenario).GetProperty("fetchesInTheBackground").GetBoolean());
+
+    /// <summary>The browser says when the page is on the screen; frames that were only counted are no paint.</summary>
+    [Fact]
+    public void A_prerendered_page_asks_for_its_runtime_once_the_browser_says_it_is_painted() =>
+        Assert.Equal(["painted", "asked"], RunFixture("prerendered-paints-later").GetProperty("order").EnumerateArray().Select(static at => at.GetString()));
+
+    /// <summary>A tab nobody looks at is never painted: the ceiling starts its app all the same, and a press does so at once.</summary>
+    [Theory]
+    [InlineData("prerendered-unseen", "ceiling")]
+    [InlineData("prerendered-unseen-pressed", "pressed")]
+    public void A_page_that_is_never_painted_starts_by_the_ceiling_or_a_press(string scenario, string started) =>
+        Assert.Equal([started, "asked"], RunFixture(scenario).GetProperty("order").EnumerateArray().Select(static at => at.GetString()).Take(2));
+
     /// <summary>
     ///     The handlers have to be installed before the first <c>await</c>, or a failure inside
     ///     <c>dotnet.create()</c> — the step most likely to fail — would escape the very net meant to catch

@@ -17,7 +17,7 @@ namespace Rask.Generators;
 ///         <item><term>the .NET analyzers</term><description>at the level <c>latest-recommended</c></description></item>
 ///         <item><term>the style in <c>.editorconfig</c></term><description>an unused <c>using</c> too</description></item>
 ///         <item><term>the names of tests</term><description>a sentence: <c>An_empty_order_is_refused</c></description></item>
-///         <item><term>the rules of Rask</term><description>every <see href="https://rask.sh/docs/guides/diagnostics/">RASK</see> warning; those that are otherwise a hint are warnings here</description></item>
+///         <item><term>the rules of Rask</term><description>every <see href="https://rask.sh/docs/diagnostics/">RASK</see> warning; those that are otherwise a hint are warnings here</description></item>
 ///     </list>
 ///     <para>
 ///         A known weakness in a package you use stays a warning, so that a build does not fail overnight. One project may be left out with

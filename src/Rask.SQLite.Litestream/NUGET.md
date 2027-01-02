@@ -1,98 +1,67 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.SQLite.Litestream
 
-**Managed [Litestream](https://litestream.io) backup for SQLite, supervised from inside your app.**
-Restores the database from its replica on startup (when the local file is missing) and continuously
-streams the write-ahead log to S3 / GCS / Azure Blob / file storage for the life of the process — all
-driven by a hosted background service, so there is no separate sidecar container to orchestrate.
+Supervises the Litestream sidecar from inside your .NET app: restores the SQLite database from its replica on startup (if the local file is missing) and continuously streams the write-ahead log to S3/GCS/Azure/file storage for the life of the process, via a hosted background service. Also verifies, on an opt-in schedule, that what has been replicated is actually restorable — a sentinel written locally, restored back out of the replica and checked — so you learn a backup has stopped working before the day you need it. Pairs with Rask.SQLite's WAL default, which Litestream requires. Register with `services.AddRaskSqliteLitestream(...)` and call `RestoreSqliteFromLitestream()` before opening the database. Requires the `litestream` binary on the host (or a path you configure).
 
-It also **verifies that what has been replicated is restorable** — on an opt-in schedule, by restoring
-the replica back out to a throwaway path and checking a sentinel survived the round trip. "The
-replicator is running" and "the backup can be restored" are different facts, and only one of them is
-usually discovered at the moment you need it.
-
-Builds on [`Rask.SQLite`](https://www.nuget.org/packages/Rask.SQLite), whose WAL default is exactly
-what Litestream requires and whose non-blocking busy-retry writes the verification sentinel, plus
-[CliWrap](https://github.com/Tyrrrz/CliWrap) to drive the binary.
-
-> The `litestream` binary is **downloaded once** and dropped next to an app that references this package
-> itself (SHA-256-verified, cached per user, tiny package) — nothing to install. A build never fails over it:
-> an unreachable release host is a warning at build and an error only at `dotnet publish`. An app that has
-> the package only through `Rask.Server` fetches nothing. `-p:RaskLitestreamDownload=true|false` decides it
-> yourself; with `false`, set your own `ExecutablePath`.
-
-## Install
-
-```bash
-dotnet add package Rask.SQLite.Litestream
-```
-
-## Use
+Backup of the SQLite file while the app runs: Litestream copies it to object storage as it changes, and snapshots keep a whole copy on disk every few hours. A lost machine costs seconds of writes.
 
 ```csharp
-builder.Services.AddRaskSqliteLitestream();
+using Rask.SQLite.Litestream;
 
-builder.Services.AddDbContextFactory<AppDb>((sp, o) => o.UseRaskSqlite(sp));
+public sealed class BackupHealth(LitestreamStatus status)
+{
+    // Replicating is not enough: the last pass must not have failed either.
+    public bool Healthy =>
+        status.Current.IsReplicating
+        && status.Verification is not { Outcome: LitestreamVerificationOutcome.Failed };
 
-var app = builder.Build();
-
-// Restore from the replica BEFORE opening the DB (no-op if the file already exists locally).
-await app.Services.RestoreSqliteFromLitestream();
-
-// ... EnsureCreated / migrate / seed, then app.Run();
+    public DateTimeOffset? LastRestoreProven => status.Verification?.LastVerifiedAt;
+}
 ```
 
-```jsonc
-// appsettings.json
+```json
 {
   "Rask": {
-    "ConnectionStrings": {
-      "App": "Data Source=/data/app.db"      // local disk — see the notes on network filesystems
-    },
     "Litestream": {
-      "ReplicaUrl": "s3://my-bucket/app"     // or gcs://, abs:// (Azure Blob), file:///backups/app
-      // "ExecutablePath": "/usr/local/bin/litestream"   // if it isn't on PATH
-    }
+      "ReplicaUrl": "s3://my-bucket/app",
+      "Verification": { "Enabled": true, "Interval": "1.00:00:00" }
+    },
+    "Snapshots": { "Interval": "06:00:00", "Retain": 14 }
   }
 }
 ```
 
-The replicated database defaults to the file behind `Rask:ConnectionStrings:App`, and the replica usually
-arrives from the environment as `Rask__Litestream__ReplicaUrl`. A callback — `AddRaskSqliteLitestream(o => …)`
-— runs after the `Rask:Litestream` section and wins.
+Name a place for the copy and the app does the rest: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://my-bucket/app"`. The URL may also be `gcs://`, `abs://` (Azure Blob) or `file://`. A `RaskApp` starts Litestream only when it is set, and restores the file from the copy before anything opens it when the machine has none; a file that exists is never replaced. The settings are the tables on this page. A host wired by hand calls `AddRaskSqliteLitestream()` and, before the database is opened, `await app.Services.RestoreSqliteFromLitestream()`. The binary must be there: a scaffolded app copies it into its image, elsewhere set `ExecutablePath`.
 
-Continuous replication then runs automatically as a hosted service until the app stops; on shutdown
-it interrupts `litestream` and lets it flush (see `ShutdownGracePeriod`).
+## Running is not restorable
 
-## Notes
+`LitestreamStatus.Current` says whether the process runs. It cannot see a copy that goes to the wrong prefix or credentials that turned read-only. With `Verification` on, a pass writes a marker row, restores the copy to a temporary folder and looks for the row. The outcome is on `LitestreamStatus.Verification`, which is `null` until a pass has run:
 
-- **Single writer only.** Litestream assumes one process writes the database. Run a **single
-  instance** — do not scale out — or the replica diverges.
-- **Local disk, not a network share.** SQLite WAL needs real filesystem locking; keep the database on
-  local/ephemeral disk and let Litestream replicate to durable storage. This is the pattern Litestream
-  was built for (ephemeral container + object-storage backup).
-- **Resilient by design.** A backup failure is logged at `Critical` but never crashes the app.
-- **Checkable.** A log line tells you when replication broke; nothing tells you it's healthy. Resolve the
-  `LitestreamStatus` singleton for `IsReplicating`, `LastStartedAt`/`LastExitedAt`, `RestartCount`,
-  `LastExitCode` and `LastError`. A clean shutdown clears `IsReplicating` without counting a restart, so a
-  climbing `RestartCount` means backups are flapping.
-- **Restorable, not just running.** Every one of those fields describes the local child process. A replica
-  writing to the wrong prefix, or a bucket whose credentials were rotated to read-only, keeps
-  `IsReplicating` true right up until the restore. Turn on `Verification` to prove the round trip:
+| Outcome | Means |
+|---|---|
+| `Verified` | the copy held the marker; `LastVerifiedAt` is when |
+| `Inconclusive` | the marker had not arrived in time: lag, not a broken backup |
+| `Failed` | the restore failed or lacked the marker: alert on this |
+| `Skipped` | no single database to probe, or no file yet |
 
-  ```jsonc
-  "Rask": { "Litestream": { "Verification": { "Enabled": true, "Interval": "1.00:00:00" } } }
-  // Enabled is off by default — see the cost note below
-  ```
+Every pass is a real download, so it runs daily. Alert on a `LastVerifiedAt` that stops moving.
 
-  Each pass writes a sentinel row, waits for replication to carry it, restores to a temp path and checks
-  it came back, then publishes `LitestreamStatus.Verification`: `Outcome`, `LastVerifiedAt`,
-  `ReplicationLag` and `LastError`. **Alert on a `LastVerifiedAt` that stops moving** — an `Inconclusive`
-  pass just means the sentinel had not shipped yet, which is lag, not a broken backup.
+## Snapshots
 
-  **This costs money.** A verification pass is a real restore and a real download, so it is off by
-  default, defaults to daily when on, and belongs nowhere near a health-check endpoint that anything can
-  poll. `ISqliteBackupVerifier` is registered either way if you want to trigger one by hand.
-- **Advanced config.** Point `ConfigPath` at a full `litestream.yml` for multiple databases or custom
-  retention / sync intervals.
+In a `RaskApp` with SQLite a consistent copy is taken every `Interval` and the newest `Retain` are kept, named `{database}-{yyyyMMdd-HHmmssfff}.db`, in a folder beside the database file. Each is a whole database you can open, move or hand to a colleague. Take one before a migration you doubt with `await snapshotter.Snapshot()` on an `ISqliteSnapshotter`. To send them to object storage, register your own `ISqliteSnapshotStore` and override `List`. A host wired by hand calls `AddRaskSqliteSnapshots()`. On PostgreSQL and SQL Server there is no file to copy: see [Database backups](https://rask.sh/docs/database-backups/).
 
-Full documentation: <https://rask.sh/docs/guides/sqlite/>
+## One machine writes
+
+A platform whose new container boots on an empty disk and restores while the old one still serves loses what the old one writes after that: Azure App Service restarts, rolling updates on Kubernetes. Use a server database there. In Docker, keep the file on a named volume and run one replica.
+
+## The common mistake
+
+Trusting a backup nobody restored: turn `Verification` on, and watch `LastVerifiedAt`. And counting snapshots as a backup of the machine: they lie beside the database file, on the same disk, and are lost with it.
+
+## Install
+
+```sh
+dotnet add package Rask.SQLite.Litestream
+```
+
+The whole guide: https://rask.sh/docs/sqlite-backups/

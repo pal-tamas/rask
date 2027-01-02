@@ -7,7 +7,7 @@ namespace Rask.Backups;
 /// <remarks>
 ///     <para>
 ///         <c>rask db backup</c>, <c>restore</c>, <c>backups</c> and <c>verify-backup</c> work on every database, with
-///         <c>--remote</c> for the deployed app. For SQLite see <see href="https://rask.sh/docs/guides/sqlite-backups/">continuous
+///         <c>--remote</c> for the deployed app. For SQLite see <see href="https://rask.sh/docs/sqlite-backups/">continuous
 ///         backup and snapshots</see>.
 ///     </para>
 ///     <para><b>SQL Server: the app backs itself up</b></para>

@@ -22,11 +22,11 @@ namespace Rask.Core.Browser;
 ///             <c>stun:</c> and <c>turn:</c> servers; <c>IceTransportPolicy = "relay"</c> sends everything through
 ///             TURN.</description></item>
 ///         <item><description>Hand the connection a camera from a
-///             <see href="https://rask.sh/docs/guides/sharing/#gesture-triggers">trigger</see> with <c>conn.AddStream(stream)</c>;
+///             <see href="https://rask.sh/docs/sharing/#gesture-triggers">trigger</see> with <c>conn.AddStream(stream)</c>;
 ///             the peer's media comes to <c>OnTrack</c>. Adding or removing a stream needs a fresh offer and
 ///             answer.</description></item>
 ///     </list>
-///     <para>It runs <see href="https://rask.sh/docs/guides/browser-apis/">live among the browser
+///     <para>It runs <see href="https://rask.sh/docs/browser-apis/">live among the browser
 ///     demos</see>, both peers in one page.</para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

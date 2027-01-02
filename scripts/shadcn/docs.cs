@@ -33,7 +33,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
     // The headings the halves by hand have something under: one shadcn's page has and says nothing for Rask under is written for them.
     private readonly HashSet<string> _own = [.. parts.SelectMany(p => code.Sections("Ui" + p)).SelectMany(static c => c).Where(static s => s.Blocks.Count > 0).Select(static s => s.Heading)];
 
-    public string Address { get; } = "https://rask.sh/ui/components/" + component + "/";
+    public string Address { get; } = "https://rask.sh/docs/components/" + component + "/";
 
     public List<string> Missing { get; } = [];
 
@@ -92,7 +92,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
         var said = (group switch { null => Endings, "Charts" => ManyEndings, _ => GuideEndings }).Select(ending => string.Format(System.Globalization.CultureInfo.InvariantCulture, ending, title)).First(ending => description.Length + ending.Length <= 160);
         var named = page is null ? "" : $" parts=\"{string.Join(' ', about.Keys)}\" shares=\"UiBlock\"";
-        return ($"/// <summary>{Inline(description)}</summary>\n{Remarks(remarks.ToString())}/// <page address=\"/ui/components/{component}\" title=\"{Xml(title)}\"{named}{(group is null ? "" : $" group=\"{group}\"")} search=\"{Xml(title)}{(group is null ? " component" : "")} in C#, from shadcn/ui\"\n///     description=\"{Xml(description + said).Replace("\"", "&quot;", StringComparison.Ordinal)}\" />\n",
+        return ($"/// <summary>{Inline(description)}</summary>\n{Remarks(remarks.ToString())}/// <page address=\"/docs/components/{component}\" title=\"{Xml(title)}\"{named}{(group is null ? "" : $" group=\"{group}\"")} search=\"{Xml(title)}{(group is null ? " component" : "")} in C#, from shadcn/ui\"\n///     description=\"{Xml(description + said).Replace("\"", "&quot;", StringComparison.Ordinal)}\" />\n",
             about.Where(p => p.Key != page && p.Value.Length > 0).ToDictionary(static p => p.Key, static p => Remarks(p.Value), StringComparer.Ordinal));
     }
 
@@ -215,7 +215,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
     // Markdown's marks as a comment's: `code`, **bold**, [a link](button.md).
     private static string Inline(string text) => string.Concat(Regex.Split(text, "(`[^`]*`)").Select(static piece => piece is ['`', .., '`']
         ? $"<c>{Xml(piece[1..^1])}</c>"
-        : Regex.Replace(Xml(piece), @"\[([^\]]+)\]\(([^)]+)\)", static m => $"<see href=\"{Regex.Replace(m.Groups[2].Value, @"^([\w-]+)\.md$", "https://rask.sh/ui/components/$1/")}\">{m.Groups[1].Value}</see>"))) is var marked
+        : Regex.Replace(Xml(piece), @"\[([^\]]+)\]\(([^)]+)\)", static m => $"<see href=\"{Regex.Replace(m.Groups[2].Value, @"^([\w-]+)\.md$", "https://rask.sh/docs/components/$1/")}\">{m.Groups[1].Value}</see>"))) is var marked
         ? Regex.Replace(marked, @"\*\*(.+?)\*\*", "<b>$1</b>")
         : "";
 

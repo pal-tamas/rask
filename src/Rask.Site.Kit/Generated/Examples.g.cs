@@ -854,7 +854,7 @@ public sealed partial class BreadcrumbEllipsisExample : Component
                 Ui.BreadcrumbItem[Ui.BreadcrumbEllipsis],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/docs/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator,
                 Ui.BreadcrumbItem[
@@ -894,7 +894,7 @@ public sealed partial class BreadcrumbSeparatorExample : Component
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
-                    Ui.BreadcrumbLink.Href("/ui/components")["Components"]
+                    Ui.BreadcrumbLink.Href("/docs/components")["Components"]
                 ],
                 Ui.BreadcrumbSeparator[Lucide.Dot],
                 Ui.BreadcrumbItem[
@@ -2080,27 +2080,27 @@ public sealed partial class ChartAreaIconsExample : Component
 /// <summary>Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more.</summary>
 /// <remarks>
 ///     <para><b>Interactive</b></para>
-///     <code source="ChartAreaInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/area-charts/#interactive</code>
+///     <code source="ChartAreaInteractiveExample.cs" room="*:w-full">https://rask.sh/docs/components/area-charts/#interactive</code>
 ///     <para><b>Area Chart</b></para>
-///     <code source="ChartAreaDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#area-chart</code>
+///     <code source="ChartAreaDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#area-chart</code>
 ///     <para><b>Linear</b></para>
-///     <code source="ChartAreaLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#linear</code>
+///     <code source="ChartAreaLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#linear</code>
 ///     <para><b>Step</b></para>
-///     <code source="ChartAreaStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#step</code>
+///     <code source="ChartAreaStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#step</code>
 ///     <para><b>Legend</b></para>
-///     <code source="ChartAreaLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#legend</code>
+///     <code source="ChartAreaLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#legend</code>
 ///     <para><b>Stacked</b></para>
-///     <code source="ChartAreaStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#stacked</code>
+///     <code source="ChartAreaStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#stacked</code>
 ///     <para><b>Stacked Expanded</b></para>
-///     <code source="ChartAreaStackedExpandExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#stacked-expanded</code>
+///     <code source="ChartAreaStackedExpandExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#stacked-expanded</code>
 ///     <para><b>Icons</b></para>
-///     <code source="ChartAreaIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#icons</code>
+///     <code source="ChartAreaIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#icons</code>
 ///     <para><b>Gradient</b></para>
-///     <code source="ChartAreaGradientExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#gradient</code>
+///     <code source="ChartAreaGradientExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#gradient</code>
 ///     <para><b>Axes</b></para>
-///     <code source="ChartAreaAxesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/area-charts/#axes</code>
+///     <code source="ChartAreaAxesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/area-charts/#axes</code>
 /// </remarks>
-/// <page address="/ui/components/area-charts" title="Area Charts" group="Charts" search="Area Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/area-charts" title="Area Charts" group="Charts" search="Area Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use area charts: interactive, linear, step, legend, stacked, stacked expanded, icons, gradient and more. In C#, with their code." />
 public sealed partial class ChartAreaInteractiveExample : Component
 {
@@ -2653,27 +2653,27 @@ public sealed partial class ChartBarHorizontalExample : Component
 /// <summary>Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more.</summary>
 /// <remarks>
 ///     <para><b>Interactive</b></para>
-///     <code source="ChartBarInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/bar-charts/#interactive</code>
+///     <code source="ChartBarInteractiveExample.cs" room="*:w-full">https://rask.sh/docs/components/bar-charts/#interactive</code>
 ///     <para><b>Bar Chart</b></para>
-///     <code source="ChartBarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#bar-chart</code>
+///     <code source="ChartBarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#bar-chart</code>
 ///     <para><b>Horizontal</b></para>
-///     <code source="ChartBarHorizontalExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#horizontal</code>
+///     <code source="ChartBarHorizontalExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#horizontal</code>
 ///     <para><b>Multiple</b></para>
-///     <code source="ChartBarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#multiple</code>
+///     <code source="ChartBarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#multiple</code>
 ///     <para><b>Stacked + Legend</b></para>
-///     <code source="ChartBarStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#stacked--legend</code>
+///     <code source="ChartBarStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#stacked--legend</code>
 ///     <para><b>Label</b></para>
-///     <code source="ChartBarLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#label</code>
+///     <code source="ChartBarLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#label</code>
 ///     <para><b>Custom Label</b></para>
-///     <code source="ChartBarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#custom-label</code>
+///     <code source="ChartBarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#custom-label</code>
 ///     <para><b>Mixed</b></para>
-///     <code source="ChartBarMixedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#mixed</code>
+///     <code source="ChartBarMixedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#mixed</code>
 ///     <para><b>Active</b></para>
-///     <code source="ChartBarActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#active</code>
+///     <code source="ChartBarActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#active</code>
 ///     <para><b>Negative</b></para>
-///     <code source="ChartBarNegativeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/bar-charts/#negative</code>
+///     <code source="ChartBarNegativeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/bar-charts/#negative</code>
 /// </remarks>
-/// <page address="/ui/components/bar-charts" title="Bar Charts" group="Charts" search="Bar Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/bar-charts" title="Bar Charts" group="Charts" search="Bar Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use bar charts: interactive, horizontal, multiple, stacked + legend, label, custom label, mixed and more. In C#, with their code." />
 public sealed partial class ChartBarInteractiveExample : Component
 {
@@ -3491,27 +3491,27 @@ public sealed partial class ChartLineDotsCustomExample : Component
 /// <summary>Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more.</summary>
 /// <remarks>
 ///     <para><b>Interactive</b></para>
-///     <code source="ChartLineInteractiveExample.cs" room="*:w-full">https://rask.sh/ui/components/line-charts/#interactive</code>
+///     <code source="ChartLineInteractiveExample.cs" room="*:w-full">https://rask.sh/docs/components/line-charts/#interactive</code>
 ///     <para><b>Line Chart</b></para>
-///     <code source="ChartLineDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#line-chart</code>
+///     <code source="ChartLineDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#line-chart</code>
 ///     <para><b>Linear</b></para>
-///     <code source="ChartLineLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#linear</code>
+///     <code source="ChartLineLinearExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#linear</code>
 ///     <para><b>Step</b></para>
-///     <code source="ChartLineStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#step</code>
+///     <code source="ChartLineStepExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#step</code>
 ///     <para><b>Multiple</b></para>
-///     <code source="ChartLineMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#multiple</code>
+///     <code source="ChartLineMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#multiple</code>
 ///     <para><b>Dots</b></para>
-///     <code source="ChartLineDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#dots</code>
+///     <code source="ChartLineDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#dots</code>
 ///     <para><b>Custom Dots</b></para>
-///     <code source="ChartLineDotsCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#custom-dots</code>
+///     <code source="ChartLineDotsCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#custom-dots</code>
 ///     <para><b>Dots Colors</b></para>
-///     <code source="ChartLineDotsColorsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#dots-colors</code>
+///     <code source="ChartLineDotsColorsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#dots-colors</code>
 ///     <para><b>Label</b></para>
-///     <code source="ChartLineLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#label</code>
+///     <code source="ChartLineLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#label</code>
 ///     <para><b>Custom Label</b></para>
-///     <code source="ChartLineLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/line-charts/#custom-label</code>
+///     <code source="ChartLineLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/line-charts/#custom-label</code>
 /// </remarks>
-/// <page address="/ui/components/line-charts" title="Line Charts" group="Charts" search="Line Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/line-charts" title="Line Charts" group="Charts" search="Line Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use line charts: interactive, linear, step, multiple, dots, custom dots, dots colors, label and more. In C#, with their code." />
 public sealed partial class ChartLineInteractiveExample : Component
 {
@@ -4335,29 +4335,29 @@ public sealed partial class ChartPieSeparatorNoneExample : Component
 /// <summary>Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more.</summary>
 /// <remarks>
 ///     <para><b>Pie Chart</b></para>
-///     <code source="ChartPieSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#pie-chart</code>
+///     <code source="ChartPieSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#pie-chart</code>
 ///     <para><b>Separator None</b></para>
-///     <code source="ChartPieSeparatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#separator-none</code>
+///     <code source="ChartPieSeparatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#separator-none</code>
 ///     <para><b>Label</b></para>
-///     <code source="ChartPieLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#label</code>
+///     <code source="ChartPieLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#label</code>
 ///     <para><b>Custom Label</b></para>
-///     <code source="ChartPieLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#custom-label</code>
+///     <code source="ChartPieLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#custom-label</code>
 ///     <para><b>Label List</b></para>
-///     <code source="ChartPieLabelListExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#label-list</code>
+///     <code source="ChartPieLabelListExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#label-list</code>
 ///     <para><b>Legend</b></para>
-///     <code source="ChartPieLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#legend</code>
+///     <code source="ChartPieLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#legend</code>
 ///     <para><b>Donut</b></para>
-///     <code source="ChartPieDonutExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut</code>
+///     <code source="ChartPieDonutExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#donut</code>
 ///     <para><b>Donut Active</b></para>
-///     <code source="ChartPieDonutActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut-active</code>
+///     <code source="ChartPieDonutActiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#donut-active</code>
 ///     <para><b>Donut with Text</b></para>
-///     <code source="ChartPieDonutTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#donut-with-text</code>
+///     <code source="ChartPieDonutTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#donut-with-text</code>
 ///     <para><b>Stacked</b></para>
-///     <code source="ChartPieStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#stacked</code>
+///     <code source="ChartPieStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#stacked</code>
 ///     <para><b>Interactive</b></para>
-///     <code source="ChartPieInteractiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/pie-charts/#interactive</code>
+///     <code source="ChartPieInteractiveExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/pie-charts/#interactive</code>
 /// </remarks>
-/// <page address="/ui/components/pie-charts" title="Pie Charts" group="Charts" search="Pie Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/pie-charts" title="Pie Charts" group="Charts" search="Pie Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use pie charts: separator none, label, custom label, label list, legend, donut, donut active and more. In C#, with their code." />
 public sealed partial class ChartPieSimpleExample : Component
 {
@@ -4467,35 +4467,35 @@ public sealed partial class ChartPieStackedExample : Component
 /// <summary>Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more.</summary>
 /// <remarks>
 ///     <para><b>Radar Chart</b></para>
-///     <code source="ChartRadarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#radar-chart</code>
+///     <code source="ChartRadarDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#radar-chart</code>
 ///     <para><b>Dots</b></para>
-///     <code source="ChartRadarDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#dots</code>
+///     <code source="ChartRadarDotsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#dots</code>
 ///     <para><b>Lines Only</b></para>
-///     <code source="ChartRadarLinesOnlyExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#lines-only</code>
+///     <code source="ChartRadarLinesOnlyExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#lines-only</code>
 ///     <para><b>Custom Label</b></para>
-///     <code source="ChartRadarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#custom-label</code>
+///     <code source="ChartRadarLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#custom-label</code>
 ///     <para><b>Grid Custom</b></para>
-///     <code source="ChartRadarGridCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-custom</code>
+///     <code source="ChartRadarGridCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-custom</code>
 ///     <para><b>Grid None</b></para>
-///     <code source="ChartRadarGridNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-none</code>
+///     <code source="ChartRadarGridNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-none</code>
 ///     <para><b>Grid Circle</b></para>
-///     <code source="ChartRadarGridCircleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle</code>
+///     <code source="ChartRadarGridCircleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-circle</code>
 ///     <para><b>Grid Circle - No lines</b></para>
-///     <code source="ChartRadarGridCircleNoLinesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle---no-lines</code>
+///     <code source="ChartRadarGridCircleNoLinesExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-circle---no-lines</code>
 ///     <para><b>Grid Circle Filled</b></para>
-///     <code source="ChartRadarGridCircleFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-circle-filled</code>
+///     <code source="ChartRadarGridCircleFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-circle-filled</code>
 ///     <para><b>Grid Filled</b></para>
-///     <code source="ChartRadarGridFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#grid-filled</code>
+///     <code source="ChartRadarGridFillExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#grid-filled</code>
 ///     <para><b>Multiple</b></para>
-///     <code source="ChartRadarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#multiple</code>
+///     <code source="ChartRadarMultipleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#multiple</code>
 ///     <para><b>Legend</b></para>
-///     <code source="ChartRadarLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#legend</code>
+///     <code source="ChartRadarLegendExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#legend</code>
 ///     <para><b>Icons</b></para>
-///     <code source="ChartRadarIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#icons</code>
+///     <code source="ChartRadarIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#icons</code>
 ///     <para><b>Radius Axis</b></para>
-///     <code source="ChartRadarRadiusExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radar-charts/#radius-axis</code>
+///     <code source="ChartRadarRadiusExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radar-charts/#radius-axis</code>
 /// </remarks>
-/// <page address="/ui/components/radar-charts" title="Radar Charts" group="Charts" search="Radar Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/radar-charts" title="Radar Charts" group="Charts" search="Radar Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use radar charts: dots, lines only, custom label, grid custom, grid none, grid circle and more. In C#, with their code." />
 public sealed partial class ChartRadarDefaultExample : Component
 {
@@ -5281,19 +5281,19 @@ public sealed partial class ChartRadialShapeExample : Component
 /// <summary>Ready-to-use radial charts: label, grid, text, shape, stacked.</summary>
 /// <remarks>
 ///     <para><b>Radial Chart</b></para>
-///     <code source="ChartRadialSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#radial-chart</code>
+///     <code source="ChartRadialSimpleExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#radial-chart</code>
 ///     <para><b>Label</b></para>
-///     <code source="ChartRadialLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#label</code>
+///     <code source="ChartRadialLabelExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#label</code>
 ///     <para><b>Grid</b></para>
-///     <code source="ChartRadialGridExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#grid</code>
+///     <code source="ChartRadialGridExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#grid</code>
 ///     <para><b>Text</b></para>
-///     <code source="ChartRadialTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#text</code>
+///     <code source="ChartRadialTextExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#text</code>
 ///     <para><b>Shape</b></para>
-///     <code source="ChartRadialShapeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#shape</code>
+///     <code source="ChartRadialShapeExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#shape</code>
 ///     <para><b>Stacked</b></para>
-///     <code source="ChartRadialStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/radial-charts/#stacked</code>
+///     <code source="ChartRadialStackedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/radial-charts/#stacked</code>
 /// </remarks>
-/// <page address="/ui/components/radial-charts" title="Radial Charts" group="Charts" search="Radial Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/radial-charts" title="Radial Charts" group="Charts" search="Radial Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use radial charts: label, grid, text, shape, stacked. shadcn/ui's Radial Charts in C# for ASP.NET Core and WebAssembly, live and with their code." />
 public sealed partial class ChartRadialSimpleExample : Component
 {
@@ -5491,25 +5491,25 @@ public sealed partial class ChartTooltipAdvancedExample : Component
 /// <summary>Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more.</summary>
 /// <remarks>
 ///     <para><b>Default</b></para>
-///     <code source="ChartTooltipDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#default</code>
+///     <code source="ChartTooltipDefaultExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#default</code>
 ///     <para><b>Line Indicator</b></para>
-///     <code source="ChartTooltipIndicatorLineExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#line-indicator</code>
+///     <code source="ChartTooltipIndicatorLineExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#line-indicator</code>
 ///     <para><b>No Indicator</b></para>
-///     <code source="ChartTooltipIndicatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#no-indicator</code>
+///     <code source="ChartTooltipIndicatorNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#no-indicator</code>
 ///     <para><b>Custom label</b></para>
-///     <code source="ChartTooltipLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#custom-label</code>
+///     <code source="ChartTooltipLabelCustomExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#custom-label</code>
 ///     <para><b>Label Formatter</b></para>
-///     <code source="ChartTooltipLabelFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#label-formatter</code>
+///     <code source="ChartTooltipLabelFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#label-formatter</code>
 ///     <para><b>No Label</b></para>
-///     <code source="ChartTooltipLabelNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#no-label</code>
+///     <code source="ChartTooltipLabelNoneExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#no-label</code>
 ///     <para><b>Formatter</b></para>
-///     <code source="ChartTooltipFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#formatter</code>
+///     <code source="ChartTooltipFormatterExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#formatter</code>
 ///     <para><b>Icons</b></para>
-///     <code source="ChartTooltipIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#icons</code>
+///     <code source="ChartTooltipIconsExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#icons</code>
 ///     <para><b>Advanced</b></para>
-///     <code source="ChartTooltipAdvancedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/ui/components/tooltip-charts/#advanced</code>
+///     <code source="ChartTooltipAdvancedExample.cs" room="*:w-full *:max-w-md">https://rask.sh/docs/components/tooltip-charts/#advanced</code>
 /// </remarks>
-/// <page address="/ui/components/tooltip-charts" title="Tooltip Charts" group="Charts" search="Tooltip Charts in C#, from shadcn/ui"
+/// <page address="/docs/components/tooltip-charts" title="Tooltip Charts" group="Charts" search="Tooltip Charts in C#, from shadcn/ui"
 ///     description="Ready-to-use tooltip charts: default, line indicator, no indicator, custom label, label formatter, no label and more. In C#, with their code." />
 public sealed partial class ChartTooltipDefaultExample : Component
 {
@@ -7871,7 +7871,7 @@ public sealed partial class DatePickerBasicExample : Component
 
 /// <summary>A date picker component with range and presets.</summary>
 /// <remarks>
-///     <code source="DatePickerDemoExample.cs">https://rask.sh/ui/components/date-picker/</code>
+///     <code source="DatePickerDemoExample.cs">https://rask.sh/docs/components/date-picker/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// private DateOnly? ChosenDate { get; set; }
@@ -7897,24 +7897,24 @@ public sealed partial class DatePickerBasicExample : Component
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A basic date picker component.</para>
-///     <code source="DatePickerBasicExample.cs">https://rask.sh/ui/components/date-picker/#basic</code>
+///     <code source="DatePickerBasicExample.cs">https://rask.sh/docs/components/date-picker/#basic</code>
 ///     <para><b>Range Picker</b></para>
 ///     <para>A date picker component for selecting a range of dates.</para>
-///     <code source="DatePickerRangeExample.cs">https://rask.sh/ui/components/date-picker/#range-picker</code>
+///     <code source="DatePickerRangeExample.cs">https://rask.sh/docs/components/date-picker/#range-picker</code>
 ///     <para><b>Date of Birth</b></para>
 ///     <para>A date picker component for selecting a date of birth. This component includes a dropdown caption layout for date and month
 ///     selection.</para>
-///     <code source="DatePickerDobExample.cs">https://rask.sh/ui/components/date-picker/#date-of-birth</code>
+///     <code source="DatePickerDobExample.cs">https://rask.sh/docs/components/date-picker/#date-of-birth</code>
 ///     <para><b>Input</b></para>
 ///     <para>A date picker component with an input field for selecting a date.</para>
-///     <code source="DatePickerInputExample.cs">https://rask.sh/ui/components/date-picker/#input</code>
+///     <code source="DatePickerInputExample.cs">https://rask.sh/docs/components/date-picker/#input</code>
 ///     <para><b>Time Picker</b></para>
 ///     <para>A date picker component with a time input field for selecting a time.</para>
-///     <code source="DatePickerTimeExample.cs">https://rask.sh/ui/components/date-picker/#time-picker</code>
+///     <code source="DatePickerTimeExample.cs">https://rask.sh/docs/components/date-picker/#time-picker</code>
 ///     <para><b>Natural Language Picker</b></para>
-///     <code source="DatePickerNaturalLanguageExample.cs">https://rask.sh/ui/components/date-picker/#natural-language-picker</code>
+///     <code source="DatePickerNaturalLanguageExample.cs">https://rask.sh/docs/components/date-picker/#natural-language-picker</code>
 /// </remarks>
-/// <page address="/ui/components/date-picker" title="Date Picker" search="Date Picker component in C#, from shadcn/ui"
+/// <page address="/docs/components/date-picker" title="Date Picker" search="Date Picker component in C#, from shadcn/ui"
 ///     description="A date picker component with range and presets. shadcn/ui's Date Picker as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class DatePickerDemoExample : Component
 {
@@ -11080,12 +11080,12 @@ public sealed partial class NavigationMenuDemoExample : Component
     {
         var components = new[]
         {
-            new { Title = "Alert Dialog", Href = "/ui/components/alert-dialog", Description = "A modal dialog that interrupts the user with important content and expects a response." },
-            new { Title = "Hover Card", Href = "/ui/components/hover-card", Description = "For sighted users to preview content available behind a link." },
-            new { Title = "Progress", Href = "/ui/components/progress", Description = "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar." },
-            new { Title = "Scroll-area", Href = "/ui/components/scroll-area", Description = "Visually or semantically separates content." },
-            new { Title = "Tabs", Href = "/ui/components/tabs", Description = "A set of layered sections of content—known as tab panels—that are displayed one at a time." },
-            new { Title = "Tooltip", Href = "/ui/components/tooltip", Description = "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it." },
+            new { Title = "Alert Dialog", Href = "/docs/components/alert-dialog", Description = "A modal dialog that interrupts the user with important content and expects a response." },
+            new { Title = "Hover Card", Href = "/docs/components/hover-card", Description = "For sighted users to preview content available behind a link." },
+            new { Title = "Progress", Href = "/docs/components/progress", Description = "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar." },
+            new { Title = "Scroll-area", Href = "/docs/components/scroll-area", Description = "Visually or semantically separates content." },
+            new { Title = "Tabs", Href = "/docs/components/tabs", Description = "A set of layered sections of content—known as tab panels—that are displayed one at a time." },
+            new { Title = "Tooltip", Href = "/docs/components/tooltip", Description = "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it." },
         };
 
         return Ui.NavigationMenu[
@@ -11095,8 +11095,8 @@ public sealed partial class NavigationMenuDemoExample : Component
                     Ui.NavigationMenuContent[
                         Ul.Class("w-96")[
                             ListItem("Introduction", "/docs", "Re-usable components built with Tailwind CSS."),
-                            ListItem("Installation", "/docs/guides/installation", "How to install dependencies and structure your app."),
-                            ListItem("Typography", "/ui/components/typography", "Styles for headings, paragraphs, lists...etc")
+                            ListItem("Installation", "/docs/installation", "How to install dependencies and structure your app."),
+                            ListItem("Typography", "/docs/components/typography", "Styles for headings, paragraphs, lists...etc")
                         ]
                     ]
                 ],
@@ -13877,35 +13877,35 @@ public sealed partial class TypographyBlockquoteExample : Component
 /// <summary>Styles for headings, paragraphs, lists, etc.</summary>
 /// <remarks>
 ///     <para>We do not ship any typography styles by default. This page is an example of how you can use utility classes to style your text.</para>
-///     <code source="TypographyDemoExample.cs">https://rask.sh/ui/components/typography/</code>
+///     <code source="TypographyDemoExample.cs">https://rask.sh/docs/components/typography/</code>
 ///     <para><b>h1</b></para>
-///     <code source="TypographyH1Example.cs">https://rask.sh/ui/components/typography/#h1</code>
+///     <code source="TypographyH1Example.cs">https://rask.sh/docs/components/typography/#h1</code>
 ///     <para><b>h2</b></para>
-///     <code source="TypographyH2Example.cs">https://rask.sh/ui/components/typography/#h2</code>
+///     <code source="TypographyH2Example.cs">https://rask.sh/docs/components/typography/#h2</code>
 ///     <para><b>h3</b></para>
-///     <code source="TypographyH3Example.cs">https://rask.sh/ui/components/typography/#h3</code>
+///     <code source="TypographyH3Example.cs">https://rask.sh/docs/components/typography/#h3</code>
 ///     <para><b>h4</b></para>
-///     <code source="TypographyH4Example.cs">https://rask.sh/ui/components/typography/#h4</code>
+///     <code source="TypographyH4Example.cs">https://rask.sh/docs/components/typography/#h4</code>
 ///     <para><b>p</b></para>
-///     <code source="TypographyPExample.cs">https://rask.sh/ui/components/typography/#p</code>
+///     <code source="TypographyPExample.cs">https://rask.sh/docs/components/typography/#p</code>
 ///     <para><b>blockquote</b></para>
-///     <code source="TypographyBlockquoteExample.cs">https://rask.sh/ui/components/typography/#blockquote</code>
+///     <code source="TypographyBlockquoteExample.cs">https://rask.sh/docs/components/typography/#blockquote</code>
 ///     <para><b>table</b></para>
-///     <code source="TypographyTableExample.cs">https://rask.sh/ui/components/typography/#table</code>
+///     <code source="TypographyTableExample.cs">https://rask.sh/docs/components/typography/#table</code>
 ///     <para><b>list</b></para>
-///     <code source="TypographyListExample.cs">https://rask.sh/ui/components/typography/#list</code>
+///     <code source="TypographyListExample.cs">https://rask.sh/docs/components/typography/#list</code>
 ///     <para><b>Inline code</b></para>
-///     <code source="TypographyInlineCodeExample.cs">https://rask.sh/ui/components/typography/#inline-code</code>
+///     <code source="TypographyInlineCodeExample.cs">https://rask.sh/docs/components/typography/#inline-code</code>
 ///     <para><b>Lead</b></para>
-///     <code source="TypographyLeadExample.cs">https://rask.sh/ui/components/typography/#lead</code>
+///     <code source="TypographyLeadExample.cs">https://rask.sh/docs/components/typography/#lead</code>
 ///     <para><b>Large</b></para>
-///     <code source="TypographyLargeExample.cs">https://rask.sh/ui/components/typography/#large</code>
+///     <code source="TypographyLargeExample.cs">https://rask.sh/docs/components/typography/#large</code>
 ///     <para><b>Small</b></para>
-///     <code source="TypographySmallExample.cs">https://rask.sh/ui/components/typography/#small</code>
+///     <code source="TypographySmallExample.cs">https://rask.sh/docs/components/typography/#small</code>
 ///     <para><b>Muted</b></para>
-///     <code source="TypographyMutedExample.cs">https://rask.sh/ui/components/typography/#muted</code>
+///     <code source="TypographyMutedExample.cs">https://rask.sh/docs/components/typography/#muted</code>
 /// </remarks>
-/// <page address="/ui/components/typography" title="Typography" search="Typography component in C#, from shadcn/ui"
+/// <page address="/docs/components/typography" title="Typography" search="Typography component in C#, from shadcn/ui"
 ///     description="Styles for headings, paragraphs, lists, etc. shadcn/ui's Typography as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class TypographyDemoExample : Component
 {
@@ -14617,7 +14617,7 @@ public sealed partial class KitExampleOf : Component
 
 /// <summary>Powerful table and datagrids.</summary>
 /// <remarks>
-///     <code source="DataTableDemoExample.cs" room="items-start px-4 md:px-8">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableDemoExample.cs" room="items-start px-4 md:px-8">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b>Introduction</b></para>
 ///     <para>Every data table or datagrid I've created has been unique. They all behave differently, have specific sorting and filtering
 ///     requirements, and work with different data sources.</para>
@@ -14640,34 +14640,34 @@ public sealed partial class KitExampleOf : Component
 ///     </list>
 ///     <para><b>Prerequisites</b></para>
 ///     <para>We are going to build a table to show recent payments. Here's what our data looks like:</para>
-///     <code source="Payments.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="Payments.cs">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b>Basic Table</b></para>
 ///     <para>Let's start by building a basic table.</para>
 ///     <para><b><i>Column Definitions</i></b></para>
 ///     <para>First, we'll define our columns.</para>
-///     <code source="DataTableColumn.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="DataTableColumns.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableColumn.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="DataTableColumns.cs">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b>Note:</b> Columns are where you define the core of what your table will look like. They define the data that will be displayed, how
 ///     it will be formatted, sorted and filtered.</para>
 ///     <para><b><i>DataTable component</i></b></para>
 ///     <para>Next, we'll create a <c>DataTable</c> component to render our table.</para>
-///     <code source="DataTable.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="DataTableBase.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="IDataTable.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="DataTableText.cs">https://rask.sh/ui/components/data-table/</code>
-///     <code source="DataTableWords.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTable.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="DataTableBase.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="IDataTable.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="DataTableText.cs">https://rask.sh/docs/components/data-table/</code>
+///     <code source="DataTableWords.cs">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b><i>Render the table</i></b></para>
 ///     <para>Finally, we'll render our table in our page component.</para>
-///     <code source="DataTablePageExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTablePageExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b>Cell Formatting</b></para>
 ///     <para>Let's format the amount cell to display the dollar amount. We'll also align the cell to the right.</para>
 ///     <para><b><i>Update columns definition</i></b></para>
-///     <code source="DataTableCellExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableCellExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para>You can use the same approach to format other cells and headers.</para>
 ///     <para><b>Row Actions</b></para>
 ///     <para>Let's add row actions to our table. We'll use a <c>DropdownMenu</c> component for this.</para>
 ///     <para><b><i>Update columns definition</i></b></para>
-///     <code source="DataTableActionsExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableActionsExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para>Use this to handle actions for your row eg. use the <c>id</c> to make a DELETE call to your API.</para>
 ///     <para><b>Pagination</b></para>
 ///     <para>Next, we'll add pagination to our table.</para>
@@ -14677,35 +14677,35 @@ public sealed partial class KitExampleOf : Component
 ///     <para>Let's make the email column sortable.</para>
 ///     <para><b><i>Make header cell sortable</i></b></para>
 ///     <para>We can now update the <c>email</c> header cell to add sorting controls.</para>
-///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para>This will automatically sort the table (asc and desc) when the user toggles on the header cell.</para>
 ///     <para><b>Filtering</b></para>
 ///     <para>Let's add a search input to filter emails in our table.</para>
 ///     <para><b><i>Update DataTable</i></b></para>
-///     <code source="DataTableFilteringExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableFilteringExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para>Filtering is now enabled for the <c>email</c> column. You can add filters to other columns as well.</para>
 ///     <para><b>Visibility</b></para>
 ///     <para><b><i>Update DataTable</i></b></para>
-///     <code source="DataTableVisibilityExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableVisibilityExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para>This adds a dropdown menu that you can use to toggle column visibility.</para>
 ///     <para><b>Row Selection</b></para>
 ///     <para>Next, we're going to add row selection to our table.</para>
 ///     <para><b><i>Update column definitions</i></b></para>
-///     <code source="DataTableSelectionExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableSelectionExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b><i>Update DataTable</i></b></para>
 ///     <para>This adds a checkbox to each row and a checkbox in the header to select all rows.</para>
 ///     <para><b>Reusable Components</b></para>
 ///     <para>Here are some components you can use to build your data tables.</para>
 ///     <para><b><i>Column header</i></b></para>
 ///     <para>Make any column header sortable and hideable.</para>
-///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b><i>Pagination</i></b></para>
 ///     <para>Add pagination controls to your table including page size and selection count.</para>
-///     <code source="DataTablePagination.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTablePagination.cs">https://rask.sh/docs/components/data-table/</code>
 ///     <para><b><i>Column toggle</i></b></para>
 ///     <para>A component to toggle column visibility.</para>
-///     <code source="DataTableViewOptions.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableViewOptions.cs">https://rask.sh/docs/components/data-table/</code>
 /// </remarks>
-/// <page address="/ui/components/data-table" title="Data Table" search="Data Table component in C#, from shadcn/ui"
+/// <page address="/docs/components/data-table" title="Data Table" search="Data Table component in C#, from shadcn/ui"
 ///     description="Powerful table and datagrids. shadcn/ui's Data Table as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public partial class DataTableDemoExample;

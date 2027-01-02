@@ -18,7 +18,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-const string Site = "https://rask.sh/docs/guides/";
+const string Site = "https://rask.sh/docs/";
 const string Origin = "https://rask.sh";
 const string Lessons = "tests/Rask.Tutorial.Tests";
 
@@ -41,7 +41,8 @@ foreach (var bound in texts.SelectMany(static s => Regex.Matches(s.Text, @"AddRa
 }
 
 var every = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
-var pages = every.Where(static p => !p.IsComponent).ToList();
+var pages = every.Where(static p => !p.IsComponent && !p.IsIndex).ToList();
+var index = every.FirstOrDefault(static p => p.IsIndex);
 var components = every.Where(static p => p.IsComponent).OrderBy(static p => p.Name, StringComparer.Ordinal).ToList();
 var kit = new PartsCode(texts.Where(static s => s.File.StartsWith("src/Rask.Ui/", StringComparison.Ordinal) || s.File.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal))
     .OrderBy(static s => !s.File.Contains("/Generated/", StringComparison.Ordinal)).Select(static s => s.Text), problems);
@@ -64,10 +65,22 @@ var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
         .SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
+if (index is not null)
+{
+    // The Introduction, at /docs itself: its text is written as pages/docs.md, which the site draws and publishes as /docs.md, and is no guide of the catalog.
+    written["docs"] = OfType(index);
+}
+
 entries.ForEach(CheckLinks);
 foreach (var place in entries.GroupBy(static e => (Group: e.Said("group"), Order: e.Said("order"))).Where(static p => p.Count() > 1))
 {
     problems.Add($"{string.Join(" and ", place.Select(static e => e.File))} both ask for place {place.Key.Order} of \"{place.Key.Group}\".");
+}
+
+var groupLines = entries.Where(static e => e.Said("groups") is not null).ToList();
+if (groupLines.Count != 1)
+{
+    problems.Add($"Exactly one page says the order of the groups, in a groups=\"A, B, C\" of its <page>; {groupLines.Count} do. A group it does not name stands at the end, by the alphabet.");
 }
 
 var drawn = components.ToDictionary(static p => p.Name, p => p.Name == PageOfCode.Front ? OfType(p) : OfParts(p, p.Said("parts")?.Split(' ') ?? []), StringComparer.Ordinal);
@@ -75,7 +88,7 @@ foreach (var page in components)
 {
     foreach (var gone in Regex.Matches(drawn[page.Name], @"\]\(([\w-]+)\.md\)").Select(static m => m.Groups[1].Value).Where(name => !drawn.ContainsKey(name)))
     {
-        problems.Add($"{page.File}: {Origin}/ui/components/{gone}/ is no page.");
+        problems.Add($"{page.File}: {Origin}/docs/components/{gone}/ is no page.");
     }
 }
 
@@ -818,7 +831,12 @@ string Reference(PageOfCode page, string cref, XElement see)
 // A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
 string Href(string href)
 {
-    if (Regex.Match(href, $"^{Origin}/ui/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
+    if (string.Equals(href, $"{Origin}/docs/components/", StringComparison.Ordinal))
+    {
+        return href;
+    }
+
+    if (Regex.Match(href, $"^{Origin}/docs/components/(?<name>[a-z0-9-]+)/$") is { Success: true } component)
     {
         return component.Groups["name"].Value + ".md";
     }
@@ -829,7 +847,7 @@ string Href(string href)
     }
 
     var file = Path.Combine(root, "docs", page.Groups["address"].Value + ".md");
-    if (!File.Exists(file) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
+    if (!File.Exists(file) && Directory.Exists(Path.Combine(root, "docs")) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
     {
         file = inFolder;
     }
@@ -900,6 +918,8 @@ string Catalog()
             [
 
         """);
+    var groups = (groupLines.FirstOrDefault()?.Said("groups") ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    code.Replace("    // Each at its place in its group's list.\n", $"    /// <summary>The groups in the order the one page that names them says; a group it leaves out stands at the end, by the alphabet.</summary>\n    public static readonly string[] GroupOrder = [{string.Join(", ", groups.Select(Literal))}];\n\n    // Each at its place in its group's list.\n");
     foreach (var page in entries)
     {
         var sentences = Regex.Split(Opening(page.Text), @"(?<=[.!?]) (?=[A-Z<])");
@@ -1007,12 +1027,15 @@ internal sealed record PageOfCode(string Address, string File, string Called, Ty
     // The kit's own first page, whose address is that of its section.
     public const string Front = "introduction";
 
-    // A page of the kit's has its whole address: /ui/components/button.
-    public bool IsComponent => Address.StartsWith('/');
+    // A page of the kit's has its whole address: /docs/components/button.
+    public bool IsComponent => Address.StartsWith('/') && !IsIndex;
 
-    public string Name => !IsComponent ? Called : Address == "/ui/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
+    // The Introduction: the page at the docs' own address.
+    public bool IsIndex => Address == "/docs";
 
-    public string Url => (IsComponent ? "https://rask.sh" + Address : "https://rask.sh/docs/guides/" + Address) + "/";
+    public string Name => !IsComponent ? Called : Address == "/docs/components" ? Front : Address[(Address.LastIndexOf('/') + 1)..];
+
+    public string Url => (IsComponent ? "https://rask.sh" + Address : "https://rask.sh/docs/" + Address) + "/";
 
     public string? Said(string name) => Page.Attribute(name)?.Value;
 }

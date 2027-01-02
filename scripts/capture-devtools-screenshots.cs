@@ -69,6 +69,7 @@ try
     await panel.GetByText("ApiToken=••••").First.WaitForAsync(Within(10000));
     // The selected row's detail pane, down to the release it read from the board.
     await panel.Locator("[data-rask-devtools-reads]").GetByText("TaskBoard").WaitForAsync(Within(10000));
+    await PointerOffTheRows();
     await ScrollTabsIntoView();
     await Shot("tree");
 

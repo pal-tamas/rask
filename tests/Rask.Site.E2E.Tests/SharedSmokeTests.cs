@@ -41,10 +41,16 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
     /// </remarks>
     public const string Docs = "/docs";
 
-    /// <summary>Where the UI tab's pages live: Rask.Old's own docs, one page per component.</summary>
-    public const string UiTab = "/ui";
+    /// <summary>Where the UI tab's pages live: the kit's own docs, one page per component.</summary>
+    public const string UiTab = "/docs/components";
 
     protected abstract string FixtureName { get; }
+
+    // The framework's root error boundary renders its "Something went wrong" shell, a div with the class .rask-error-boundary,
+    // when an error escapes every boundary of a page. It must never stand on a page of the site.
+    protected async Task AssertNoGlobalCrashAsync() =>
+        Assert.Equal(0, await Page.Locator(".rask-error-boundary").CountAsync());
+
     protected abstract string ServerLog { get; }
 
     /// <summary>
@@ -195,9 +201,7 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
     // navigation (on WASM the events coalesce and the later one wins, dropping e.g. a select change).
     protected async Task ClickSidebar(string label)
     {
-        // The filter is a Rask handler (data-rask-on-input). On a prerendered page it is on screen and
-        // typeable before anything is listening, and the keystrokes then go nowhere: the sidebar never
-        // narrows and the link this is looking for never appears. Wait for the runtime first.
+        // The journey goes on as an app's: the link is followed inside the page once the runtime is up, where it comes.
         await WaitForInteractiveAsync();
 
         var filter = Page.Locator(".side-nav .side-nav-search input");

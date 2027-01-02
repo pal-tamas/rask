@@ -44,11 +44,14 @@
   <ItemGroup>
     <!--
       The component kit the panel is drawn with — the APP's copy, not one this package brings. PrivateAssets="all" keeps
-      Rask.Old out of the nuspec: as a dependency it rode into every Release publish of an app that never referenced it,
-      and left a Rask.DevTools entry in deps.json that failed the publish guard. Every `rask new` template
-      references Rask.Old; an app without it gets no devtools and one startup warning (DevToolsUiKit).
+      Rask.Ui out of the nuspec: as a dependency it rides into every Release publish of an app that never referenced it,
+      and leaves a Rask.DevTools entry in deps.json that fails the publish guard. Every `rask new` template
+      references Rask.Ui; an app without it gets no devtools and one startup warning (DevToolsUiKit).
     -->
-    <ProjectReference Include="..\Rask.Old\Rask.Old.csproj" PrivateAssets="all"/>
+    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="all"/>
+    <!-- Only that its task stands on disk before the build of the sheet asks for it. -->
+    <ProjectReference Include="..\Rask.Tailwind\Rask.Tailwind.csproj" ReferenceOutputAssembly="false" PrivateAssets="all"
+                      SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework"/>
     <!-- Emits this assembly's chain entries and the module initializer that registers the panel's [Route] pages. -->
     <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
@@ -177,8 +180,30 @@
           PackagePath="build\Rask.DevTools.targets;buildTransitive\Rask.DevTools.targets"/>
   </ItemGroup>
 
+  <!--
+    The panel's own sheet, compiled into obj/ and embedded: the panel is a document in a frame, and on a WASM page nothing
+    serves a file for it. Embedded from a target, not as a static item: on a clean clone the sheet isn't there yet when
+    the project is read.
+  -->
+  <PropertyGroup Condition=" '$(TargetFramework)' != '' ">
+    <RaskTailwindInput>Styles/panel.css</RaskTailwindInput>
+    <RaskTailwindOutput>obj/$(TargetFramework)/panel.generated.css</RaskTailwindOutput>
+    <RaskTailwindMinify>true</RaskTailwindMinify>
+  </PropertyGroup>
+
   <ItemGroup>
-    <Using Include="Rask.Old"/>
+    <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
   </ItemGroup>
+
+  <Target Name="EmbedRaskDevToolsStylesheet"
+          AfterTargets="_RaskTailwindBuild"
+          BeforeTargets="PrepareResourceNames"
+          Condition=" '$(TargetFramework)' != '' AND '$(DesignTimeBuild)' != 'true' ">
+    <Error Condition="!Exists('$(RaskTailwindOutput)')"
+           Text="Rask.DevTools: $(RaskTailwindOutput) was not produced. The panel's sheet is compiled from $(RaskTailwindInput); without it every tab is unstyled."/>
+    <ItemGroup>
+      <EmbeddedResource Include="$(RaskTailwindOutput)" LogicalName="Rask.DevTools.panel.css"/>
+    </ItemGroup>
+  </Target>
 
 </Project>

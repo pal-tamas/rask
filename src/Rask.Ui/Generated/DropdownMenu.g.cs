@@ -207,7 +207,7 @@ public sealed partial class UiDropdownMenuRadioItem : UiMenuRadioItem
 
 /// <summary>Displays a menu to the user — such as a set of actions or functions — triggered by a button.</summary>
 /// <remarks>
-///     <code source="DropdownMenuDemoExample.cs">https://rask.sh/ui/components/dropdown-menu/</code>
+///     <code source="DropdownMenuDemoExample.cs">https://rask.sh/docs/components/dropdown-menu/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.DropdownMenu[
@@ -257,38 +257,38 @@ public sealed partial class UiDropdownMenuRadioItem : UiMenuRadioItem
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
 ///     <para>A basic dropdown menu with labels and separators.</para>
-///     <code source="DropdownMenuBasicExample.cs">https://rask.sh/ui/components/dropdown-menu/#basic</code>
+///     <code source="DropdownMenuBasicExample.cs">https://rask.sh/docs/components/dropdown-menu/#basic</code>
 ///     <para><b>Submenu</b></para>
 ///     <para>Use <c>DropdownMenuSub</c> to nest secondary actions.</para>
-///     <code source="DropdownMenuSubmenuExample.cs">https://rask.sh/ui/components/dropdown-menu/#submenu</code>
+///     <code source="DropdownMenuSubmenuExample.cs">https://rask.sh/docs/components/dropdown-menu/#submenu</code>
 ///     <para><b>Shortcuts</b></para>
 ///     <para>Add <c>DropdownMenuShortcut</c> to show keyboard hints.</para>
-///     <code source="DropdownMenuShortcutsExample.cs">https://rask.sh/ui/components/dropdown-menu/#shortcuts</code>
+///     <code source="DropdownMenuShortcutsExample.cs">https://rask.sh/docs/components/dropdown-menu/#shortcuts</code>
 ///     <para><b>Icons</b></para>
 ///     <para>Combine icons with labels for quick scanning.</para>
-///     <code source="DropdownMenuIconsExample.cs">https://rask.sh/ui/components/dropdown-menu/#icons</code>
+///     <code source="DropdownMenuIconsExample.cs">https://rask.sh/docs/components/dropdown-menu/#icons</code>
 ///     <para><b>Checkboxes</b></para>
 ///     <para>Use <c>DropdownMenuCheckboxItem</c> for toggles.</para>
-///     <code source="DropdownMenuCheckboxesExample.cs">https://rask.sh/ui/components/dropdown-menu/#checkboxes</code>
+///     <code source="DropdownMenuCheckboxesExample.cs">https://rask.sh/docs/components/dropdown-menu/#checkboxes</code>
 ///     <para><b>Checkboxes Icons</b></para>
 ///     <para>Add icons to checkbox items.</para>
-///     <code source="DropdownMenuCheckboxesIconsExample.cs">https://rask.sh/ui/components/dropdown-menu/#checkboxes-icons</code>
+///     <code source="DropdownMenuCheckboxesIconsExample.cs">https://rask.sh/docs/components/dropdown-menu/#checkboxes-icons</code>
 ///     <para><b>Radio Group</b></para>
 ///     <para>Use <c>DropdownMenuRadioGroup</c> for exclusive choices.</para>
-///     <code source="DropdownMenuRadioGroupExample.cs">https://rask.sh/ui/components/dropdown-menu/#radio-group</code>
+///     <code source="DropdownMenuRadioGroupExample.cs">https://rask.sh/docs/components/dropdown-menu/#radio-group</code>
 ///     <para><b>Radio Icons</b></para>
 ///     <para>Show radio options with icons.</para>
-///     <code source="DropdownMenuRadioIconsExample.cs">https://rask.sh/ui/components/dropdown-menu/#radio-icons</code>
+///     <code source="DropdownMenuRadioIconsExample.cs">https://rask.sh/docs/components/dropdown-menu/#radio-icons</code>
 ///     <para><b>Destructive</b></para>
 ///     <para>Use <c>.Destructive</c> for irreversible actions.</para>
-///     <code source="DropdownMenuDestructiveExample.cs">https://rask.sh/ui/components/dropdown-menu/#destructive</code>
+///     <code source="DropdownMenuDestructiveExample.cs">https://rask.sh/docs/components/dropdown-menu/#destructive</code>
 ///     <para><b>Avatar</b></para>
 ///     <para>An account switcher dropdown triggered by an avatar.</para>
-///     <code source="DropdownMenuAvatarExample.cs">https://rask.sh/ui/components/dropdown-menu/#avatar</code>
+///     <code source="DropdownMenuAvatarExample.cs">https://rask.sh/docs/components/dropdown-menu/#avatar</code>
 ///     <para><b>Complex</b></para>
 ///     <para>A richer example combining groups, icons, and submenus.</para>
-///     <code source="DropdownMenuComplexExample.cs">https://rask.sh/ui/components/dropdown-menu/#complex</code>
+///     <code source="DropdownMenuComplexExample.cs">https://rask.sh/docs/components/dropdown-menu/#complex</code>
 /// </remarks>
-/// <page address="/ui/components/dropdown-menu" title="Dropdown Menu" parts="DropdownMenu DropdownMenuTrigger DropdownMenuContent DropdownMenuGroup DropdownMenuLabel DropdownMenuItem DropdownMenuSub DropdownMenuSubTrigger DropdownMenuSubContent DropdownMenuCheckboxItem DropdownMenuRadioGroup DropdownMenuRadioItem DropdownMenuSeparator DropdownMenuShortcut" shares="UiBlock" search="Dropdown Menu component in C#, from shadcn/ui"
+/// <page address="/docs/components/dropdown-menu" title="Dropdown Menu" parts="DropdownMenu DropdownMenuTrigger DropdownMenuContent DropdownMenuGroup DropdownMenuLabel DropdownMenuItem DropdownMenuSub DropdownMenuSubTrigger DropdownMenuSubContent DropdownMenuCheckboxItem DropdownMenuRadioGroup DropdownMenuRadioItem DropdownMenuSeparator DropdownMenuShortcut" shares="UiBlock" search="Dropdown Menu component in C#, from shadcn/ui"
 ///     description="Displays a menu to the user — such as a set of actions or functions — triggered by a button. In C#, with live examples of each use and every step it takes." />
 public partial class UiDropdownMenu;

@@ -325,7 +325,7 @@ dotnet_diagnostic.S3878.severity = none
 [src/**.cs]
 dotnet_diagnostic.CA1716.severity = none
 
-# Every test is named as a sentence: what it proves, in words joined by underscores (RASK116, https://rask.sh/docs/guides/diagnostics/).
+# Every test is named as a sentence: what it proves, in words joined by underscores (RASK116, https://rask.sh/docs/diagnostics/).
 # It ships off; Directory.Build.targets gives each *.Tests project the analyzer, and this makes it an error.
 [tests/**.cs]
 dotnet_diagnostic.RASK116.severity = error

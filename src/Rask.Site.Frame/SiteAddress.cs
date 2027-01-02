@@ -13,10 +13,22 @@ public static class SiteAddress
     public const string Docs = "/docs";
 
     /// <summary>The kit's components.</summary>
-    public const string Components = "/ui/components";
+    public const string Components = "/docs/components";
+
+    /// <summary>The kit's charts.</summary>
+    public const string Charts = Components + "/area-charts";
+
+    /// <summary>What the search reads: every page's title, group and address, written when the site is published.</summary>
+    public const string SearchIndex = "/search.json";
+
+    /// <summary>The id of the left menu's element, which the bar's menu button names.</summary>
+    public const string MenuElement = "site-menu";
+
+    /// <summary>The id of the bar's links on a phone, for a page without the left menu.</summary>
+    public const string TabsElement = "site-tabs";
 
     /// <summary>A guide.</summary>
-    public static string Guide(string slug) => Docs + "/guides/" + slug;
+    public static string Guide(string slug) => Docs + "/" + slug;
 
     /// <summary>As a link carries it: under the site's base, with the slash the host answers at. The browser loads it.</summary>
     public static RouteUrl Link(string path) => LiveOptions.PathBase + PageMeta.CanonicalPath(path);

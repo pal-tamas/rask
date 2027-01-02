@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 using Rask.Tests.Shared;
+using Rask.TestSupport;
+using Rask.Values;
 
 namespace Rask.Jobs.Tests;
 
@@ -127,6 +129,27 @@ public sealed class JobsTestDatabaseTests : IDisposable
 
         Assert.Same(jobs, database.Jobs);
         jobs.Enqueued<PrintLabel>().Once();
+    }
+
+    // The write RASK187 tells to make in place of a raw one: the rows the query matches, stamped as a save stamps them.
+    [Fact]
+    public async Task The_jobs_a_query_matches_are_changed_in_one_statement()
+    {
+        var now = new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
+        await using var database = await Start();
+        database.Context.AddRange(
+            Job.For("print", "{}", Moment.Create(now.UtcDateTime), "labels"),
+            Job.For("print", "{}", Moment.Create(now.UtcDateTime), "invoices"));
+        await database.Context.SaveChangesAsync(Ct);
+        using var clock = AmbientClock.Use(new ManualClock(now.AddDays(2)));
+
+        var changed = await Job.Where(j => j.Lane == "labels").ExecuteUpdate(s => s.SetProperty(j => j.Error, "no printer"), Ct);
+
+        Assert.Equal(1, changed);
+        var rows = await Job.All;
+        Assert.Equal(["no printer"], rows.Where(j => j.Lane == "labels").Select(j => j.Error));
+        Assert.Equal(Moment.Create(now.AddDays(2).UtcDateTime), rows.Single(j => j.Lane == "labels").UpdatedAt);
+        Assert.Equal([null], rows.Where(j => j.Lane == "invoices").Select(j => j.Error));
     }
 
     [Fact]

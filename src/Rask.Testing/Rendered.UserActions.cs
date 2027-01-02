@@ -61,7 +61,7 @@ public partial class Rendered
     {
         ArgumentNullException.ThrowIfNull(text);
         Await(root => VisibleText(root).Contains(text, StringComparison.Ordinal), () =>
-            $"Expected the page to show \"{text}\" within {Seconds(Patience)}. It shows:\n  {VisibleText(Root)}");
+            $"Expected the page to show \"{text}\" within {Seconds(Patience)}. It shows:\n  {VisibleText(Root)}{UnseenText(text)}");
         return new Showing(this, text);
     }
 
@@ -155,8 +155,8 @@ public partial class Rendered
         public void In(string region)
         {
             var (on, shown) = (page, text);
-            on.Await(root => VisibleText(Region(root, region)).Contains(shown, StringComparison.Ordinal), () =>
-                $"Expected \"{region}\" to show \"{shown}\". It shows:\n  {VisibleText(Region(on.Root, region))}");
+            on.Await(root => on.VisibleText(on.Region(root, region)).Contains(shown, StringComparison.Ordinal), () =>
+                $"Expected \"{region}\" to show \"{shown}\". It shows:\n  {on.VisibleText(on.Region(on.Root, region))}");
         }
     }
 
@@ -164,12 +164,12 @@ public partial class Rendered
 
     private static readonly string[] FieldTags = ["input", "textarea", "select"];
 
-    internal HtmlNode Field(string label)
+    internal HtmlNode Field(string label, bool seen = true)
     {
-        var root = Root;
-        var fields = root.DescendantsAndSelf().Where(IsField).ToList();
+        var all = seen ? _parts.Seen(Root).ToList() : [.. Root.DescendantsAndSelf()];
+        var fields = all.Where(IsField).ToList();
 
-        var byLabel = root.DescendantsAndSelf()
+        var byLabel = all
             .Where(n => string.Equals(n.Tag, "label", StringComparison.Ordinal) && Same(NamingText(n), label))
             .Select(l => l.Attribute("for") is { } id
                 ? fields.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
@@ -185,16 +185,16 @@ public partial class Rendered
         {
             1 => byLabel[0],
             0 => throw new PageException(
-                $"No field is labelled \"{label}\". The fields on the page are: {Describe(fields.Select(FieldName))}."),
+                $"No field is labelled \"{label}\"{(seen ? Unseen(() => Field(label, seen: false)) : "")}. The fields on the page are: {Describe(fields.Select(FieldName))}."),
             _ => throw new PageException($"{byLabel.Count} fields are labelled \"{label}\" — give them different labels."),
         };
     }
 
-    private static HtmlNode Region(HtmlNode root, string name)
+    private HtmlNode Region(HtmlNode root, string name)
     {
         // The smallest container that is named by the region — its aria-label, a heading, legend, caption or label
         // inside it — or, for a row or a list item, that simply contains the text.
-        var regions = root.DescendantsAndSelf()
+        var regions = _parts.Seen(root)
             .Where(n => n.Tag is "section" or "article" or "form" or "fieldset" or "dialog" or "table" or "ul" or "ol" or "nav"
                             or "aside" or "main" or "header" or "footer" or "tr" or "li" or "div"
                         && (Same(n.Attribute("aria-label"), name)
@@ -212,23 +212,57 @@ public partial class Rendered
     private HtmlNode Target(string text, string? region)
     {
         var scope = region is null ? Root : Region(Root, region);
-        var candidates = scope.DescendantsAndSelf().Where(IsClickable).ToList();
-        var matches = candidates
-            .Where(n => Same(n.TextContent, text) || Same(n.Attribute("aria-label"), text) || Same(n.Attribute("value"), text)
-                        || Same(n.Attribute("title"), text))
-            .ToList();
+        var candidates = _parts.Seen(scope).Where(IsClickable).ToList();
+        var matches = candidates.Where(Says).ToList();
+        if (matches.Count == 0)
+        {
+            // By its label, as a reader reaches it: the field of a list, and the button that stands for a select.
+            matches = [.. _parts.Seen(scope).Where(n => n.Attribute("role") is "combobox" && IsLabelled(n, text))];
+        }
 
         return matches.Count switch
         {
             1 => matches[0],
             0 => throw new PageException(
-                $"Nothing clickable says \"{text}\"{(region is null ? "" : $" in \"{region}\"")}. "
+                $"Nothing clickable says \"{text}\"{(region is null ? "" : $" in \"{region}\"")}"
+                + $"{Unseen(scope.DescendantsAndSelf().Where(n => IsClickable(n) && Says(n)))}. "
                 + $"What can be clicked: {Describe(candidates.Select(ClickableName))}."),
             _ => throw new PageException(
                 $"Clicking \"{text}\" found {matches.Count}: {Describe(matches.Select(n => n.Path()))}. "
                 + $"Say which with .In(\"…\") — e.g. page.Click(\"{text}\").In(\"{Nearest(matches[0])}\")."),
         };
+
+        bool Says(HtmlNode n) =>
+            Same(n.TextContent, text) || Same(n.Attribute("aria-label"), text) || Same(n.Attribute("value"), text) || Same(n.Attribute("title"), text);
     }
+
+    private bool IsLabelled(HtmlNode control, string text) => _parts.Seen(Root).Any(n =>
+        ((n.Tag is "label" && control.Id is { } id && string.Equals(n.Attribute("for"), id, StringComparison.Ordinal))
+         || (n.Id is { Length: > 0 } own && (control.Attribute("aria-labelledby")?.Split(' ').Contains(own, StringComparer.Ordinal) ?? false)))
+        && Same(NamingText(n), text));
+
+    // Where what was looked for stands all the same: in the markup, in a part a reader has to open first.
+    private string Unseen(IEnumerable<HtmlNode> matches) =>
+        matches.Select(_parts.ClosedAround).FirstOrDefault(static closed => closed is not null) is { } closed
+            ? $" that a reader sees: it stands in {OpenParts.Describe(Root, closed, ClickableName)}"
+            : "";
+
+    private string Unseen(Func<HtmlNode> match)
+    {
+        try
+        {
+            return Unseen([match()]);
+        }
+        catch (PageException)
+        {
+            return "";
+        }
+    }
+
+    private string UnseenText(string text) =>
+        Root.DescendantsAndSelf().LastOrDefault(node => _parts.ClosedAround(node) is not null && Normalize(node.TextContent).Contains(text, StringComparison.Ordinal)) is { } unseen
+            ? $"\nNobody sees \"{text}\" yet: it stands in {OpenParts.Describe(Root, _parts.ClosedAround(unseen)!, ClickableName)}."
+            : "";
 
     // ---- doing things -----------------------------------------------------------------------------------------
 
@@ -236,6 +270,15 @@ public partial class Rendered
     // what was typed, picked or ticked is kept, and goes ahead of the next click — or of a control that does
     // speak at once. So a test that reads the model straight after typing fails as the page would.
     private readonly List<(string Label, string Payload)> _waiting = [];
+
+    // What the browser opened and closed by itself: a reader sees what is open, and the markup holds what is closed too.
+    private readonly OpenParts _parts = new() { SeesClosed = ReadsMarkup };
+
+    /// <summary>Whether every page of this test run finds what is closed too: a suite that tests the markup itself says so once.</summary>
+    internal static bool ReadsMarkup { get; set; }
+
+    /// <summary>This page finds what is closed too.</summary>
+    internal void SeeClosed() => _parts.SeesClosed = true;
 
     private static bool WaitsForAction(HtmlNode field) =>
         string.Equals(field.Attribute("data-rask-bind-on"), "action", StringComparison.Ordinal);
@@ -253,14 +296,23 @@ public partial class Rendered
         {
             var (label, payload) = _waiting[0];
             _waiting.RemoveAt(0);
-            await Raise(Field(label), "change", payload).ConfigureAwait(false);
+            // A field typed into stands where it stood, in a window closed since too.
+            var field = label.StartsWith(HeldBy, StringComparison.Ordinal) ? OpenParts.At(Root, label[HeldBy.Length..]) : Field(label, seen: false);
+            if (field is not null)
+            {
+                await Raise(field, "change", payload).ConfigureAwait(false);
+            }
         }
     }
 
+    // A hidden field the runtime writes for the reader has no label: it is known by where it stands.
+    private const string HeldBy = "\0";
+
     // A reader can do nothing to a control drawn disabled, and the page refuses what is sent for one all the same: a test
     // that went on would read its own text back as lost, or a save as made. What the control is in says why it is disabled.
-    private static void MustTake(HtmlNode control, string what)
+    private void MustTake(HtmlNode control, string what)
     {
+        MustReach(control, what);
         if (control.Attributes.ContainsKey("disabled"))
         {
             throw new PageException($"{what} is disabled, so a reader cannot use it.");
@@ -274,6 +326,28 @@ public partial class Rendered
         }
     }
 
+    // Seen, and out of reach: a part that is inert, or the page behind an open window.
+    internal void MustReach(HtmlNode control, string what)
+    {
+        if (!_parts.SeesClosed && OpenParts.Around(control).Any(static around => around.Attributes.ContainsKey("inert")))
+        {
+            throw new PageException($"{what} is in an inert part of the page, so a reader sees it and cannot use it.");
+        }
+
+        if (_parts.WindowBefore(Root, control) is { } window)
+        {
+            throw new PageException($"{what} is behind the open window {WindowName(window)}, so a reader cannot use it before closing that.");
+        }
+    }
+
+    private static string WindowName(HtmlNode window)
+    {
+        var title = window.Attribute("aria-labelledby") is { } id
+            ? window.DescendantsAndSelf().FirstOrDefault(n => string.Equals(n.Id, id, StringComparison.Ordinal))?.TextContent
+            : window.Attribute("aria-label");
+        return title is null ? window.Path() : $"\"{Normalize(title)}\"";
+    }
+
     private async Task Enter(HtmlNode field, string text, string label)
     {
         MustTake(field, $"The field \"{label}\"");
@@ -282,6 +356,7 @@ public partial class Rendered
             throw new PageException($"The field \"{label}\" is read-only, so a reader cannot type into it.");
         }
 
+        _parts.Typed(Root, field);
         if (WaitsForAction(field))
         {
             Keep(label, Payload(text));
@@ -292,7 +367,8 @@ public partial class Rendered
         field = Field(label);
         var input = await Raise(field, "input", Payload(text)).ConfigureAwait(false);
         var change = await Raise(Field(label), "change", Payload(text)).ConfigureAwait(false);
-        if (!input && !change)
+        var pause = Field(label) is var still && await Raise(still, "pause", Payload(text)).ConfigureAwait(false); // a search the runtime holds until the typing rests
+        if (!input && !change && !pause && !OpenParts.IsListField(still))
         {
             throw new PageException(
                 $"The field \"{label}\" has no input or change handler, so typing into it changes nothing. Bind it — "
@@ -358,8 +434,12 @@ public partial class Rendered
         {
             MustTake(target, $"\"{text}\"");
         }
+        else
+        {
+            MustReach(target, $"\"{text}\"");
+        }
 
-        if (await Raise(target, "click", null).ConfigureAwait(false))
+        if (await Pressed(target).ConfigureAwait(false))
         {
             return;
         }
@@ -379,10 +459,96 @@ public partial class Rendered
             state.Path = url.Path;
             state.Query = url.Query;
             Render();
+            _parts.Navigated(Root);
             return;
         }
 
         throw new PageException($"Nothing handles a click on \"{text}\" — it has no click handler, submits no form and links nowhere.");
+    }
+
+    // A press: what the browser does of it by itself is done first, the click handler runs, and then the page hears what was opened or closed.
+    // True when anything took it.
+    internal async Task<bool> Pressed(HtmlNode target)
+    {
+        var (moves, acts) = _parts.Press(Root, target);
+        var handled = await Raise(target, "click", null).ConfigureAwait(false);
+        foreach (var move in moves)
+        {
+            await Tell(move).ConfigureAwait(false);
+        }
+
+        await AskForRows(moves).ConfigureAwait(false);
+        return handled || acts;
+    }
+
+    // A list tells the page that it is opened, which reads rows a save has left old; one in a panel that was shut that the panel is open, which
+    // reads its first ones (rask-hooks/list.ts).
+    private async Task AskForRows(List<OpenParts.Move> moves)
+    {
+        var opened = moves.Where(static move => move.Opened).Select(move => OpenParts.At(Root, move.Part)).OfType<HtmlNode>()
+            .Select(static part => OpenParts.Around(part).FirstOrDefault(static around => around.Attributes.ContainsKey("data-rask-list"))).OfType<HtmlNode>()
+            .SelectMany(static list => list.DescendantsAndSelf()).FirstOrDefault(static node => node.Attributes.ContainsKey("data-rask-list-opens"));
+        if (opened is not null)
+        {
+            await Raise(opened, "input", Payload("1")).ConfigureAwait(false);
+        }
+
+        // Each once: a page that answers nothing has it waiting still.
+        for (var at = 0; Waiting().Skip(at).FirstOrDefault() is { } waiting;)
+        {
+            var before = Waiting().Count;
+            await Raise(waiting, "input", Payload("1")).ConfigureAwait(false);
+            at += Waiting().Count < before ? 0 : 1;
+        }
+
+        List<HtmlNode> Waiting() =>
+            [.. Root.DescendantsAndSelf().Where(node => node.Attributes.ContainsKey("data-rask-list-shut") && _parts.ClosedAround(node) is null)];
+    }
+
+    // As the runtime tells the page: the field that holds the choice, a window's own word of being open, `toggle`, and `close`.
+    private async Task Tell(OpenParts.Move move)
+    {
+        if (move.Field is { } holds)
+        {
+            await Write(holds, move.FieldSays!).ConfigureAwait(false);
+            return;
+        }
+
+        if (OpenParts.At(Root, move.Part)?.Children.FirstOrDefault(static child => child.Attributes.ContainsKey("data-rask-modal-shown")) is { } shown)
+        {
+            await Raise(shown, "change", Payload(move.Opened ? "true" : "false")).ConfigureAwait(false);
+        }
+
+        var (before, after) = move.Opened ? ("closed", "open") : ("open", "closed");
+        if (OpenParts.At(Root, move.Part) is { } moved)
+        {
+            await Raise(moved, "toggle", $$"""{"type":"toggle","oldState":"{{before}}","newState":"{{after}}"}""").ConfigureAwait(false);
+        }
+
+        if (!move.Opened && OpenParts.At(Root, move.Part) is { Tag: "dialog" } closed)
+        {
+            await Raise(closed, "close", null).ConfigureAwait(false);
+        }
+    }
+
+    private async Task Write(string key, string word)
+    {
+        if (OpenParts.At(Root, key) is not { } field)
+        {
+            return;
+        }
+
+        if (WaitsForAction(field))
+        {
+            Keep(HeldBy + key, Payload(word));
+            return;
+        }
+
+        await Raise(field, "input", Payload(word)).ConfigureAwait(false);
+        if (OpenParts.At(Root, key) is { } still)
+        {
+            await Raise(still, "change", Payload(word)).ConfigureAwait(false);
+        }
     }
 
     // True when the element had a handler for the event, which then ran.
@@ -524,10 +690,13 @@ public partial class Rendered
     private static bool Same(string? actual, string expected) =>
         actual is not null && string.Equals(Normalize(actual).TrimEnd('*', ':', ' '), expected, StringComparison.Ordinal);
 
-    private static string VisibleText(HtmlNode root) =>
-        Normalize(string.Concat(root.DescendantsAndSelf()
+    private string VisibleText(HtmlNode root) =>
+        Normalize(string.Concat(_parts.Seen(root)
             .Where(n => n.Tag is not ("script" or "style" or "template") && !Ancestors(n).Any(a => a.Tag is "script" or "style" or "template"))
             .Select(n => n.Text + " ")));
+
+    // The text of an element as it stands, without what is closed in it.
+    private string SeenContent(HtmlNode node) => node.ContentWhere(child => _parts.ClosedAround(child) is null);
 
     // What a label names its field by, as assistive tech reads it: a part marked aria-hidden — a "Required" badge
     // beside it — is not part of the name.

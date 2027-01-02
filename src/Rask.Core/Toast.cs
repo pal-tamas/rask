@@ -9,16 +9,17 @@ namespace Rask.Core;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Where toasts stand and
-///         for how long is said once, in <c>Rask:Toasts</c> or <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
+///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Rask draws it plainly at the
+///         bottom of the page; an app that draws with Rask.Ui writes <c>Ui.Toaster</c> once in its layout, and says there where toasts stand and for how long:
+///         <c>Ui.Toaster.Position(Ui.ToasterPosition.TopCenter).Timeout(8.Seconds)</c>.
 ///     </para>
-///     <code source="BuiltInToastDemo.cs">https://rask.sh/docs/guides/toasts/</code>
+///     <code source="BuiltInToastDemo.cs">https://rask.sh/docs/toasts/</code>
 ///     <para><b>What the app says by itself</b></para>
 ///     <para>
-///         A <see href="https://rask.sh/docs/guides/refusals/">refusal</see> that a handler lets through is a toast with its sentence, and a
+///         A <see href="https://rask.sh/docs/refusals/">refusal</see> that a handler lets through is a toast with its sentence, and a
 ///         handler that fails is one with a reference for the log. Neither is yours to write.
 ///     </para>
-///     <code source="RefusedHandlerDemo.cs">https://rask.sh/docs/guides/toasts/</code>
+///     <code source="RefusedHandlerDemo.cs">https://rask.sh/docs/toasts/</code>
 ///     <para><b>A look of your own</b></para>
 ///     <para>Place a <c>ToastOutlet</c> in the layout: it draws every toast from then on.</para>
 ///     <code><![CDATA[
@@ -83,7 +84,7 @@ public static class Toast
     /// <remarks>
     ///     <para>
     ///         A failure is thrown on, so what comes after the call doesn't run, and it is logged as from any handler, with no second toast. A
-    ///         <see href="https://rask.sh/docs/guides/refusals/">refusal</see> says its own sentence, where it says it always, in place of <c>error</c>.
+    ///         <see href="https://rask.sh/docs/refusals/">refusal</see> says its own sentence, where it says it always, in place of <c>error</c>.
     ///     </para>
     ///     <para>The work goes on when the reader leaves the page. The toast goes with the page, and the next one says nothing of it.</para>
     /// </remarks>

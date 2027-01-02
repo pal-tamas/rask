@@ -26,7 +26,7 @@ namespace Rask.Server.Diagnostics;
 ///         Why a tab showed "Reconnecting…" or reloaded: set <c>Rask.Live</c> to <c>Debug</c> for the time you look. Every
 ///         connection and session then logs its opening, attaching, closing and removal, numbered so you can pair them, and never
 ///         a cookie or a value. A close by <c>client</c> with 1001 is a tab going away; one by <c>timeout</c> is a safety cap.
-///         Turn it off again: it is a line for every connection. <see href="https://rask.sh/docs/guides/logging/">The log</see>
+///         Turn it off again: it is a line for every connection. <see href="https://rask.sh/docs/logging/">The log</see>
 ///         keeps the same lines in a database of their own.
 ///     </para>
 ///     <para><b>Metrics</b></para>

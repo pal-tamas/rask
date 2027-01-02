@@ -14,7 +14,7 @@ public sealed class Box
     public string? Colour { get; set; }
 }
 
-public sealed partial class SelectTests : ComponentTest
+public sealed partial class SelectTests : MarkupTest
 {
     private readonly Box _box = new();
 
@@ -43,6 +43,39 @@ public sealed partial class SelectTests : ComponentTest
         Assert.Equal(["No lid", "Very small", "Large"], Rows(page));
         Assert.Null(_box.Lid);
         Assert.Equal("No lid", page.TextOf("[data-slot=\"select-value\"]"));
+    }
+
+    // A filter over what the rows hold: a first row that chooses nothing, and the chosen one named though no row holds it any more.
+    [Fact]
+    public async Task Rows_of_a_source_are_asked_for_and_the_chosen_one_is_named_wherever_it_stands()
+    {
+        var companies = new Companies(120);
+        companies.Archived.Add(7);
+        var order = new Freight { Company = 7 };
+        var page = Render(() => Ui.Select.Bind(() => order.Company).Placeholder("All").Items(companies.Source()));
+        var (held, first) = (page.TextOf("[data-slot=\"select-value\"]"), Rows(page)[..4]);
+
+        await page.On($"[data-rask-list-text=\"{Companies.NameOf(2)}\"]").Click();
+        var chosen = order.Company;
+        await page.On("[data-rask-list-text=\"All\"]").Click();
+
+        Assert.Equal(Companies.NameOf(7), held);
+        Assert.Equal(["All", Companies.NameOf(7), Companies.NameOf(1), Companies.NameOf(2)], first);
+        Assert.Equal((2, null), (chosen, order.Company));
+        Assert.Equal(("", 0, 49, "7"), Assert.Single(companies.Asked)); // the row that chooses nothing is one of the page's fifty
+    }
+
+    [Fact]
+    public async Task A_source_goes_on_where_its_last_page_ended()
+    {
+        var companies = new Companies(120);
+        var order = new Freight();
+        var page = Render(() => Ui.Select.Bind(() => order.Company).Items(companies.Source()));
+
+        await page.On("[data-rask-list-window]").Raise("scroll", """{"target":{"scrollTop":3000,"clientHeight":252,"scrollHeight":3388}}""");
+
+        Assert.Equal((49, "121"), (companies.Asked[1].Skip, page.FindAll("[role=\"option\"]")[0].Attribute("aria-setsize")));
+        Assert.Contains(Companies.NameOf(109), Rows(page));
     }
 
     [Fact]

@@ -42,8 +42,8 @@ public sealed partial class DepotUpdatePage : Component
     protected override Component? Render() =>
         Ui.Sheet[
             Ui.SheetHeader[Ui.SheetTitle["Change depot"]],
-            Form.Model(Model).OnSubmit(static _ => Task.CompletedTask).Saved("The depot is saved.")[r => [
-                Ui.FieldGroup[
+            Form.Model(Model).OnSubmit(static _ => Task.CompletedTask)[r => [
+                Ui.FieldGroup.Class("px-4")[
                     Ui.Field.Bind(() => r.Name),
                     Ui.Field.Bind(() => r.Town)[Ui.Combobox.Items(new FiltersPage.Rows("Town"))]],
                 Ui.SheetFooter[Ui.Button.Submit["Save"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]]]];

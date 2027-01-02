@@ -5,5 +5,5 @@ namespace Rask;
 // alone or is no C# spells the whole address, and is checked the same way.
 internal static class DocsSite
 {
-    public const string Guides = "https://rask.sh/docs/guides/";
+    public const string Guides = "https://rask.sh/docs/";
 }

@@ -50,6 +50,41 @@ public class HandlerAuthorizationGeneratorTests
         Assert.Empty(output.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
     }
 
+    // The library's own methods are known by its metadata alone: its page's [Authorize] holds wherever the app calls it.
+    [Theory]
+    [InlineData("page.Remove(3)")]
+    [InlineData("page?.Remove(3)")]
+    public void A_call_to_a_referenced_librarys_component_method_with_authorize_is_intercepted(string call)
+    {
+        var library = CSharpCompilation.Create(
+            "Library",
+            [CSharpSyntaxTree.ParseText("""
+                using Microsoft.AspNetCore.Authorization;
+                using Rask.Core;
+
+                namespace Library;
+
+                public class ListPage : Component
+                {
+                    protected override Component? Render() => null;
+
+                    [Authorize(Roles = "admin")]
+                    public void Remove(int id) { }
+                }
+                """, cancellationToken: TestContext.Current.CancellationToken)],
+            GeneratorDriverFixture.BuildReferences(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        using var image = new MemoryStream();
+        Assert.True(library.Emit(image, cancellationToken: TestContext.Current.CancellationToken).Success);
+
+        var (generated, output) = Run(
+            "public static class App { public static void Clicked(Library.ListPage page) => " + call + "; }",
+            references: [MetadataReference.CreateFromImage(image.ToArray())]);
+
+        Assert.Contains("global::Rask.Core.Authorization.HandlerAccess.DemandNow(Method", generated, StringComparison.Ordinal);
+        Assert.Empty(Errors(output));
+    }
+
     [Fact]
     public void A_method_without_authorize_is_not_intercepted()
     {
@@ -176,7 +211,7 @@ public class HandlerAuthorizationGeneratorTests
         var (generated, output) = Run(
             source,
             [new Rask.Batteries.Generators.ReadModelGenerator()],
-            "Rask.Data", "Microsoft.EntityFrameworkCore");
+            null, "Rask.Data", "Microsoft.EntityFrameworkCore");
 
         Assert.Contains("global::Haul.Data.CompanyRead @company, global::Haul.Data.CompanyRead? @other", generated, StringComparison.Ordinal);
         Assert.Contains("typeof(global::Haul.Data.CompanyRead), typeof(global::Haul.Data.CompanyRead)", generated, StringComparison.Ordinal);
@@ -311,14 +346,15 @@ public class HandlerAuthorizationGeneratorTests
 
     // The generated file, and the compilation it joins with interceptors switched on as Rask.Core.targets does.
     // Other generators may run beside it, as Rask.Data's read faces do: none sees what another writes.
-    private static GuardedRun Run(string source, IIncrementalGenerator[]? beside = null, params string[] assemblies)
+    private static GuardedRun Run(
+        string source, IIncrementalGenerator[]? beside = null, MetadataReference[]? references = null, params string[] assemblies)
     {
         var options = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Rask.Generated.Authorization")]);
         var compilation = CSharpCompilation.Create(
             "TestAssembly",
             [CSharpSyntaxTree.ParseText(source, options, "Page.cs")],
-            [.. GeneratorDriverFixture.BuildReferences(), .. assemblies.Select(GeneratorDriverFixture.AssemblyReference)],
+            [.. GeneratorDriverFixture.BuildReferences(), .. references ?? [], .. assemblies.Select(GeneratorDriverFixture.AssemblyReference)],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         IIncrementalGenerator[] generators = [new HandlerAuthorizationGenerator(), .. beside ?? []];

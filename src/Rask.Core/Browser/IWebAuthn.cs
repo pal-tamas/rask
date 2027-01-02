@@ -8,14 +8,14 @@ namespace Rask.Core.Browser;
 ///     <para>
 ///         For the accounts of your own app you do not need this: <c>User.AddPasskey("Laptop")</c> and
 ///         <c>User.SignInWithPasskey()</c> do both ends. See
-///         <see href="https://rask.sh/docs/guides/authentication/#passkeys">Passkeys</see>. Use <c>IWebAuthn</c> when the relying
+///         <see href="https://rask.sh/docs/authentication/#passkeys">Passkeys</see>. Use <c>IWebAuthn</c> when the relying
 ///         party is somebody else's server, or when you check the ceremony yourself.
 ///     </para>
 ///     <para>
 ///         Inject it through the constructor and call it from a button's handler, since a browser asks for a passkey only after a
 ///         press. <c>Create</c> registers a new passkey and <c>Get</c> signs in with one, each returning what to send to your backend
 ///         as base64url strings. A reader who cancels, or a prompt that times out, returns <c>null</c>. It runs
-///         <see href="https://rask.sh/docs/guides/browser-apis/">live among the browser demos</see>.
+///         <see href="https://rask.sh/docs/browser-apis/">live among the browser demos</see>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

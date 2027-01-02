@@ -33,6 +33,6 @@ public sealed class SalesTests
 
 Changing the product inside `Order.Create`. One save changes one aggregate; the event is how a change reaches the next one.
 
-Next: [the database in production](https://rask.sh/docs/guides/08-production-sqlite/). More:
-[events](https://rask.sh/docs/guides/outbox/).
+Next: [the database in production](https://rask.sh/docs/08-production-sqlite/). More:
+[events](https://rask.sh/docs/outbox/).
 */

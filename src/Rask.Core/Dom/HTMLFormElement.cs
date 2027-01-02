@@ -38,15 +38,15 @@ namespace Rask.Core;
 ///     <para>Say <c>.Live()</c> on what the page draws while the reader is still in the form: a count, a total, a filter.</para>
 ///     <para>
 ///         What <c>Bind</c> reads from the property, and what the field says when it cannot read what was typed, is on
-///         <see href="https://rask.sh/docs/guides/form-binding/">Binding</see>.
+///         <see href="https://rask.sh/docs/form-binding/">Binding</see>.
 ///     </para>
 ///     <para><b>Rules</b></para>
 ///     <para>
 ///         A rule of one field is <c>.Validate(…)</c> on its control: the value in, the messages that refuse it out. A rule
 ///         over several fields is <c>.Validate(…)</c> on the form. Either may be <c>async</c>. A submit runs them all: valid
 ///         goes to <see cref="OnSubmit" />, invalid to <see cref="OnInvalidSubmit" />. A model that is <c>IRules</c> is asked
-///         too, as <see href="https://rask.sh/docs/guides/validation/">validation</see> says. When each rule runs, and what
-///         a second <c>.Validate(…)</c> does, is on <see href="https://rask.sh/docs/guides/form-rules/">form rules</see>.
+///         too, as <see href="https://rask.sh/docs/validation/">validation</see> says. When each rule runs, and what
+///         a second <c>.Validate(…)</c> does, is on <see href="https://rask.sh/docs/form-rules/">form rules</see>.
 ///     </para>
 ///     <para><b>Where the messages are drawn</b></para>
 ///     <para>
@@ -77,32 +77,32 @@ namespace Rask.Core;
 ///     <para>
 ///         To say something else, catch it in the handler: what the handler catches never reaches the form. An exception that
 ///         names the fields it is about, the store refusing a duplicate, is no failure: its messages are shown under those
-///         fields (<see href="https://rask.sh/docs/guides/refusals/">refusals</see>).
+///         fields (<see href="https://rask.sh/docs/refusals/">refusals</see>).
 ///     </para>
 ///     <para><b>Other forms</b></para>
 ///     <para>
 ///         <c>Form.Model(query)</c> edits a working copy of what a query reads, and says when the record changed meanwhile;
-///         a form over an aggregate's method is on <see href="https://rask.sh/docs/guides/requests/">forms over an aggregate</see>.
+///         a form over an aggregate's method is on <see href="https://rask.sh/docs/requests/">forms over an aggregate</see>.
 ///         <c>ConfirmLeave</c> asks before the reader walks away from what they typed.
 ///         <c>.Context(…)</c> hands the form an <see cref="Rask.Core.Forms.EditContext" /> of your own.
 ///     </para>
 ///     <para><b>To try</b></para>
-///     <code source="FormSubmitStateDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingTypedDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingMultiDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingTextareaDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingNullableDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingClearDefaultDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingAfterBindDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingAfterBindAsyncDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="BindingManualDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FormControlsInputDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FormControlsTextareaDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FormControlsSelectDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FloatingLabelsDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="ValidationSummaryDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FormConfirmDemo.cs">https://rask.sh/docs/guides/forms/</code>
-///     <code source="FormConfirmLeaveDemo.cs">https://rask.sh/docs/guides/forms/</code>
+///     <code source="FormSubmitStateDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingTypedDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingMultiDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingTextareaDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingNullableDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingClearDefaultDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingAfterBindDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingAfterBindAsyncDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="BindingManualDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FormControlsInputDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FormControlsTextareaDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FormControlsSelectDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FloatingLabelsDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="ValidationSummaryDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FormConfirmDemo.cs">https://rask.sh/docs/forms/</code>
+///     <code source="FormConfirmLeaveDemo.cs">https://rask.sh/docs/forms/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading the object while the reader types and finding it empty: the control waits. Say <c>.Live()</c> on it.
@@ -280,22 +280,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     ///     </para>
     /// </remarks>
     /// <example>
-    ///     <code source="FormConfirmLeaveDemo.cs">// FormConfirmLeaveDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
+    ///     <code source="FormConfirmLeaveDemo.cs">// FormConfirmLeaveDemo.cs, running at https://rask.sh/docs/forms/</code>
     /// </example>
     public string? ConfirmLeave { get; set; }
-
-    /// <summary>
-    ///     What a toast says once a save went through: <c>Form.Model(Model).OnSubmit(r =&gt; Supplier.Update(Id, r)).Saved("The supplier is saved.")[ … ]</c>.
-    /// </summary>
-    /// <remarks>
-    ///     <para>
-    ///         Said as the handler has returned, and never when a rule refused the form, when somebody had changed the record meanwhile, when the handler threw or
-    ///         when the reader said no to a question of its. It is shown on the page the reader is on by then: the list, where the form's window closes over one.
-    ///     </para>
-    ///     <para><b>The common mistake</b></para>
-    ///     <para>A handler that catches its own failure and returns: to the form that is a save. Let the exception go, and the form says what went wrong.</para>
-    /// </remarks>
-    public string? Saved { get; set; }
 
     // Set to nothing, by .ConfirmLeave(false), it asks nothing; unset, a form that saves a model asks in the framework's words.
     private bool AsksToLeave => ConfirmLeave is { } said ? said.Length > 0 : OnSubmit.HasValue && _model is not null and not Component;
@@ -519,12 +506,6 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
-                    if (Saved is { Length: > 0 } said)
-                    {
-                        // Ahead of the way back: a toast belongs to the visit, and is shown on the page that comes.
-                        Toast.TryShow(ToastLevel.Success, said);
-                    }
-
                     _over?.Close();
                 }
             }
@@ -621,6 +602,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         return onModel.HasValue ? onModel.Invoke((TModel)ctx.Model) : OnAnySubmit.Invoke(formData);
     }
 
+    // `.Attributes(("method", "get"))`, or a dialog's.
+    private bool SaysItsMethod => ExtraAttrsInternal?.Keys.Any(static name => string.Equals(name, "method", StringComparison.OrdinalIgnoreCase)) == true;
+
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
@@ -640,6 +624,13 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
         if (submit is not null && LiveRenderContext.CurrentSync is { } liveCtx)
         {
+            if (!SaysItsMethod)
+            {
+                // Nobody takes it until the page's runtime is there, nor ever where that doesn't come. The browser sends it by itself then, and its GET
+                // would write all that was typed, a password too, into the address, the history and the server's log.
+                AppendAttr(sb, "method", "post");
+            }
+
             AppendAttr(sb, "data-rask-on-submit", liveCtx.RegisterHandler(submit));
             if (!validated || OnAnySubmit.HasValue)
             {

@@ -10,20 +10,19 @@ namespace Rask.Generators.Authorization;
 /// <summary>Finds the calls to a component method that carries <c>[Authorize]</c>.</summary>
 internal static class GuardedCalls
 {
-    /// <summary>The call <paramref name="context" /> holds when it reaches a guarded component method; null otherwise.</summary>
-    public static GuardedCall? Of(GeneratorSyntaxContext context, CancellationToken cancellation)
+    /// <summary><paramref name="call" /> when it reaches a guarded component method; null otherwise.</summary>
+    public static GuardedCall? Of(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellation)
     {
-        var call = (InvocationExpressionSyntax)context.Node;
-        if (context.SemanticModel.GetSymbolInfo(call, cancellation).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } method
+        if (model.GetSymbolInfo(call, cancellation).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } method
             || !Intercepted(method))
         {
             return null;
         }
 
-        var compilation = context.SemanticModel.Compilation;
-        var unsupported = CallShape.Unsupported(call, method, context.SemanticModel, cancellation);
+        var compilation = model.Compilation;
+        var unsupported = CallShape.Unsupported(call, method, model, cancellation);
         var scope = unsupported is null ? CallShape.Scope(method, compilation, cancellation, out unsupported) : null;
-        var intercepts = unsupported is null ? CallShape.Intercepts(call, context.SemanticModel, cancellation) : null;
+        var intercepts = unsupported is null ? CallShape.Intercepts(call, model, cancellation) : null;
         var line = call.GetLocation().GetLineSpan();
         return new GuardedCall(
             intercepts,

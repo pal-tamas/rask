@@ -9,7 +9,7 @@ namespace Rask.SQLite;
 /// <remarks>
 ///     <para>
 ///         <c>services.AddRaskSqlite()</c> registers it. It opens the file named by <c>Rask:ConnectionStrings:App</c> and reads
-///         <c>Rask:Sqlite</c> as <see href="https://rask.sh/docs/guides/sqlite/">UseRaskSqlite</see> does. <c>CreateOpenAsync</c>
+///         <c>Rask:Sqlite</c> as <see href="https://rask.sh/docs/sqlite/">UseRaskSqlite</see> does. <c>CreateOpenAsync</c>
 ///         hands over an open connection with the settings applied, and so does <c>Create</c> once you open it.
 ///     </para>
 ///     <para>

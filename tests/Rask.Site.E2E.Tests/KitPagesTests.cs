@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)
 {
-    private const string Components = UiTab + "/components";
+    private const string Components = UiTab;
 
     private const string Sideways = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
 
@@ -22,26 +22,12 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
 
     private ILocator Heading => Page.Locator("main h1");
 
-    private ILocator Menu => Page.Locator("aside[aria-label='Components']");
+    private ILocator Menu => Page.Locator("#site-menu");
 
     [Fact]
     public Task A_reader_finds_a_component_runs_its_example_and_goes_back_and_forward() => RunAsync(async () =>
     {
         await OpenKitPageAsync("button", "Button");
-
-        await StepAsync("the search leaves the pages that match, and emptied it has them all again", async () =>
-        {
-            var search = Menu.GetByLabel("Search components");
-            var all = await Menu.GetByRole(AriaRole.Link).CountAsync();
-
-            await search.FillAsync("otp");
-            await Expect(Menu.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Input OTP"]);
-            await search.FillAsync("spreadsheet");
-            await Expect(Menu.GetByRole(AriaRole.Status)).ToHaveTextAsync("No component matches.");
-            await search.FillAsync("");
-
-            await Expect(Menu.GetByRole(AriaRole.Link)).ToHaveCountAsync(all);
-        });
 
         await StepAsync("a page of the menu opens in place and is lit in it", async () =>
         {
@@ -118,10 +104,9 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
         await Expect(Menu).ToBeHiddenAsync();
         Assert.Equal(0, await Page.EvaluateAsync<int>(Sideways));
 
-        await Page.GetByRole(AriaRole.Button, new() { Name = "Components" }).TapAsync();
-        var sheet = Page.GetByRole(AriaRole.Dialog, new() { Name = "Components" });
+        await Page.Locator("[data-menu-toggle]").TapAsync();
+        var sheet = Menu;
         await Expect(sheet).ToBeVisibleAsync();
-        await sheet.GetByLabel("Search components").FillAsync("sidebar");
         await sheet.GetByRole(AriaRole.Link, new() { Name = "Sidebar", Exact = true }).TapAsync();
 
         await Expect(Heading).ToHaveTextAsync("Sidebar");
@@ -134,7 +119,7 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
     public Task A_toast_of_an_example_is_the_kits_own_and_can_be_closed_over_an_open_sheet() => RunAsync(() => OnAPhoneAsync(async () =>
     {
         await OpenKitPageAsync("toast", "Toast");
-        var toast = Page.Locator("[data-kit] [data-slot='toast']:not([data-rask-managed])");
+        var toast = Page.Locator("[data-slot='toast']:not([data-rask-managed])");
         await Page.EvaluateAsync("() => window.dispatchEvent(new Event('blur'))"); // toasts wait while the reader is in another window
 
         await StepAsync("the example's toast is drawn by the kit's sheet, on the kit's ground", async () =>
@@ -147,8 +132,8 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
 
         await StepAsync("a sheet opens under it, and its cross closes the toast alone", async () =>
         {
-            await Page.GetByRole(AriaRole.Button, new() { Name = "Components" }).TapAsync();
-            var sheet = Page.GetByRole(AriaRole.Dialog, new() { Name = "Components" });
+            await Page.Locator("[data-menu-toggle]").TapAsync();
+            var sheet = Menu;
             await Expect(sheet).ToBeVisibleAsync();
             await Expect(toast).ToBeVisibleAsync();
 

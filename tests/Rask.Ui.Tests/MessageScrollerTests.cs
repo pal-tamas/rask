@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class MessageScrollerTests : ComponentTest
+public sealed partial class MessageScrollerTests : MarkupTest
 {
     private readonly Ui.MessageScrollerRef _scroller = new();
     private Ui.MessageScrollerVisibility? _seen;

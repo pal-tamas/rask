@@ -165,17 +165,15 @@ public class RaskPrerenderTests
     }
 
     [Fact]
-    public async Task The_hosts_document_defaults_lead_the_head_with_the_script_before_the_stylesheets()
+    public async Task The_hosts_document_defaults_lead_the_head_with_the_script_before_the_stylesheet()
     {
-        var defaults = new RaskDocumentDefaults(
-            pathBase => pathBase + "/css/kit.css",
-            "css/app.css");
+        var defaults = new RaskDocumentDefaults("css/app.css");
 
         var html = (await RaskPrerender.RenderDocument(
             new TitledPage(), Services(defaults), TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken)).Html;
 
         Assert.Contains("<html lang=\"en\">", html, StringComparison.Ordinal);
-        var order = new[] { "charset=\"utf-8\"", "name=\"viewport\"", "data-rask-appearance=\"\"", "/css/kit.css", "/css/app.css", "page</title>" }
+        var order = new[] { "charset=\"utf-8\"", "name=\"viewport\"", "data-rask-appearance=\"\"", "/css/app.css", "page</title>" }
             .Select(tag => html.IndexOf(tag, StringComparison.Ordinal))
             .ToArray();
         Assert.True(order[0] >= 0 && order.SequenceEqual(order.Order()), $"head out of order:\n{html}");
@@ -184,7 +182,7 @@ public class RaskPrerenderTests
     [Fact]
     public async Task An_App_that_writes_its_own_shell_keeps_its_own_html_element()
     {
-        var defaults = new RaskDocumentDefaults(null, null);
+        var defaults = new RaskDocumentDefaults(null);
 
         var html = (await RaskPrerender.RenderDocument(
             new OwnShellPage(), Services(defaults), TimeSpan.FromSeconds(5), cancellationToken: TestContext.Current.CancellationToken)).Html;

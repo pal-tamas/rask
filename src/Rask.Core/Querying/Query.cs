@@ -37,7 +37,7 @@ namespace Rask.Core;
 ///         A query takes what the read answers: an aggregate's <c>Where(…)</c>, a task, or a value. A call that is not Rask's gets the
 ///         token: <c>Query(ct => rates.Load(ct))</c>.
 ///     </para>
-///     <code source="QueryParcelsDemo.cs">https://rask.sh/docs/guides/query/</code>
+///     <code source="QueryParcelsDemo.cs">https://rask.sh/docs/query/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Changing the rows it answered. Several open pages may hold the same ones. Save through the aggregate, and every page reads them
@@ -87,6 +87,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
     // The page whose published events it hears: the session, or a page under test. Null outside one.
     private readonly ILiveEventHost? _host;
     private readonly QuerySite _site;
+    private readonly string _member;
     private readonly LiveQueryTable _table;
     private readonly Func<CancellationToken, Task<T>> _read;
     private readonly QueryReaders _readers = new();
@@ -112,15 +113,16 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
     private List<ShownNote>? _reading;
     private LoadedFrom? _loaded;
 
-    internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
+    internal Query(Component owner, QuerySite site, string member, Func<CancellationToken, Task<T>> read)
     {
         _owner = owner;
         var handle = (LiveRenderContext.CurrentSync ?? LiveRenderContext.Current)?.Handle;
         _session = handle as LiveSessionBase;
         _host = handle as ILiveEventHost;
         _site = site;
+        _member = member;
         _read = read;
-        _cell = new QueryCell(site.KeyOf(owner));
+        _cell = new QueryCell(site.KeyOf(owner, member));
         _table = LiveQueries.Add(this, site.Reads);
     }
 
@@ -482,7 +484,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
         }
 
         _advancedIn = pass;
-        var key = _site.KeyOf(_owner);
+        var key = _site.KeyOf(_owner, _member);
         var cell = _cell;
         if (QuerySite.SameKey(cell.Key, key))
         {

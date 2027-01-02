@@ -21,7 +21,7 @@ public sealed partial class KitDocsTests
         var page = KitPages.Find(name)!;
         var ids = Regex.Matches(html, "<h[23][^>]*? id=\"([^\"]+)\"").Select(static m => m.Groups[1].Value).ToList();
 
-        Assert.Contains("aria-current=\"page\"", Regex.Match(html, "<a[^>]*ui-tab[^>]*>").Value, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(html, $"<a class=\"block[^>]*aria-current=\"page\"[^>]*href=\"{Regex.Escape(KitDocs.Page(name).ToString())}\""));
         Assert.Contains($">{page.Title}</h1>", html, StringComparison.Ordinal);
         Assert.Equal(page.Headings.Select(static h => h.Id), ids.Where(id => page.Headings.Any(h => string.Equals(h.Id, id, StringComparison.Ordinal))));
         Assert.All(KitPages.All, other => Assert.Contains($"href=\"{KitDocs.Page(other.Address)}\"", html, StringComparison.Ordinal));
@@ -51,18 +51,6 @@ public sealed partial class KitDocsTests
         Assert.All(Regex.Matches(Regex.Replace(twin, "```.*?```", "", RegexOptions.Singleline), @"\]\(([^)]+)\)").Select(static m => m.Groups[1].Value), static link => Assert.Matches("^(https://|#)", link));
     }
 
-    [Theory]
-    [InlineData("dialog", "dialog")]
-    [InlineData("alert dialog", "alert-dialog")]
-    [InlineData("loading indicator", "spinner")]
-    [InlineData("spreadsheet", null)]
-    public void The_menus_search_finds_a_component_by_its_name_and_by_what_it_is(string typed, string? first)
-    {
-        var found = KitPages.Search(typed);
-
-        Assert.Equal(first, found.Count == 0 ? null : found[0].Address);
-    }
-
     [Fact]
     public void The_llms_index_lists_every_page_after_the_guides_by_its_markdown()
     {
@@ -70,7 +58,7 @@ public sealed partial class KitDocsTests
 
         var pages = index[index.IndexOf("## UI components", StringComparison.Ordinal)..];
 
-        Assert.All(KitPages.All, page => Assert.Contains($"- [{page.Title}](https://rask.sh/ui/components/{page.Address}.md): {page.Description}\n", pages, StringComparison.Ordinal));
+        Assert.All(KitPages.All, page => Assert.Contains($"- [{page.Title}](https://rask.sh/docs/components/{page.Address}.md): {page.Description}\n", pages, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -78,11 +66,6 @@ public sealed partial class KitDocsTests
     {
         var html = WebUtility.HtmlDecode(await SiteDocument.At(global::Rask.Site.Routes.KitIndexPage()));
 
-        // The menu stands beside the page and in the phone's sheet: each search is named by a label of its own.
-        var named = Regex.Matches(html, "<label[^>]* for=\"([^\"]+)\"[^>]*>Search components").Select(static m => m.Groups[1].Value).ToList();
-        Assert.NotEmpty(named);
-        Assert.Equal(named.Count, named.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(named, id => Assert.Contains($"id=\"{id}\"", html, StringComparison.Ordinal));
         Assert.Contains("Ui.CardHeader", Regex.Replace(html, "<[^>]+>", ""), StringComparison.Ordinal);
         Assert.All(KitPages.All, page => Assert.Contains($">{page.Title}</a>", html, StringComparison.Ordinal));
     }

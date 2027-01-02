@@ -32,6 +32,9 @@ interface Window {
     /** Guards against the runtime IIFE executing twice in one document (see rask.ts). */
     __raskBooted?: boolean;
 
+    /** Hands over what the reader typed and sent before the runtime was there, once (EarlySubmit.cs, in the page's head). */
+    __raskEarly?: () => void;
+
     /**
      * An app-supplied hook, called after a script revived by the morph has loaded.
      *

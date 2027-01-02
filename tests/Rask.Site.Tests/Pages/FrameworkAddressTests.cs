@@ -23,9 +23,9 @@ public sealed partial class FrameworkAddressTests
         var addresses = Sources().SelectMany(static source => Addresses(source.Text).Select(address => (source.File, Address: address))).ToList();
 
         // One of each way to write it: a pattern that stopped matching would find nothing wrong.
-        Assert.Contains(addresses, static a => a is { File: "src/Rask.Server/App/RaskApiValidation.cs", Address: "guides/validation/#a-rejected-request" });
-        Assert.Contains(addresses, static a => a is { File: "src/Rask.Core/Forms/OfferedOptions.cs", Address: "guides/form-binding/#what-a-choice-takes" });
-        Assert.Contains(addresses, static a => a is { File: "src/Rask.Wasm/build/Rask.Wasm.targets", Address: "guides/localization/" });
+        Assert.Contains(addresses, static a => a is { File: "src/Rask.Server/App/RaskApiValidation.cs", Address: "validation/#a-rejected-request" });
+        Assert.Contains(addresses, static a => a is { File: "src/Rask.Core/Forms/OfferedOptions.cs", Address: "form-binding/#what-a-choice-takes" });
+        Assert.Contains(addresses, static a => a is { File: "src/Rask.Wasm/build/Rask.Wasm.targets", Address: "localization/" });
 
         var wrong = addresses.Where(static a => !IsThere(a.Address)).Select(static a => $"{a.File}: {Docs}{a.Address}").Distinct(StringComparer.Ordinal).ToList();
 
@@ -58,9 +58,15 @@ public sealed partial class FrameworkAddressTests
 
     private static bool IsThere(string address)
     {
-        if (address is "" or "guides/")
+        if (address is "" or "components/")
         {
             return true;
+        }
+
+        if (Component().Match(address) is { Success: true } component)
+        {
+            return Kit.KitPages.All.FirstOrDefault(page => string.Equals(page.Address, component.Groups["name"].Value, StringComparison.Ordinal)) is { } kit
+                && (!component.Groups["section"].Success || kit.Headings.Any(heading => string.Equals(heading.Id, component.Groups["section"].Value, StringComparison.Ordinal)));
         }
 
         return Page().Match(address) is { Success: true } page
@@ -75,9 +81,9 @@ public sealed partial class FrameworkAddressTests
 
     private static IEnumerable<string> Addresses(string text) =>
         Written().Matches(text).Select(static match => match.Groups["rest"].Value.TrimEnd('.'))
-            .Concat(FromConstant().Matches(text).Select(static match => "guides/" + match.Groups["rest"].Value.TrimEnd('.')))
+            .Concat(FromConstant().Matches(text).Select(static match => match.Groups["rest"].Value.TrimEnd('.')))
             // The id behind it is the next test's.
-            .Where(static address => address != "guides/diagnostics/#");
+            .Where(static address => address != "diagnostics/#");
 
     // What ships: the packages' code, their build files and readmes, and what `rask new` writes. Not the site, whose own links are the other tests'.
     private static IEnumerable<(string File, string Text)> Sources()
@@ -116,7 +122,10 @@ public sealed partial class FrameworkAddressTests
     [GeneratedRegex("""(DocsSite\.Guides\s*\+\s*"|\{DocsSite\.Guides\})(?<rest>[^\s"<>()\\{},;]*)""")]
     private static partial Regex FromConstant();
 
-    [GeneratedRegex("""^guides/(?<slug>[a-z0-9-]+)/(#(?<section>.+))?$""")]
+    [GeneratedRegex("""^components/(?<name>[a-z0-9-]+)/(#(?<section>.+))?$""")]
+    private static partial Regex Component();
+
+    [GeneratedRegex("""^(?<slug>[a-z0-9-]+)/(#(?<section>.+))?$""")]
     private static partial Regex Page();
 
     [GeneratedRegex("\"(?<id>RASK\\d{3})\"")]

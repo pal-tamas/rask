@@ -55,6 +55,20 @@ public class RawSetWriteAnalyzerTests
         Assert.Contains("write 'Pairing.Where(…)." + write + "(…)'", flagged.GetMessage(), StringComparison.Ordinal);
     }
 
+    // Rask's own rows: a job's query has the update, and no delete, for a job has no public Delete().
+    [Fact]
+    public async Task A_raw_update_of_the_jobs_is_RASK187_and_a_raw_delete_of_them_is_not()
+    {
+        var source = Source("""
+            await db.Set<Rask.Jobs.Job>().Where(j => j.Attempts > 3).ExecuteUpdateAsync(s => s.SetProperty(j => j.Error, "given up"));
+            await db.Set<Rask.Jobs.Job>().Where(j => j.Attempts > 3).ExecuteDeleteAsync();
+            """);
+
+        var flagged = Assert.Single(await ModelStateAnalyzerHarness.RunAsync(new RawSetWriteAnalyzer(), source));
+
+        Assert.Contains("write 'Job.Where(…).ExecuteUpdate(…)'", flagged.GetMessage(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_synchronous_or_composed_set_write_is_reported_without_a_fix()
     {

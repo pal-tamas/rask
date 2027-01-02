@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
+using Rask.Core.Forms;
 using Rask.Core.Querying;
 
 namespace Rask.Data;
@@ -47,6 +48,8 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
 
     private static readonly FieldInfo BoxedKeys = typeof(StrongBox<List<TKey>>).GetField(nameof(StrongBox<List<TKey>>.Value))!;
 
+    private static readonly FieldInfo BoxedId = typeof(StrongBox<object>).GetField(nameof(StrongBox<object>.Value))!;
+
     private static readonly FieldInfo BoxedText = typeof(StrongBox<string>).GetField(nameof(StrongBox<string>.Value))!;
 
     private readonly ModelQuery<TRow> _rows;
@@ -54,6 +57,10 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     private readonly Expression<Func<TRow, string>> _text;
     private readonly Expression<Func<TRow, string?>>? _detail;
     private readonly Expression<Func<TRow, ChoiceRow<TKey>>> _row;
+
+    // `c => c.Id.Value`, the plain value of a typed id: the id itself, which its column is compared and ordered as, and how one is made of the value.
+    private readonly Expression? _typed;
+    private readonly ConstructorInfo? _ofValue;
 
     // What finds a row whose words the app makes, which the database cannot search or order by; null where it searches the words themselves.
     private readonly Expression<Func<TRow, string, bool>>? _search;
@@ -68,6 +75,11 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         _text = text;
         _detail = detail;
         _row = RowOf(id, text, detail);
+        if (id.Body is MemberExpression { Expression: { } typed } && Nullable.GetUnderlyingType(typed.Type) is null && OfValue(typed.Type) is { } ofValue)
+        {
+            (_typed, _ofValue) = (typed, ofValue);
+        }
+
         Question = QueryQuestion.Of(((IAskedQuery)rows).Asked, id, text, detail, search);
     }
 
@@ -133,8 +145,17 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     // row => ids.Contains(row.Id), the list a parameter of the SQL.
     private Expression<Func<TRow, bool>> Holds(List<TKey> ids) =>
         Expression.Lambda<Func<TRow, bool>>(
-            Expression.Call(Expression.Field(Expression.Constant(new StrongBox<List<TKey>>(ids)), BoxedKeys), ContainsKey, _id.Body),
+            _typed is null
+                ? Expression.Call(Expression.Field(Expression.Constant(new StrongBox<List<TKey>>(ids)), BoxedKeys), ContainsKey, _id.Body)
+                : ids.Select(IsOf).DefaultIfEmpty(Expression.Constant(false)).Aggregate(Expression.OrElse),
             _id.Parameters);
+
+    // row.Id == the id of that value, a parameter of the SQL.
+    private Expression IsOf(TKey value) =>
+        Expression.Equal(_typed!, Expression.Convert(Expression.Field(Expression.Constant(new StrongBox<object>(_ofValue!.Invoke([value]))), BoxedId), _typed!.Type));
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "A typed id a read face has is made of its value by the converter its column is mapped through, so the constructor is kept.")]
+    private static ConstructorInfo? OfValue(Type type) => TypedIds.Is(type) ? type.GetConstructor([typeof(TKey)]) : null;
 
     // Whether the context compares text case and accents aside (Loosely()): what SearchTextConvention translates.
     private static bool Loosens(DbContext context) =>
@@ -167,8 +188,16 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
 
     // By the words, in the app's language — the order its database compares text in — then by the id; words made in the app leave the query's
     // own order.
-    private IQueryable<TRow> Ordered(IQueryable<TRow> rows) =>
-        _search is null ? rows.OrderBy(_text).ThenBy(_id) : RowPaging.Stable(rows);
+    private IQueryable<TRow> Ordered(IQueryable<TRow> rows)
+    {
+        if (_search is not null)
+        {
+            return RowPaging.Stable(rows);
+        }
+
+        var byWords = rows.OrderBy(_text);
+        return _typed is null ? byWords.ThenBy(_id) : byWords.ThenBy(Expression.Lambda<Func<TRow, object>>(Expression.Convert(_typed, typeof(object)), _id.Parameters));
+    }
 
     // row => new ChoiceRow<TKey>(row.Id, row.Text, row.Detail), over the one row parameter.
     private static Expression<Func<TRow, ChoiceRow<TKey>>> RowOf(

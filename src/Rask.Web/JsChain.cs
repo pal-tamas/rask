@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -98,7 +99,7 @@ internal sealed class JsChain
 
     internal JsChain New(string name, object?[] args) => new(this, StepNew, name, args);
 
-    internal ValueTask<T> Read<[DynamicallyAccessedMembers(Json)] T>(string name) => Get(name).Run<T>();
+    internal ValueTask<T> Read<[DynamicallyAccessedMembers(Json)] T>(string name, JsonSerializerContext? wire = null) => Get(name).Run<T>(wire);
 
     // Waits for a promise the object holds (a view transition's `finished`).
     internal ValueTask Settle(string name) => Get(name).Run();
@@ -107,9 +108,9 @@ internal sealed class JsChain
 
     internal ValueTask Call(string name, object?[] args) => Invoke(name, args).Run();
 
-    internal ValueTask<T> Call<[DynamicallyAccessedMembers(Json)] T>(string name) => Invoke(name).Run<T>();
+    internal ValueTask<T> Call<[DynamicallyAccessedMembers(Json)] T>(string name, JsonSerializerContext? wire = null) => Invoke(name).Run<T>(wire);
 
-    internal ValueTask<T> Call<[DynamicallyAccessedMembers(Json)] T>(string name, object?[] args) => Invoke(name, args).Run<T>();
+    internal ValueTask<T> Call<[DynamicallyAccessedMembers(Json)] T>(string name, object?[] args, JsonSerializerContext? wire = null) => Invoke(name, args).Run<T>(wire);
 
     internal ValueTask Write(string name, object? value) => new JsChain(this, StepWrite, name, [value]).Run();
 
@@ -125,6 +126,11 @@ internal sealed class JsChain
     // riding beside the steps for the host to revive what it holds (a kept object). Annotated as InvokeAsync<T> is, so
     // the trimmer keeps what that writes.
     internal static object? Any<[DynamicallyAccessedMembers(Json)] T>(T value) => value is null ? null : new AnyArg(value, typeof(T));
+
+    // An argument that does not say itself how it is written: an enum, a list, one of Rask.Core's records.
+    internal static object? Typed(object? value, JsonSerializerContext wire) => value is null ? null : new TypedArg(value, wire);
+
+    private sealed record TypedArg(object Content, JsonSerializerContext Wire);
 
     internal sealed class AnyArg(object content, [DynamicallyAccessedMembers(Json)] Type type)
     {
@@ -312,18 +318,18 @@ internal sealed class JsChain
     internal static object? Callback(Func<Task>? handler) =>
         handler is null ? null : ScopedScript.Handler(Owner(handler), _ => handler());
 
-    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1>(Action<T1>? handler) =>
-        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0))));
+    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1>(Action<T1>? handler, JsonSerializerContext w1) =>
+        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0, w1))));
 
-    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1>(Func<T1, Task>? handler) =>
-        handler is null ? null : ScopedScript.Handler(Owner(handler), a => handler(Arg<T1>(a, 0)));
+    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1>(Func<T1, Task>? handler, JsonSerializerContext w1) =>
+        handler is null ? null : ScopedScript.Handler(Owner(handler), a => handler(Arg<T1>(a, 0, w1)));
 
-    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1, [DynamicallyAccessedMembers(Json)] T2>(Action<T1, T2>? handler) =>
-        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0), Arg<T2>(a, 1))));
+    internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1, [DynamicallyAccessedMembers(Json)] T2>(Action<T1, T2>? handler, JsonSerializerContext w1, JsonSerializerContext w2) =>
+        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0, w1), Arg<T2>(a, 1, w2))));
 
     internal static object? Callback<[DynamicallyAccessedMembers(Json)] T1, [DynamicallyAccessedMembers(Json)] T2, [DynamicallyAccessedMembers(Json)] T3>(
-        Action<T1, T2, T3>? handler) =>
-        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0), Arg<T2>(a, 1), Arg<T3>(a, 2))));
+        Action<T1, T2, T3>? handler, JsonSerializerContext w1, JsonSerializerContext w2, JsonSerializerContext w3) =>
+        handler is null ? null : ScopedScript.Handler(Owner(handler), a => Done(() => handler(Arg<T1>(a, 0, w1), Arg<T2>(a, 1, w2), Arg<T3>(a, 2, w3))));
 
     // A C# handler as a function whose promise the browser waits on: a lock is held until it returns. It runs at once,
     // not queued behind the handler that is awaiting the call that runs it, which would wait on it forever. One that
@@ -335,15 +341,15 @@ internal sealed class JsChain
     internal static object? Awaited(Func<Task>? handler) =>
         handler is null ? null : AwaitedHandler.Of(handler, _ => handler(), _ => handler());
 
-    internal static object? Awaited<[DynamicallyAccessedMembers(Json)] T1>(Action<T1>? handler) =>
-        handler is null ? null : AwaitedHandler.Of(handler, a => Done(() => handler(Arg<T1>(a, 0))), a => Done(() => handler(AwaitedHandler.Given<T1>(a))));
+    internal static object? Awaited<[DynamicallyAccessedMembers(Json)] T1>(Action<T1>? handler, JsonSerializerContext w1) =>
+        handler is null ? null : AwaitedHandler.Of(handler, a => Done(() => handler(Arg<T1>(a, 0, w1))), a => Done(() => handler(AwaitedHandler.Given<T1>(a))));
 
-    internal static object? Awaited<[DynamicallyAccessedMembers(Json)] T1>(Func<T1, Task>? handler) =>
-        handler is null ? null : AwaitedHandler.Of(handler, a => handler(Arg<T1>(a, 0)), a => handler(AwaitedHandler.Given<T1>(a)));
+    internal static object? Awaited<[DynamicallyAccessedMembers(Json)] T1>(Func<T1, Task>? handler, JsonSerializerContext w1) =>
+        handler is null ? null : AwaitedHandler.Of(handler, a => handler(Arg<T1>(a, 0, w1)), a => handler(AwaitedHandler.Given<T1>(a)));
 
     // One field of an event's payload, as the generated payload types read it.
-    internal static T Field<[DynamicallyAccessedMembers(Json)] T>(JsonElement payload, string name) =>
-        payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty(name, out var value) ? Value<T>(value) : default!;
+    internal static T Field<[DynamicallyAccessedMembers(Json)] T>(JsonElement payload, string name, JsonSerializerContext? wire = null) =>
+        payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty(name, out var value) ? Value<T>(value, wire) : default!;
 
     // A field of IDL `any` (a message's data), kept as its JSON until the handler reads it as its own type: e.Data<T>().
     internal static AnyField AnyFieldOf(JsonElement payload, string name) =>
@@ -398,11 +404,11 @@ internal sealed class JsChain
                 : Raw.Deserialize(Options.GetTypeInfo<T>())!;
     }
 
-    private static T Arg<[DynamicallyAccessedMembers(Json)] T>(JsonElement args, int index) =>
-        args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > index ? Value<T>(args[index]) : default!;
+    private static T Arg<[DynamicallyAccessedMembers(Json)] T>(JsonElement args, int index, JsonSerializerContext wire) =>
+        args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > index ? Value<T>(args[index], wire) : default!;
 
-    private static T Value<[DynamicallyAccessedMembers(Json)] T>(JsonElement value) =>
-        value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? default! : value.Deserialize(TypeInfo<T>())!;
+    private static T Value<[DynamicallyAccessedMembers(Json)] T>(JsonElement value, JsonSerializerContext? wire) =>
+        value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? default! : value.Deserialize(TypeInfo<T>(wire))!;
 
     private static JsonElement First(JsonElement args) =>
         args.ValueKind == JsonValueKind.Array && args.GetArrayLength() > 0 ? args[0] : default;
@@ -419,14 +425,14 @@ internal sealed class JsChain
             "A handler handed to the browser has to belong to a component — a lambda written in one, or a method of it — " +
             "since it runs in that component's order and re-renders it.");
 
-    private async ValueTask<T> Run<[DynamicallyAccessedMembers(Json)] T>()
+    private async ValueTask<T> Run<[DynamicallyAccessedMembers(Json)] T>(JsonSerializerContext? wire)
     {
         if (Faked(out var fake, out var rest))
         {
             return await fake.Settle<T>(rest).ConfigureAwait(false);
         }
 
-        return Value<T>(await Send<JsonElement>("__raskWeb.read").ConfigureAwait(false));
+        return Value<T>(await Send<JsonElement>("__raskWeb.read").ConfigureAwait(false), wire);
     }
 
     private async ValueTask Run()
@@ -465,7 +471,7 @@ internal sealed class JsChain
         var steps = new List<Step>();
         for (var c = this; c._kind != StepRoot; c = c._parent!)
         {
-            steps.Add(new Step(c._kind, c._name!, c._args?.Select(a => a is AnyArg any ? any.Content : a).ToArray()));
+            steps.Add(new Step(c._kind, c._name!, c._args?.Select(a => a switch { AnyArg any => any.Content, TypedArg typed => typed.Content, _ => a }).ToArray()));
         }
 
         steps.Reverse();
@@ -613,8 +619,9 @@ internal sealed class JsChain
                     "__raskAny__");
                 break;
             default:
-                JsonSerializer.Serialize(writer, arg, RaskWebJsonContext.Default.GetTypeInfo(arg.GetType())
-                    ?? throw new NotSupportedException($"{arg.GetType()} has no JSON metadata in Rask.Web."));
+                var (value, wire) = arg switch { TypedArg typed => (typed.Content, typed.Wire), IWired wired => (arg, wired.Wire), _ => (arg, RaskWebJsonContext.Default) };
+                JsonSerializer.Serialize(writer, value, wire.GetTypeInfo(value.GetType())
+                    ?? throw new NotSupportedException($"{value.GetType()} has no JSON metadata in Rask.Web."));
                 break;
         }
     }
@@ -673,8 +680,8 @@ internal sealed class JsChain
         }
     }
 
-    private static JsonTypeInfo<T> TypeInfo<[DynamicallyAccessedMembers(Json)] T>() =>
-        (JsonTypeInfo<T>)(RaskWebJsonContext.Default.GetTypeInfo(typeof(T))
+    private static JsonTypeInfo<T> TypeInfo<[DynamicallyAccessedMembers(Json)] T>(JsonSerializerContext? wire) =>
+        (JsonTypeInfo<T>)((wire ?? RaskWebJsonContext.Default).GetTypeInfo(typeof(T))
                           ?? throw new NotSupportedException($"{typeof(T)} has no JSON metadata in Rask.Web."));
 
     // A subscription to a fake: disposing of it stops the fake's Raise reaching the handler.

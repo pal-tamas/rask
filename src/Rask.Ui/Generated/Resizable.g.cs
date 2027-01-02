@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>Accessible resizable panel groups and layouts with keyboard support.</summary>
 /// <remarks>
-///     <code source="ResizableDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/resizable/</code>
+///     <code source="ResizableDemoExample.cs" room="min-h-80">https://rask.sh/docs/components/resizable/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.ResizablePanelGroup.Horizontal[
@@ -23,12 +23,12 @@ namespace Rask;
 ///     ]]></code>
 ///     <para><b>Vertical</b></para>
 ///     <para>Use <c>.Vertical</c> for vertical resizing.</para>
-///     <code source="ResizableVerticalExample.cs">https://rask.sh/ui/components/resizable/#vertical</code>
+///     <code source="ResizableVerticalExample.cs">https://rask.sh/docs/components/resizable/#vertical</code>
 ///     <para><b>Handle</b></para>
 ///     <para>Use <c>.WithHandle</c> on <c>ResizableHandle</c> to show a visible handle.</para>
-///     <code source="ResizableHandleExample.cs">https://rask.sh/ui/components/resizable/#handle</code>
+///     <code source="ResizableHandleExample.cs">https://rask.sh/docs/components/resizable/#handle</code>
 /// </remarks>
-/// <page address="/ui/components/resizable" title="Resizable" parts="ResizablePanelGroup ResizablePanel ResizableHandle" shares="UiBlock" search="Resizable component in C#, from shadcn/ui"
+/// <page address="/docs/components/resizable" title="Resizable" parts="ResizablePanelGroup ResizablePanel ResizableHandle" shares="UiBlock" search="Resizable component in C#, from shadcn/ui"
 ///     description="Accessible resizable panel groups and layouts with keyboard support. shadcn/ui's Resizable in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiResizablePanelGroup
 {

@@ -30,7 +30,7 @@ public sealed partial class UiHoverCardContent
 
 /// <summary>For sighted users to preview content available behind a link.</summary>
 /// <remarks>
-///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/hover-card/</code>
+///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/docs/components/hover-card/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.HoverCard[
@@ -62,10 +62,10 @@ public sealed partial class UiHoverCardContent
 /// ]
 ///     ]]></code>
 ///     <para><b>Basic</b></para>
-///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/ui/components/hover-card/#basic</code>
+///     <code source="HoverCardDemoExample.cs" room="min-h-80">https://rask.sh/docs/components/hover-card/#basic</code>
 ///     <para><b>Sides</b></para>
-///     <code source="HoverCardSidesExample.cs" room="min-h-[22rem]">https://rask.sh/ui/components/hover-card/#sides</code>
+///     <code source="HoverCardSidesExample.cs" room="min-h-[22rem]">https://rask.sh/docs/components/hover-card/#sides</code>
 /// </remarks>
-/// <page address="/ui/components/hover-card" title="Hover Card" parts="HoverCard HoverCardTrigger HoverCardContent" shares="UiBlock" search="Hover Card component in C#, from shadcn/ui"
+/// <page address="/docs/components/hover-card" title="Hover Card" parts="HoverCard HoverCardTrigger HoverCardContent" shares="UiBlock" search="Hover Card component in C#, from shadcn/ui"
 ///     description="For sighted users to preview content available behind a link. shadcn/ui's Hover Card in C# for ASP.NET Core and WebAssembly, with live examples." />
 public partial class UiHoverCard;

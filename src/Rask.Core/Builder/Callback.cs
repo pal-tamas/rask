@@ -11,7 +11,7 @@ namespace Rask.Core;
 ///         Declare it as a property, never nullable, and raise it with <c>Invoke</c>. Where the caller gave nothing, nothing happens. With a
 ///         value it is a <c>Callback&lt;int&gt;</c>, with two a <c>Callback&lt;int, string&gt;</c>.
 ///     </para>
-///     <code source="CallbackRatingDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="CallbackRatingDemo.cs">https://rask.sh/docs/callbacks/</code>
 ///     <para><b>The events of a tag</b></para>
 ///     <para>
 ///         Every tag has every event the browser has, under the web's own name: <c>click</c> is <c>OnClick</c>, <c>dblclick</c> is
@@ -32,11 +32,11 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 ///     <para>What has scrolled, played or been typed is read from the target: <c>e.Target.ScrollTop</c>, <c>e.Target.CurrentTime</c>.</para>
-///     <code source="EventsDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
-///     <code source="EventsClickDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
-///     <code source="EventsInputDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
-///     <code source="EventsSelectDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
-///     <code source="EventsFormDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="EventsDemo.cs">https://rask.sh/docs/callbacks/</code>
+///     <code source="EventsClickDemo.cs">https://rask.sh/docs/callbacks/</code>
+///     <code source="EventsInputDemo.cs">https://rask.sh/docs/callbacks/</code>
+///     <code source="EventsSelectDemo.cs">https://rask.sh/docs/callbacks/</code>
+///     <code source="EventsFormDemo.cs">https://rask.sh/docs/callbacks/</code>
 ///     <para><b>Whose work it is</b></para>
 ///     <para>
 ///         A lambda belongs to the component that wrote it, however far it was handed down. An editor may be gone from the page while the

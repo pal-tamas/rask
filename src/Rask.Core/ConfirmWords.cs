@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using Rask.Core.Live;
 
 namespace Rask.Core;
 
@@ -50,7 +51,7 @@ public readonly record struct ConfirmWords
             answer = await js.InvokeAsync<bool?>("__raskConfirm.ask", Ambient.CancellationToken, question, _heading, _no, _yes, _primary switch { true => "primary", false => "danger", null => null })
                 .ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is OperationCanceledException or JSDisconnectedException)
+        catch (Exception ex) when (ex is OperationCanceledException || PageGone.Ended(ex))
         {
             // The work that asked is over, or the page is: nobody is left to answer.
             return false;

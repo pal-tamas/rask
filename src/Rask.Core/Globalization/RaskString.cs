@@ -1433,4 +1433,10 @@ public enum RaskString
 
     /// <summary>The button that sends a questionnaire. English: <c>Submit</c></summary>
     QuestionnaireSubmit = 440,
+
+    /// <summary>What a reader is told whose form was sent before the page could take it. English: <c>The page wasn't ready to take what you sent, so nothing was changed.</c></summary>
+    SentTooEarly = 441,
+
+    /// <summary>The link under it. English: <c>Open the page again</c></summary>
+    SentTooEarlyAgain = 442,
 }

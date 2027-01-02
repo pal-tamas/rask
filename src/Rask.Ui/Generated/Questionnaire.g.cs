@@ -26,7 +26,7 @@ public sealed partial class UiQuestionnaireActions : UiPart
 
 /// <summary>A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions.</summary>
 /// <remarks>
-///     <code source="QuestionnaireDemoExample.cs" room="min-h-[560px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/</code>
+///     <code source="QuestionnaireDemoExample.cs" room="min-h-[560px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/</code>
 ///     <para><b>Usage</b></para>
 ///     <para>Define the collection once: pass it to <c>Questionnaire</c> for server-rendered progress, actions, and shortcuts, then map it into the
 ///     parts.</para>
@@ -53,43 +53,43 @@ public sealed partial class UiQuestionnaireActions : UiPart
 ///     <para>Pass <c>items</c> to server-render the active item, progress, actions, and answer shortcuts.</para>
 ///     <para><b>Multiple Selection</b></para>
 ///     <para>Use <c>multiple</c> for an item that accepts more than one fixed answer.</para>
-///     <code source="QuestionnaireMultipleExample.cs" room="min-h-[420px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#multiple-selection</code>
+///     <code source="QuestionnaireMultipleExample.cs" room="min-h-[420px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#multiple-selection</code>
 ///     <para><b>Freeform Answer</b></para>
 ///     <para>Compose <c>QuestionnaireInput</c> with fixed choices when the user can provide another answer.</para>
-///     <code source="QuestionnaireFreeformExample.cs" room="min-h-[420px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#freeform-answer</code>
+///     <code source="QuestionnaireFreeformExample.cs" room="min-h-[420px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#freeform-answer</code>
 ///     <para><b>Explicit Skip</b></para>
 ///     <para>Add <c>QuestionnaireSkip</c> when an optional item may be intentionally left unanswered.</para>
-///     <code source="QuestionnaireSkipExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#explicit-skip</code>
+///     <code source="QuestionnaireSkipExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#explicit-skip</code>
 ///     <para><b>Shortcuts</b></para>
 ///     <para>Assign a letter or number key to each answer with <c>shortcuts</c>.</para>
-///     <code source="QuestionnaireShortcutsExample.cs" room="min-h-[480px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#shortcuts</code>
+///     <code source="QuestionnaireShortcutsExample.cs" room="min-h-[480px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#shortcuts</code>
 ///     <para><b>Custom Validation</b></para>
 ///     <para>Combine controlled navigation with an external schema such as Zod to return to an invalid item and present its error.</para>
-///     <code source="QuestionnaireValidationExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#custom-validation</code>
+///     <code source="QuestionnaireValidationExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#custom-validation</code>
 ///     <para><b>Controlled</b></para>
 ///     <para>Control the active item from host state, such as returning to an invalid step.</para>
-///     <code source="QuestionnaireControlledExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#controlled</code>
+///     <code source="QuestionnaireControlledExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#controlled</code>
 ///     <para><b>Resume</b></para>
 ///     <para>Restore a saved active item and default answers, then reset changes back to that saved state.</para>
-///     <code source="QuestionnaireResumeExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#resume</code>
+///     <code source="QuestionnaireResumeExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#resume</code>
 ///     <para><b>Conditional Items</b></para>
 ///     <para>Disable items that do not apply to the user's earlier answers.</para>
-///     <code source="QuestionnaireConditionalExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#conditional-items</code>
+///     <code source="QuestionnaireConditionalExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#conditional-items</code>
 ///     <para><b>Navigation State</b></para>
 ///     <para>Read item status to opt into disabled navigation and custom action styling.</para>
-///     <code source="QuestionnaireNavigationStateExample.cs" room="min-h-[480px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#navigation-state</code>
+///     <code source="QuestionnaireNavigationStateExample.cs" room="min-h-[480px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#navigation-state</code>
 ///     <para><b>Custom Progress</b></para>
 ///     <para>Use the Progress render state to build a custom progress indicator.</para>
-///     <code source="QuestionnaireProgressExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#custom-progress</code>
+///     <code source="QuestionnaireProgressExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#custom-progress</code>
 ///     <para><b>Animated Items</b></para>
 ///     <para>Animate the active item while keeping progress and navigation stationary.</para>
-///     <code source="QuestionnaireAnimatedExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#animated-items</code>
+///     <code source="QuestionnaireAnimatedExample.cs" room="min-h-[520px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#animated-items</code>
 ///     <para><b>Card</b></para>
 ///     <para>Compose Questionnaire with Card slots while keeping the question title and description semantic.</para>
-///     <code source="QuestionnaireCardExample.cs" room="min-h-[560px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#card</code>
+///     <code source="QuestionnaireCardExample.cs" room="min-h-[560px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#card</code>
 ///     <para><b>Dialog</b></para>
 ///     <para>Compose Questionnaire inside a Dialog while keeping cancellation and dismissal host-owned.</para>
-///     <code source="QuestionnaireDialogExample.cs" room="min-h-[320px] p-4 sm:p-8">https://rask.sh/ui/components/questionnaire/#dialog</code>
+///     <code source="QuestionnaireDialogExample.cs" room="min-h-[320px] p-4 sm:p-8">https://rask.sh/docs/components/questionnaire/#dialog</code>
 ///     <para><b>Accessibility</b></para>
 ///     <para><c>QuestionnaireItem</c> renders a <c>fieldset</c>, and <c>QuestionnaireTitle</c> renders its <c>legend</c>.</para>
 ///     <para>Fixed choices preserve native radio and checkbox behavior. Progress is exposed as a named progressbar, navigation uses real buttons,
@@ -98,7 +98,7 @@ public sealed partial class UiQuestionnaireActions : UiPart
 ///     <para>Always give <c>QuestionnaireInput</c> an accessible name with a visible label, <c>aria-label</c>, or <c>aria-labelledby</c>. A
 ///     placeholder is not a label.</para>
 /// </remarks>
-/// <page address="/ui/components/questionnaire" title="Questionnaire" parts="Questionnaire QuestionnaireProgress QuestionnaireItem QuestionnaireTitle QuestionnaireDescription QuestionnaireChoices QuestionnaireChoice QuestionnaireChoiceDescription QuestionnaireInput QuestionnaireError QuestionnaireActions QuestionnairePrevious QuestionnaireSkip QuestionnaireNext QuestionnaireSubmit" shares="UiBlock" search="Questionnaire component in C#, from shadcn/ui"
+/// <page address="/docs/components/questionnaire" title="Questionnaire" parts="Questionnaire QuestionnaireProgress QuestionnaireItem QuestionnaireTitle QuestionnaireDescription QuestionnaireChoices QuestionnaireChoice QuestionnaireChoiceDescription QuestionnaireInput QuestionnaireError QuestionnaireActions QuestionnairePrevious QuestionnaireSkip QuestionnaireNext QuestionnaireSubmit" shares="UiBlock" search="Questionnaire component in C#, from shadcn/ui"
 ///     description="A multi-step questionnaire with single-choice, multiple-choice, freeform, and skippable questions. In C#, with live examples." />
 public sealed partial class UiQuestionnaire
 {

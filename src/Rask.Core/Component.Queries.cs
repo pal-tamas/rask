@@ -143,7 +143,7 @@ public partial class Component
 
     private Query<T> Keep<T>(string member, int line, Func<CancellationToken, Task<T>> read, QuerySite? site = null)
     {
-        var query = new Query<T>(this, site ?? QuerySites.Find(GetType(), member, line), read);
+        var query = new Query<T>(this, site ?? QuerySites.Find(GetType(), member, line), member, read);
         var queries = Held();
         Query<T> kept;
         lock (queries)

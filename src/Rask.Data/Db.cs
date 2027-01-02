@@ -39,7 +39,7 @@ namespace Rask.Data;
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Changing two aggregates in one transaction. In development it throws, naming both. Raise an event in the first and let the
-///         second <see href="https://rask.sh/docs/guides/outbox/">hear it</see>; what must always change together is one aggregate.
+///         second <see href="https://rask.sh/docs/outbox/">hear it</see>; what must always change together is one aggregate.
 ///     </para>
 /// </remarks>
 /// <example>

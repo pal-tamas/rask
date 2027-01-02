@@ -11,21 +11,20 @@ namespace Rask.Generators.Shutdown;
 /// <summary>Finds the calls to a method that carries <c>[Uninterruptible]</c>.</summary>
 internal static class HeldCalls
 {
-    /// <summary>The call <paramref name="context" /> holds when it reaches a marked method; null otherwise.</summary>
-    public static HeldCall? Of(GeneratorSyntaxContext context, CancellationToken cancellation)
+    /// <summary><paramref name="call" /> when it reaches a marked method; null otherwise.</summary>
+    public static HeldCall? Of(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellation)
     {
-        var call = (InvocationExpressionSyntax)context.Node;
-        if (context.SemanticModel.GetSymbolInfo(call, cancellation).Symbol is not IMethodSymbol method
+        if (model.GetSymbolInfo(call, cancellation).Symbol is not IMethodSymbol method
             || !UninterruptibleDiagnostics.Marked(method))
         {
             return null;
         }
 
-        var compilation = context.SemanticModel.Compilation;
+        var compilation = model.Compilation;
         var direct = compilation.IsSymbolAccessibleWithin(method, compilation.Assembly);
-        var unsupported = Kind(method) ?? CallShape.Unsupported(call, method, context.SemanticModel, cancellation) ?? Shape(method, direct);
+        var unsupported = Kind(method) ?? CallShape.Unsupported(call, method, model, cancellation) ?? Shape(method, direct);
         var scope = unsupported is null ? CallShape.Scope(method, compilation, cancellation, out unsupported) : null;
-        var intercepts = unsupported is null ? CallShape.Intercepts(call, context.SemanticModel, cancellation) : null;
+        var intercepts = unsupported is null ? CallShape.Intercepts(call, model, cancellation) : null;
         var line = call.GetLocation().GetLineSpan();
         return new HeldCall(
             intercepts,

@@ -259,7 +259,7 @@ public sealed class SqliteDateTimeParityTests : DateTimeParityTests
 
 /// <summary>
 ///     PostgreSQL keeps a microsecond, hands a <see cref="DateTime" /> back as UTC and a <see cref="DateTimeOffset" /> in
-///     UTC — the gaps https://rask.sh/docs/guides/data/ names.
+///     UTC — the gaps https://rask.sh/docs/data/ names.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class PostgresDateTimeParityTests : DateTimeParityTests

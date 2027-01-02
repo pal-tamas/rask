@@ -41,19 +41,16 @@ public sealed class DeferredBootContractTests
         // The deferral is conditional, and must stay conditional. On a page that is NOT prerendered the
         // runtime is the only thing between the visitor and any content at all, so every millisecond of
         // waiting is a millisecond of spinner.
-        Assert.Contains("if (PRERENDERED) await whenPainted();", _source, StringComparison.Ordinal);
+        Assert.Contains("const isBackground = PRERENDERED && !await whenIdle();", _source, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Any_user_input_boots_at_once()
+    public void A_reader_at_work_boots_at_once_and_one_who_reads_does_not()
     {
         // The window between "the page looks finished" and "the page answers" is the cost of this
         // feature, and this is what bounds it. Without these listeners a visitor who clicks during the
-        // wait gets nothing back and no explanation.
-        foreach (var input in new[] { "pointerdown", "keydown", "touchstart" })
-        {
-            Assert.Contains($"\"{input}\"", _source, StringComparison.Ordinal);
-        }
+        // wait gets nothing back and no explanation. Scrolling is reading, by wheel, finger or arrow key.
+        Assert.Contains("const WORK_EVENTS = [\"click\", \"input\", \"focusin\"] as const;", _source, StringComparison.Ordinal);
 
         Assert.Contains("capture: true", _source, StringComparison.Ordinal);
     }
@@ -65,7 +62,7 @@ public sealed class DeferredBootContractTests
         // with a request that hangs. Either would leave the app permanently un-booted, which is the one
         // outcome strictly worse than booting too early.
         Assert.Contains("BOOT_DEFER_CEILING_MS", _source, StringComparison.Ordinal);
-        Assert.Contains("setTimeout(go, BOOT_DEFER_CEILING_MS)", _source, StringComparison.Ordinal);
+        Assert.Contains("setTimeout(() => go(false), BOOT_DEFER_CEILING_MS)", _source, StringComparison.Ordinal);
     }
 
     [Fact]

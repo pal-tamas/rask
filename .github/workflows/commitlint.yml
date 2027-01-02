@@ -40,6 +40,10 @@ jobs:
               echo "::error::commit $(git log -1 --format=%h "$sha") '$header': $(printf '%s' "$problem" | tr '\n' ' ')"
               failed=1
             fi
+            if ! problem="$(git log -1 --format=%B "$sha" | rask_commit_footer_error)"; then
+              echo "::error::commit $(git log -1 --format=%h "$sha") '$header': $problem"
+              failed=1
+            fi
           done
 
           if ! problem="$(rask_commit_header_error "$PR_TITLE")"; then

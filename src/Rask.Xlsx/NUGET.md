@@ -1,42 +1,76 @@
+<!-- Written by scripts/docs/readme.cs from the guide of this package, the /// comment of its source. Edit that, not this file. -->
 # Rask.Xlsx
 
-**An Excel workbook from a list of rows, and back** — `Xlsx.Write(sheet, headings, rows)` returns the `.xlsx` file's bytes; `Xlsx.Read(file)` reads a sheet back, a cell by its heading.
-Nothing but `System.IO.Compression`, hand-written OOXML and `Rask.Wire`'s clock: no other dependency, on the server and in the browser.
+Writes an Excel workbook (.xlsx) from headings and rows with nothing but System.IO.Compression: bold frozen headings with a sort-and-filter button, fitted columns, amounts with thousands, days and moments (an instant written in the app's Clock.Zone, as the reader's clock shows it), rows folded under the one before them, and a total row that follows the filter. Xlsx.Write(sheet, headings, rows) returns the file's bytes; Xlsx.Read(file) reads a sheet back with a cell by its heading (row["Litres"]), dates from their number format and merged multi-row headings with HeadingsOn(3, 4). No dependency beyond Rask.Wire; runs on the server and in the browser.
 
-- **Headings** in bold, frozen while the rows scroll, each with Excel's sort-and-filter button.
-- **Columns** as wide as the longest thing in them (to a limit).
-- **Amounts** (`decimal`) show two to four decimals with their thousands apart; `Xlsx.Day` and `Xlsx.Moment` show
-  `yyyy.mm.dd` and `yyyy.mm.dd hh:mm`, as given. A raw `DateTime` or `DateTimeOffset` is an instant (UTC, as time always is in
-  Rask) and is written as the clocks of the app's `Clock.Zone` show it — the reader's view, never UTC; a `DateOnly` as its day.
-- **Folded rows** (`Xlsx.Folded`) group under the row before them, with Excel's plus and minus.
-- **A total row** with `Xlsx.Sum`: a `SUBTOTAL` formula that follows whatever a filter leaves.
-- **Safe by construction**: a text is always a string, never a formula — `=cmd|…` in a cell is shown, not run.
+An Excel workbook from headings and rows, and rows from a workbook. Numbers, amounts and dates arrive as such, with the headings fixed and a filter on every column.
 
 ```csharp
 using Rask.Xlsx;
 
-byte[] file = Xlsx.Write(
-    "Invoices",
-    ["Number", "Day", "Amount"],
-    invoices.Select(i => (IReadOnlyList<object?>)[i.Number, new Xlsx.Day(i.Issued), i.Amount]),
-    total: [new Xlsx.Strong("Total"), null, new Xlsx.Sum()]);
+public sealed record Invoice(string Number, DateOnly Issued, decimal Amount);
 
-return Results.File(file, Xlsx.ContentType, "invoices.xlsx");
+public static class InvoiceSheet
+{
+    public static byte[] Write(IEnumerable<Invoice> invoices) =>
+        Xlsx.Write(
+            "Invoices",
+            ["Number", "Day", "Amount"],
+            invoices.Select(i => (IReadOnlyList<object?>)[i.Number, i.Issued, i.Amount]),
+            total: [new Xlsx.Strong("Total"), null, new Xlsx.Sum()]);
+
+    public static decimal Total(byte[] file) =>
+        Xlsx.Read(file).Rows.Sum(row => (decimal?)row["Amount"] ?? 0);
+}
 ```
 
-**Read one back** into the same `Xlsx.Sheet`, a cell by its heading — numbers as `decimal`, dates as `Xlsx.Day` /
-`Xlsx.Moment` (from the cell's number format, 1900 and 1904 workbooks), headings merged over several rows joined:
+On a page, `Download.File` hands it to the reader:
 
 ```csharp
-foreach (var row in Xlsx.Read(file).Rows)                     // first sheet, headings on row 1
-    total += (decimal)row["Amount"]!;
-
-var expenses = Xlsx.Read(file, "Kiadás").HeadingsOn(3, 4);     // title above, two-row merged headings → "Kiadás Liter"
+var file = InvoiceSheet.Write([new("2030/1", new DateOnly(2030, 5, 2), 1250.50m)]);
+Download.File("invoices.xlsx", file, Rask.Xlsx.Xlsx.ContentType);
 ```
 
-Reading is bounded against zip bombs (a cap on each unpacked part and on the cells) and never processes a DTD.
+The package is `Rask.Xlsx`: `dotnet add package Rask.Xlsx`.
 
-Several sheets: `Xlsx.Write(new Xlsx.Sheet("Paid", headings, paid), new Xlsx.Sheet("Open", headings, open))`.
-A sheet name Excel would reject (over 31 characters, `[ ] : * ? / \`) throws before anything is written.
+| A cell | In Excel |
+|---|---|
+| a text | a text, also when it begins with `=` |
+| a `decimal` | an amount; other numbers are plain numbers |
+| a `DateOnly`, a `DateTime` | a date, with the time when it has one |
+| `Xlsx.Strong(value)` | the same in bold |
+| `Xlsx.Sum`, in the total row | the sum of what the filter shows |
+| `new Xlsx.Folded(row)` | a row folded under the one above |
 
-Full guide: [rask.sh/docs/guides/xlsx/](https://rask.sh/docs/guides/xlsx/). Part of [Rask](https://rask.sh).
+Several sheets are `Xlsx.Write(new Xlsx.Sheet(…), …)`. A row that was read is found by its heading, in any case, and a cell converts to the type you name.
+
+When a title stands above the table, say which rows hold the headings: `Xlsx.Read(file).HeadingsOn(3, 4)`. A file that is no workbook throws an `InvalidDataException`; so does one larger than `ReadLimits` allows.
+
+## The common mistake
+
+Reading a large upload in a page's handler. It computes and does not wait, so the page stands still: read it in an [[OffThread]](https://rask.sh/docs/off-thread/) method.
+
+## `Xlsx`
+
+| | |
+|---|---|
+| `Xlsx.Read(byte[] file)` | The first sheet of a workbook, its headings on row 1 and its rows below them. A cell comes back as the writer's own types: a text as a `string`, a number as a `decimal`, `TRUE`/`FALSE` as a `bool`, a number shown as a date as a `Day` (or a `Moment` when it shows a time), an empty cell as `null`, a formula as what Excel last worked it out to. |
+| `Xlsx.Read(byte[] file, string sheet)` | The sheet of that name - compared as Excel compares them, without regard to case - with its headings on row 1. A name the workbook has no sheet of throws an `ArgumentException` that lists the ones it has. |
+| `Xlsx.Read(byte[] file, ReadLimits limits)` | The first sheet, read within `limits` instead of `Default`. |
+| `Xlsx.Read(byte[] file, string sheet, ReadLimits limits)` | The sheet of that name, read within `limits` instead of `Default`. |
+| `Xlsx.Write(string sheet, IReadOnlyList<string> headings, IEnumerable<IReadOnlyList<object?>> rows, IReadOnlyList<object?>? total)` | A workbook of one sheet. |
+| `Xlsx.Write(Sheet[] sheets)` | A workbook of the sheets, in the order given. |
+
+## `Sheet.HeadingsOn`
+
+| | |
+|---|---|
+| `.HeadingsOn(int[] rows)` | The sheet read again with its headings on those rows (1-based, as Excel numbers them) and its rows from the one after the last of them: `Xlsx.Read(file).HeadingsOn(3, 4)`. A merged heading cell stands over every column it spans, and a column's heading is its parts from top to bottom joined by a space - each trimmed, an empty one left out, a cell merged down over several of the rows taken once - so a group "Parcels" over "Weight" is `"Parcels Weight"`. |
+
+## Install
+
+```sh
+dotnet add package Rask.Xlsx
+```
+
+The whole guide: https://rask.sh/docs/xlsx/

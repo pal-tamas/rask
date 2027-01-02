@@ -48,4 +48,4 @@ same run by hand.
 | `Styles/`   | The site's Tailwind stylesheet.                                                                  |
 
 The guides are the comments of the types in `src/` ([how](../../contributing/documentation.md)) and, until they have moved there,
-the repository's `docs/*.md`, whose entries are in `Features/Guides/GuideCatalog.cs`. Both are at `/docs/guides/<slug>`.
+the repository's `docs/*.md`, whose entries are in `Features/Guides/GuideCatalog.cs`. Both are at `/docs/<slug>`.

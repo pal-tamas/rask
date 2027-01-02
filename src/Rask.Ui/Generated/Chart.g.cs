@@ -22,7 +22,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 
 /// <summary>Beautiful charts.</summary>
 /// <remarks>
-///     <code source="ChartDemoExample.cs" room="*:w-full">https://rask.sh/ui/components/chart/</code>
+///     <code source="ChartDemoExample.cs" room="*:w-full">https://rask.sh/docs/components/chart/</code>
 ///     <para>Introducing <b>Charts</b>.</para>
 ///     <para>Charts are designed to look great out of the box. They work well with the other components and are fully customizable to fit your
 ///     project.</para>
@@ -41,31 +41,31 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 ///     <para>You can now build your chart using the parts of <c>Chart</c>.</para>
 ///     <para><b>Important:</b> Remember to set a <c>min-h-[VALUE]</c> on the <c>ChartContainer</c> component. This is required for the chart to be
 ///     responsive.</para>
-///     <code source="ChartExampleExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#your-first-chart</code>
+///     <code source="ChartExampleExample.cs" room="min-h-80">https://rask.sh/docs/components/chart/#your-first-chart</code>
 ///     <para><b><i>Add a Grid</i></b></para>
 ///     <para>Let's add a grid to the chart.</para>
 ///     <para><b><i>Add the CartesianGrid component to your chart</i></b></para>
-///     <code source="ChartExampleGridExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-a-grid</code>
+///     <code source="ChartExampleGridExample.cs" room="min-h-80">https://rask.sh/docs/components/chart/#add-a-grid</code>
 ///     <para><b><i>Add an Axis</i></b></para>
 ///     <para>To add an x-axis to the chart, we'll use the <c>XAxis</c> component.</para>
 ///     <para><b><i>Add the XAxis component to your chart</i></b></para>
-///     <code source="ChartExampleAxisExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-an-axis</code>
+///     <code source="ChartExampleAxisExample.cs" room="min-h-80">https://rask.sh/docs/components/chart/#add-an-axis</code>
 ///     <para><b><i>Add Tooltip</i></b></para>
 ///     <para>So far we've only used the parts of <c>Chart</c>. They look great out of the box thanks to some customization in the <c>chart</c>
 ///     component.</para>
 ///     <para>To add a tooltip, we'll use the custom <c>ChartTooltip</c> and <c>ChartTooltipContent</c> components from <c>chart</c>.</para>
 ///     <para><b><i>Add the components to your chart</i></b></para>
-///     <code source="ChartExampleTooltipExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-tooltip</code>
+///     <code source="ChartExampleTooltipExample.cs" room="min-h-80">https://rask.sh/docs/components/chart/#add-tooltip</code>
 ///     <para>Hover to see the tooltips. Easy, right? Two components, and we've got a beautiful tooltip.</para>
 ///     <para><b><i>Add Legend</i></b></para>
 ///     <para>We'll do the same for the legend. We'll use the <c>ChartLegend</c> and <c>ChartLegendContent</c> components from <c>chart</c>.</para>
 ///     <para><b><i>Add the components to your chart</i></b></para>
-///     <code source="ChartExampleLegendExample.cs" room="min-h-80">https://rask.sh/ui/components/chart/#add-legend</code>
+///     <code source="ChartExampleLegendExample.cs" room="min-h-80">https://rask.sh/docs/components/chart/#add-legend</code>
 ///     <para>Done. You've built your first chart! What's next?</para>
 ///     <list type="bullet">
-///         <item><description><see href="https://rask.sh/ui/components/chart/">Themes and Colors</see></description></item>
-///         <item><description><see href="https://rask.sh/ui/components/chart/">Tooltip</see></description></item>
-///         <item><description><see href="https://rask.sh/ui/components/chart/">Legend</see></description></item>
+///         <item><description><see href="https://rask.sh/docs/components/chart/">Themes and Colors</see></description></item>
+///         <item><description><see href="https://rask.sh/docs/components/chart/">Tooltip</see></description></item>
+///         <item><description><see href="https://rask.sh/docs/components/chart/">Legend</see></description></item>
 ///     </list>
 ///     <para><b>Chart Config</b></para>
 ///     <para>The chart config is where you define the labels, icons and colors for a chart.</para>
@@ -101,7 +101,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 ///     ]]></code>
 ///     <para><b>Tooltip</b></para>
 ///     <para>A chart tooltip contains a label, name, indicator and value. You can use a combination of these to customize your tooltip.</para>
-///     <code source="ChartTooltipExample.cs">https://rask.sh/ui/components/chart/#tooltip</code>
+///     <code source="ChartTooltipExample.cs">https://rask.sh/docs/components/chart/#tooltip</code>
 ///     <para>You can turn on/off any of these using the <c>hideLabel</c>, <c>.HideIndicator</c> and customize the indicator style using
 ///     <c>.Indicator</c>.</para>
 ///     <para>Use <c>labelKey</c> and <c>nameKey</c> to use a custom key for the tooltip label and name.</para>
@@ -139,7 +139,7 @@ public sealed partial class UiChartLegend : ChartLegendBase;
 /// Chart.LineChart
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/chart" title="Chart" parts="ChartContainer ChartTooltipContent ChartLegendContent ChartTooltip ChartLegend ChartStyle" shares="UiBlock" search="Chart component in C#, from shadcn/ui"
+/// <page address="/docs/components/chart" title="Chart" parts="ChartContainer ChartTooltipContent ChartLegendContent ChartTooltip ChartLegend ChartStyle" shares="UiBlock" search="Chart component in C#, from shadcn/ui"
 ///     description="Beautiful charts. shadcn/ui's Chart as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiChartContainer
 {

@@ -28,6 +28,7 @@ interface StubResponse {
     headers: {get(name: string): string | null};
     clone(): StubResponse;
     blob(): Promise<string>;
+    text(): Promise<string>;
 }
 
 interface StubRequest {
@@ -47,6 +48,10 @@ interface Case {
     cachedVersion?: string;
     /** A second cache entry, for the shell an offline navigation falls back to. */
     shell?: string;
+    /** The shell of a prerendered site, under its own name beside `shell`. */
+    neutral?: string;
+    /** What the network answers a page with. */
+    page?: string;
 }
 
 const response = (body: string, held = false, version: string | null = null): StubResponse => ({
@@ -54,6 +59,7 @@ const response = (body: string, held = false, version: string | null = null): St
     headers: {get: (name) => name === "ETag" ? version : null},
     clone: () => response(body, held, version),
     blob: async () => body,
+    text: async () => body,
 });
 
 // The worker's `new Response(blob, init)`: what it answers with once the body is a Blob the browser holds.
@@ -79,6 +85,9 @@ async function run(c: Case) {
     if (c.shell) {
         store.set(c.shell, response("shell"));
     }
+    if (c.neutral) {
+        store.set(c.neutral, response("neutral"));
+    }
 
     const key = (req: StubRequest | string) => typeof req === "string" ? req : req.url;
     const cache = {
@@ -87,12 +96,12 @@ async function run(c: Case) {
     };
 
     let fetches = 0;
-    const fetchStub = async (): Promise<StubResponse> => {
+    const fetchStub = async (asked: StubRequest | string): Promise<StubResponse> => {
         fetches++;
         if (c.offline) {
             throw new TypeError("Failed to fetch");
         }
-        return response("network", false, c.version);
+        return response(c.page && asked !== "404.html" ? c.page : "network", false, c.version);
     };
 
     const listeners = new Map<string, (event: unknown) => void>();
@@ -119,7 +128,7 @@ async function run(c: Case) {
     await Promise.all(later);
     const served = answers.length === 0 ? "passed-through" : answer?.body ?? "failed";
 
-    return {served, fetches, stored: store.get(url)?.body ?? null, held: answer?.held ?? false,
+    return {served, fetches, shell: store.get("404.html")?.body ?? null, stored: store.get(url)?.body ?? null, held: answer?.held ?? false,
         beside: [...store.keys()].filter((entry) => entry.includes("/rask-hooks/")).map((entry) => entry.slice(ORIGIN.length))};
 }
 
@@ -148,6 +157,9 @@ const cases: Record<string, Case> = {
 
     offlineCached: {path: "/main.js", cached: true, offline: true},
     offlineNavigation: {path: "/orders/42", offline: true, navigate: true, shell: "index.html"},
+    offlineNavigationOnPrerenderedSite: {path: "/orders/42", offline: true, navigate: true, shell: "index.html", neutral: "404.html"},
+    prerenderedPage: {path: "/docs/", navigate: true, page: "<html data-rask-prerendered>"},
+    plainPage: {path: "/orders", navigate: true, page: "<html>"},
     offlineUncached: {path: "/main.js", offline: true},
 };
 

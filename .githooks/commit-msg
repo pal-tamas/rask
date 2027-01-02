@@ -49,3 +49,15 @@ See scripts/lib/conventional-commit.sh / https://www.conventionalcommits.org/
 EOF
   exit 1
 fi
+
+# A header with ! says what to write instead in its BREAKING CHANGE: footer; the changelog prints it.
+if ! problem=$(grep -v '^#' "$msg_file" | rask_commit_footer_error); then
+  cat >&2 <<EOF
+✖ Commit message is not complete:
+
+    $header
+
+$problem
+EOF
+  exit 1
+fi

@@ -28,7 +28,7 @@ namespace Rask.Data;
 ///     <para><b>Mails that ask back</b></para>
 ///     <para>
 ///         Registering sends a link that confirms the address, and <c>/forgot-password</c> one that sets a new password and ends every
-///         session. Both go through the app's <see href="https://rask.sh/docs/guides/mail/">mail</see>. An account signs in unconfirmed
+///         session. Both go through the app's <see href="https://rask.sh/docs/mail/">mail</see>. An account signs in unconfirmed
 ///         unless <c>Rask:Auth:RequireConfirmedEmail</c> says no; set up the mail server first.
 ///     </para>
 ///     <para><b>Passkeys</b></para>
@@ -45,10 +45,10 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         How an open page knows its user, and signing in by a token of your own:
-///         <see href="https://rask.sh/docs/guides/live-user/">who a live page belongs to</see>.
+///         <see href="https://rask.sh/docs/live-user/">who a live page belongs to</see>.
 ///     </para>
-///     <code source="AuthUserGate.cs">Sign in and see another part of the page: https://rask.sh/docs/guides/authentication/</code>
-///     <code source="AuthAuthorize.cs">The same, said with Authorize: https://rask.sh/docs/guides/authentication/</code>
+///     <code source="AuthUserGate.cs">Sign in and see another part of the page: https://rask.sh/docs/authentication/</code>
+///     <code source="AuthAuthorize.cs">The same, said with Authorize: https://rask.sh/docs/authentication/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Leaving <c>Rask:Auth:PublicOrigin</c> unset in production. The links in the mails are made from it, never from what a request

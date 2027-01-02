@@ -14,6 +14,12 @@
 //   prerendered-runtime-fails
 //                    runtime-fails on a PRERENDERED page, which has no splash: the page itself is on
 //                    screen and dead. It used to say nothing at all (CI run 49980611037).
+//   prerendered-paints-later
+//                    the browser counts its frames at once and has the page on the screen only after that: what
+//                    comes first, the paint or the request for the runtime.
+//   prerendered-unseen, prerendered-unseen-pressed
+//                    a page in a tab nobody has looked at, which the browser doesn't paint: nothing ever tells of a
+//                    paint. The ceiling starts it, or a press does, at once.
 import {addModule, args, readText, report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 
 const [mainJsPath, requested] = args;
@@ -108,11 +114,48 @@ globals.window = globalThis;
 (globalThis as unknown as {removeEventListener: () => void}).removeEventListener = () => {
 };
 
+// What happened in which order, where the browser tells of its first paint.
+const order: string[] = [];
+(globalThis as unknown as {__raskFixtureOrder: string[]}).__raskFixtureOrder = order;
+const unseen = scenario.startsWith("unseen");
+if (scenario === "paints-later" || unseen) {
+    (globalThis as unknown as {PerformanceObserver: unknown}).PerformanceObserver = class {
+        static supportedEntryTypes = ["paint"];
+        constructor(private readonly heard: (said: {getEntriesByName: (name: string) => unknown[]}) => void) {
+        }
+        observe(): void {
+            if (unseen) return;
+            setTimeout(() => {
+                order.push("painted");
+                this.heard({getEntriesByName: name => name === "first-contentful-paint" ? [{}] : []});
+            }, 400);
+        }
+        disconnect(): void {
+        }
+    };
+}
+
 const listeners = new Map<string, ((event: unknown) => void)[]>();
 globals.addEventListener = (type: string, fn: (event: unknown) => void) => {
     if (!listeners.has(type)) listeners.set(type, []);
     listeners.get(type)!.push(fn);
 };
+
+if (unseen) {
+    // The ceiling's fifteen seconds, without waiting for them.
+    const wait = globalThis.setTimeout;
+    (globalThis as unknown as {setTimeout: unknown}).setTimeout = (run: () => void, delay?: number) =>
+        wait(() => {
+            if (delay === 15_000) order.push("ceiling");
+            run();
+        }, delay === 15_000 ? 400 : delay);
+}
+if (scenario === "unseen-pressed") {
+    setTimeout(() => {
+        order.push("pressed");
+        for (const heard of [...(listeners.get("click") ?? [])]) heard({});
+    }, 50);
+}
 
 const consoleErrors: string[] = [];
 const realError = console.error;
@@ -148,9 +191,11 @@ const createBody = scenario === "runtime-fails"
        });`;
 
 addModule(dir + "/_framework/dotnet.js", `
+globalThis.__raskFixtureOrder.push("asked");
 const chain = {
     withApplicationArgumentsFromQuery() { return chain; },
     withModuleConfig() { return chain; },
+    withResourceLoader(load) { globalThis.__raskFixtureLoader = typeof load; return chain; },
     create() { ${createBody} }
 };
 export const dotnet = chain;
@@ -186,6 +231,8 @@ report({
     detail: children.find(c => c.tagName === "PRE")?.textContent ?? "",
     styleInjected: head._children.some(c => c.tagName === "STYLE"),
     consoleErrors,
+    order,
+    fetchesInTheBackground: (globalThis as { __raskFixtureLoader?: string }).__raskFixtureLoader === "function",
     unhandledRejectionHandlerRegistered: (listeners.get("unhandledrejection") ?? []).length > 0,
     errorHandlerRegistered: (listeners.get("error") ?? []).length > 0,
     bootFailedHookExposed: typeof globals.__raskBootFailed === "function"

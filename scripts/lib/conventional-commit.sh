@@ -66,3 +66,20 @@ rask_commit_header_error() {
 
   return 0
 }
+
+# rask_commit_footer_error — reads a whole commit message on stdin. A header with `!` says the change breaks a call site, and the changelog
+# (scripts/changelog.cs) takes what to write instead from the `BREAKING CHANGE:` footer, so it is required. 0 when it is there (or there is no `!`).
+rask_commit_footer_error() {
+  _cf_message=$(cat)
+  _cf_header=$(printf '%s\n' "$_cf_message" | head -n1)
+  case "$_cf_header" in
+    *"!:"*)
+      if ! printf '%s\n' "$_cf_message" | grep -Eq '^BREAKING CHANGE: [^ ]'; then
+        printf 'a header with ! needs a footer line "BREAKING CHANGE: what to write instead", which the changelog prints.\n'
+        return 1
+      fi
+      ;;
+  esac
+
+  return 0
+}

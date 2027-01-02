@@ -4,10 +4,7 @@ namespace Rask;
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Sheet</c>: a panel that comes in from the side of the screen.</para>
 ///     <para><b>A form in it</b></para>
-///     <para>
-///         It lays itself out, as one in a dialog or a drawer does: what is in it scrolls, whatever it is, and its footer stays at the foot. No class is
-///         written for that, and one that is written wins.
-///     </para>
+///     <para>The form is a column as high as the sheet leaves it, its fields scroll, and the footer stays at the foot: the classes say so, where they work.</para>
 ///     <code><![CDATA[
 /// public sealed class SupplierRequest
 /// {
@@ -23,8 +20,8 @@ namespace Rask;
 ///             Ui.SheetTrigger[Ui.Button["Change"]],
 ///             Ui.SheetContent[
 ///                 Ui.SheetHeader[Ui.SheetTitle["Change supplier"]],
-///                 Form.Model(_supplier).OnSubmit(Save).Saved("The supplier is saved.")[
-///                     Ui.FieldGroup[Ui.Field.Bind(() => _supplier.Name)],
+///                 Form.Model(_supplier).OnSubmit(Save).Class("flex min-h-0 flex-1 flex-col")[
+///                     Ui.FieldGroup.Class("min-h-0 flex-1 overflow-y-auto px-4")[Ui.Field.Bind(() => _supplier.Name)],
 ///                     Ui.SheetFooter[Ui.Button.Submit["Save"], Ui.SheetClose[Ui.Button.Outline["Cancel"]]]]]];
 ///
 ///     private static Task Save(SupplierRequest supplier) => Task.CompletedTask;

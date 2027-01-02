@@ -21,7 +21,7 @@ public static partial class Ui
 
 /// <summary>A set of layered sections of content—known as tab panels—that are displayed one at a time.</summary>
 /// <remarks>
-///     <code source="TabsDemoExample.cs" room="min-h-96">https://rask.sh/ui/components/tabs/</code>
+///     <code source="TabsDemoExample.cs" room="min-h-96">https://rask.sh/docs/components/tabs/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Tabs.Value("account").Class("w-[400px]")[
@@ -45,16 +45,16 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Line</b></para>
 ///     <para>Use <c>.Line</c> on <c>TabsList</c> for a line style.</para>
-///     <code source="TabsLineExample.cs">https://rask.sh/ui/components/tabs/#line</code>
+///     <code source="TabsLineExample.cs">https://rask.sh/docs/components/tabs/#line</code>
 ///     <para><b>Vertical</b></para>
 ///     <para>Use <c>.Vertical</c> for vertical tabs.</para>
-///     <code source="TabsVerticalExample.cs">https://rask.sh/ui/components/tabs/#vertical</code>
+///     <code source="TabsVerticalExample.cs">https://rask.sh/docs/components/tabs/#vertical</code>
 ///     <para><b>Disabled</b></para>
-///     <code source="TabsDisabledExample.cs">https://rask.sh/ui/components/tabs/#disabled</code>
+///     <code source="TabsDisabledExample.cs">https://rask.sh/docs/components/tabs/#disabled</code>
 ///     <para><b>Icons</b></para>
-///     <code source="TabsIconsExample.cs">https://rask.sh/ui/components/tabs/#icons</code>
+///     <code source="TabsIconsExample.cs">https://rask.sh/docs/components/tabs/#icons</code>
 /// </remarks>
-/// <page address="/ui/components/tabs" title="Tabs" parts="Tabs TabsList TabsTrigger TabsContent" shares="UiBlock" search="Tabs component in C#, from shadcn/ui"
+/// <page address="/docs/components/tabs" title="Tabs" parts="Tabs TabsList TabsTrigger TabsContent" shares="UiBlock" search="Tabs component in C#, from shadcn/ui"
 ///     description="A set of layered sections of content—known as tab panels—that are displayed one at a time. In C#, with live examples of each use and every step it takes." />
 public sealed partial class UiTabs
 {

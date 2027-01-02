@@ -19,9 +19,9 @@ namespace Rask;
 ///     <para>
 ///         A moment is shown on the app's clock. For readers in many countries take a <see cref="Rask.Core.Reader" /> in the constructor: its
 ///         <c>TimeZone</c>, <c>Now</c> and <c>Today</c> are the reader's own. An amount in a named currency is a
-///         <see href="https://rask.sh/docs/guides/money/">Money</see>.
+///         <see href="https://rask.sh/docs/money/">Money</see>.
 ///     </para>
-///     <code source="CultureFormatsDemo.cs">https://rask.sh/docs/guides/formatting/</code>
+///     <code source="CultureFormatsDemo.cs">https://rask.sh/docs/formatting/</code>
 ///     <para><b>The order of names</b></para>
 ///     <para>
 ///         A plain <c>OrderBy</c> sorts in the app's language, in the database and in memory alike: <c>Á</c> stands beside <c>A</c>, whatever

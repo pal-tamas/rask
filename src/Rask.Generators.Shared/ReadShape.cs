@@ -49,6 +49,9 @@ internal sealed record ReadShape(
     /// </summary>
     public bool Archives { get; init; }
 
+    /// <summary>Whether the source is an aggregate with a public <c>Delete()</c>.</summary>
+    public bool Deletable { get; init; }
+
     /// <summary>Whether the source declares an <c>ArchivedAt</c>, so its reads take <c>Archived()</c> and <c>WithArchived()</c>.</summary>
     public bool Archivable { get; init; }
 

@@ -115,7 +115,7 @@ static async Task ClickSidebarAsync(IPage page, string label)
     await any.First.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 15000 });
     await page.WaitForTimeoutAsync(200);
     var example = page.Locator(
-        $".side-nav a.side-nav-link:has-text(\"{label}\"):not([href^=\"/docs/guides/\"])");
+        $".side-nav a.side-nav-link:has-text(\"{label}\"):not([href^=\"/docs/\"])");
     var link = await example.CountAsync() > 0 ? example.First : any.First;
     await link.ClickAsync();
 }

@@ -13,7 +13,7 @@ namespace Rask.Cli;
 /// </remarks>
 internal static partial class RenderReadiness
 {
-    /// <summary>The render modes a project can name (<c>https://rask.sh/docs/guides/render-modes/</c>).</summary>
+    /// <summary>The render modes a project can name (<c>https://rask.sh/docs/render-modes/</c>).</summary>
     public static readonly IReadOnlyList<string> Modes = ["server", "wasm", "auto"];
 
     /// <summary>The diagnostics that say a page cannot run in the browser as written.</summary>

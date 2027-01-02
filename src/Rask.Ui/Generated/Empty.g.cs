@@ -14,7 +14,7 @@ public static partial class Ui
 
 /// <summary>Use the Empty component to display an empty state.</summary>
 /// <remarks>
-///     <code source="EmptyDemoExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/</code>
+///     <code source="EmptyDemoExample.cs" room="min-h-96 p-0">https://rask.sh/docs/components/empty/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Empty[
@@ -40,19 +40,19 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Outline</b></para>
 ///     <para>Use the <c>border</c> utility class to create an outline empty state.</para>
-///     <code source="EmptyOutlineExample.cs" room="min-h-96 p-6 md:p-10">https://rask.sh/ui/components/empty/#outline</code>
+///     <code source="EmptyOutlineExample.cs" room="min-h-96 p-6 md:p-10">https://rask.sh/docs/components/empty/#outline</code>
 ///     <para><b>Background</b></para>
 ///     <para>Use the <c>bg-*</c> and <c>bg-gradient-*</c> utilities to add a background to the empty state.</para>
-///     <code source="EmptyBackgroundExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#background</code>
+///     <code source="EmptyBackgroundExample.cs" room="min-h-96 p-0">https://rask.sh/docs/components/empty/#background</code>
 ///     <para><b>Avatar</b></para>
 ///     <para>Use the <c>EmptyMedia</c> component to display an avatar in the empty state.</para>
-///     <code source="EmptyAvatarExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#avatar</code>
+///     <code source="EmptyAvatarExample.cs" room="min-h-96 p-0">https://rask.sh/docs/components/empty/#avatar</code>
 ///     <para><b>Avatar Group</b></para>
 ///     <para>Use the <c>EmptyMedia</c> component to display an avatar group in the empty state.</para>
-///     <code source="EmptyAvatarGroupExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#avatar-group</code>
+///     <code source="EmptyAvatarGroupExample.cs" room="min-h-96 p-0">https://rask.sh/docs/components/empty/#avatar-group</code>
 ///     <para><b>InputGroup</b></para>
 ///     <para>You can add an <c>InputGroup</c> component to the <c>EmptyContent</c> component.</para>
-///     <code source="EmptyInputGroupExample.cs" room="min-h-96 p-0">https://rask.sh/ui/components/empty/#inputgroup</code>
+///     <code source="EmptyInputGroupExample.cs" room="min-h-96 p-0">https://rask.sh/docs/components/empty/#inputgroup</code>
 ///     <para><b>API Reference</b></para>
 ///     <para>shadcn's <c>Empty</c>: a <c>&lt;div&gt;</c>.</para>
 ///     <para>The main component of the empty state. Wraps the <c>EmptyHeader</c> and <c>EmptyContent</c> components.</para>
@@ -60,7 +60,7 @@ public static partial class Ui
 /// Ui.Empty[Ui.EmptyHeader, Ui.EmptyContent]
 ///     ]]></code>
 /// </remarks>
-/// <page address="/ui/components/empty" title="Empty" parts="Empty EmptyHeader EmptyMedia EmptyTitle EmptyDescription EmptyContent" shares="UiBlock" search="Empty component in C#, from shadcn/ui"
+/// <page address="/docs/components/empty" title="Empty" parts="Empty EmptyHeader EmptyMedia EmptyTitle EmptyDescription EmptyContent" shares="UiBlock" search="Empty component in C#, from shadcn/ui"
 ///     description="Use the Empty component to display an empty state. shadcn/ui's Empty as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
 public sealed partial class UiEmpty : UiPart
 {

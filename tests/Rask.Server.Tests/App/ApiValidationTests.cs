@@ -30,7 +30,7 @@ namespace Rask.Server.Tests.App;
 public sealed class ApiValidationTests
 {
     private const string DocumentedProblemType =
-        "https://rask.sh/docs/guides/validation/#a-rejected-request";
+        "https://rask.sh/docs/validation/#a-rejected-request";
 
     private static RaskApp NewApp(Action<RaskApp>? arrange = null)
     {

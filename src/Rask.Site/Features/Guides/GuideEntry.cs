@@ -3,7 +3,7 @@ using Rask;
 namespace Rask.Site.Features;
 
 // The complete set of repo guides surfaced on-site, in display order and grouped. Each entry's Slug is a
-// docs file's bare leaf name (https://rask.sh/docs/guides/routing/ and docs/apis/geolocation.md -> "routing"/"geolocation"),
+// docs file's bare leaf name (https://rask.sh/docs/routing/ and docs/apis/geolocation.md -> "routing"/"geolocation"),
 // which is exactly what Markdown.RewriteLinks routes an in-doc "*.md" link to (/guides/{leaf}) and what
 // the /guides/{slug} route binds. Leaf names are unique across docs/ (guarded by the build). For a guide
 // that lives in a subfolder, Source carries the real docs-relative path for the "edit on GitHub" link,
@@ -34,30 +34,4 @@ public sealed record GuideEntry(string Slug, string Title, string Blurb, string 
 
     /// <summary>The source file whose comment is the guide, from the repository's root; <c>null</c> for a guide of <c>docs/</c>.</summary>
     public string? CodeFile { get; init; }
-
-    /// <summary>The group's icon.</summary>
-    /// <remarks>
-    /// Derived rather than stored. Every guide used to name its own, which meant dozens of distinct glyphs
-    /// across the guides — and the sidebar already groups them, so the icon only ever repeated what the
-    /// heading said. One per group is the information that was actually there, and a guide added later
-    /// cannot forget to pick one.
-    /// </remarks>
-    public Ui.IconName Icon => Group switch
-    {
-        "Start here" => Ui.IconName.RocketLaunch,
-        "Tutorial" => Ui.IconName.BookOpen,
-        "Data" => Ui.IconName.CircleStack,
-        "Auth" => Ui.IconName.LockClosed,
-        "Backend services" => Ui.IconName.ServerStack,
-        "Realtime" => Ui.IconName.Signal,
-        "Frontend" => Ui.IconName.CubeTransparent,
-        "Forms" => Ui.IconName.PencilSquare,
-        "Languages" => Ui.IconName.Language,
-        "Testing" => Ui.IconName.Beaker,
-        "Command line" => Ui.IconName.CommandLine,
-        "Deploy & operate" => Ui.IconName.GlobeAlt,
-        "Browser & devices" => Ui.IconName.DevicePhoneMobile,
-        "Advanced" => Ui.IconName.Sparkles,
-        _ => Ui.IconName.DocumentText,
-    };
 }

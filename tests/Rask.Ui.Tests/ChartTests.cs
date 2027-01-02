@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class ChartTests : ComponentTest
+public sealed partial class ChartTests : MarkupTest
 {
     private static readonly Ui.ChartConfig Config = new()
     {

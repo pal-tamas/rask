@@ -45,7 +45,7 @@ namespace Rask.Web;
 ///         that fires sixty times a second is thinned in the browser with <c>every:</c>, which sends the first at once and then the
 ///         latest of each interval.
 ///     </para>
-///     <code source="WebApiDemo.cs">Reads, events, observers, a lock: https://rask.sh/docs/guides/web-apis/</code>
+///     <code source="WebApiDemo.cs">Reads, events, observers, a lock: https://rask.sh/docs/web-apis/</code>
 ///     <para><b>Where to call it</b></para>
 ///     <para>
 ///         From an event handler or <c>OnRendered</c>, where the page is live. A browser can still refuse a gated call (the
@@ -53,12 +53,12 @@ namespace Rask.Web;
 ///         in a WebAssembly app only: <c>Navigator.Share(…)</c>, <c>Notification.RequestPermission()</c>,
 ///         <c>MediaDevices.GetDisplayMedia(…)</c>, <c>ScreenOrientation.Lock(…)</c>. On a server it does not compile; write it
 ///         as a
-///         <see href="https://rask.sh/docs/guides/sharing/#gesture-triggers">trigger</see>.
+///         <see href="https://rask.sh/docs/sharing/#gesture-triggers">trigger</see>.
 ///     </para>
 ///     <para>
 ///         The page is the render's, so nothing that returns or rewrites DOM nodes is generated: use an
-///         <see href="https://rask.sh/docs/guides/element-refs/">element ref</see>. WebGL, WebGPU and WebXR are left out: write
-///         them in your component's <see href="https://rask.sh/docs/guides/js-interop/">own script</see>.
+///         <see href="https://rask.sh/docs/element-refs/">element ref</see>. WebGL, WebGPU and WebXR are left out: write
+///         them in your component's <see href="https://rask.sh/docs/js-interop/">own script</see>.
 ///     </para>
 ///     <para><b>In a test</b></para>
 ///     <para>
@@ -165,7 +165,7 @@ public abstract class JsObject : IAsyncDisposable
     ///         To hear about it at build time, name the oldest browsers the app supports in the project file:
     ///         <c>&lt;RaskBrowserTargets&gt;safari &gt;= 16; firefox &gt;= 115&lt;/RaskBrowserTargets&gt;</c>. A call to a member one
     ///         of them never shipped, or shipped later, is the warning
-    ///         <see href="https://rask.sh/docs/guides/diagnostics/#rask098">RASK098</see> where it is made, unless it stands under an
+    ///         <see href="https://rask.sh/docs/diagnostics/#rask098">RASK098</see> where it is made, unless it stands under an
     ///         <c>IsSupported</c> check: inside <c>if (await Navigator.Usb.IsSupported) { … }</c>, or after <c>if (!await
     ///         Navigator.Usb.IsSupported) return;</c>. The browsers are <c>chrome</c>, <c>edge</c>, <c>firefox</c> and <c>safari</c>.
     ///         Unset, nothing is checked.

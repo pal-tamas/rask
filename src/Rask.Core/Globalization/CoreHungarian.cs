@@ -104,6 +104,8 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ConnectionSessionTimedOut => "A munkamenet lejárt. A folytatáshoz töltse újra az oldalt.",
         RaskString.ConnectionStillTrying => "Az újracsatlakozás még folyamatban van…",
         RaskString.ConnectionUpdating => "Frissítés…",
+        RaskString.SentTooEarly => "Az oldal még nem tudta fogadni, amit elküldött, ezért semmi sem változott.",
+        RaskString.SentTooEarlyAgain => "Az oldal újbóli megnyitása",
         _ => null,
     };
 

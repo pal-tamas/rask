@@ -57,6 +57,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <!-- ParcelFormTests runs it as an app of its own: built with this project, and none of its types seen here. Private="false":
          its appsettings.json, copied beside these tests, would give every page here its languages. -->

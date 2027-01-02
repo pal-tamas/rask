@@ -71,10 +71,29 @@ const raskKeepHooks = async (cache: Cache, req: Request, res: Response): Promise
     }));
 };
 
+// On a prerendered site every index.html is a page, and the empty shell any address boots from is published beside them as
+// 404.html (WasmPrerender), which no visit asks for. So a page that was prerendered brings it along: offline, an address
+// never seen before then draws itself, not the home page. Asked again with each such page, so it stays the shell of the
+// scripts kept with it.
+const RASK_SHELL = "404.html";
+
+const raskKeepShell = async (cache: Cache, page: Response): Promise<void> => {
+    if (!(await page.text()).includes("data-rask-prerendered")) {
+        return;
+    }
+    const shell = await fetch(RASK_SHELL);
+    if (shell.ok) {
+        await cache.put(RASK_SHELL, shell);
+    }
+};
+
 const raskFetchAndStore = async (cache: Cache, event: FetchEvent): Promise<Response> => {
     const req = event.request;
     const res = await fetch(req);
     if (res && keptOffline(req, res)) {
+        if (req.mode === "navigate") {
+            event.waitUntil(raskKeepShell(cache, res.clone()).catch(() => undefined));
+        }
         if (RASK_HOOKS.test(new URL(req.url).pathname)) {
             // The page does not wait for them; one that cannot be fetched is left for its own request.
             event.waitUntil(raskKeepHooks(cache, req, res.clone()).catch(() => undefined));
@@ -103,7 +122,7 @@ const raskAnswer = async (event: FetchEvent, url: URL): Promise<Response> => {
         }
         // Offline navigation: fall back to the cached app shell so client-side routes render.
         if (req.mode === "navigate") {
-            const shell = await cache.match("index.html") || await cache.match("./");
+            const shell = await cache.match(RASK_SHELL) || await cache.match("index.html") || await cache.match("./");
             if (shell) {
                 return shell;
             }

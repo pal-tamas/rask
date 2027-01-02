@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace UiTests;
 
-public sealed partial class DrawerTests : ComponentTest
+public sealed partial class DrawerTests : MarkupTest
 {
     private readonly List<string> _heard = [];
 

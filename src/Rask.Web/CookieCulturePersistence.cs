@@ -29,17 +29,7 @@ public sealed class CookieCulturePersistence(IServiceProvider services, RaskCult
         // made from an event handler — a service holding IRaskCulture, say.
         using (DispatchServicesScope.Push(services))
         {
-            await Document.SetCookie(Cookie(culture, uiCulture)).ConfigureAwait(false);
+            await Document.SetCookie(RaskCultureCookie.Written(options, culture, uiCulture)).ConfigureAwait(false);
         }
-    }
-
-    // Lax, not Strict: a visitor following a link into the app from anywhere else should still arrive in their own
-    // language. The value is a language tag, never a credential.
-    private string Cookie(string culture, string uiCulture)
-    {
-        var name = Uri.EscapeDataString(options.CookieName);
-        var value = Uri.EscapeDataString(RaskCultureCookie.Format(culture, uiCulture));
-        var maxAge = options.CookieMaxAgeDays * 24 * 60 * 60;
-        return string.Create(CultureInfo.InvariantCulture, $"{name}={value}; max-age={maxAge}; path=/; samesite=lax");
     }
 }

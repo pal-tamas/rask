@@ -14,7 +14,7 @@ public static partial class Ui
 
 /// <summary>A set of two-state buttons that can be toggled on or off.</summary>
 /// <remarks>
-///     <code source="ToggleGroupDemoExample.cs">https://rask.sh/ui/components/toggle-group/</code>
+///     <code source="ToggleGroupDemoExample.cs">https://rask.sh/docs/components/toggle-group/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.ToggleGroup[
@@ -32,23 +32,23 @@ public static partial class Ui
 ///     ]]></code>
 ///     <para><b>Outline</b></para>
 ///     <para>Use <c>.Outline</c> for an outline style.</para>
-///     <code source="ToggleGroupOutlineExample.cs">https://rask.sh/ui/components/toggle-group/#outline</code>
+///     <code source="ToggleGroupOutlineExample.cs">https://rask.sh/docs/components/toggle-group/#outline</code>
 ///     <para><b>Size</b></para>
 ///     <para>Use <c>.Size</c> to change the size of the toggle group.</para>
-///     <code source="ToggleGroupSizesExample.cs">https://rask.sh/ui/components/toggle-group/#size</code>
+///     <code source="ToggleGroupSizesExample.cs">https://rask.sh/docs/components/toggle-group/#size</code>
 ///     <para><b>Spacing</b></para>
 ///     <para>Use <c>spacing</c> to add spacing between toggle group items.</para>
-///     <code source="ToggleGroupSpacingExample.cs">https://rask.sh/ui/components/toggle-group/#spacing</code>
+///     <code source="ToggleGroupSpacingExample.cs">https://rask.sh/docs/components/toggle-group/#spacing</code>
 ///     <para><b>Vertical</b></para>
 ///     <para>Use <c>.Vertical</c> for vertical toggle groups.</para>
-///     <code source="ToggleGroupVerticalExample.cs">https://rask.sh/ui/components/toggle-group/#vertical</code>
+///     <code source="ToggleGroupVerticalExample.cs">https://rask.sh/docs/components/toggle-group/#vertical</code>
 ///     <para><b>Disabled</b></para>
-///     <code source="ToggleGroupDisabledExample.cs">https://rask.sh/ui/components/toggle-group/#disabled</code>
+///     <code source="ToggleGroupDisabledExample.cs">https://rask.sh/docs/components/toggle-group/#disabled</code>
 ///     <para><b>Custom</b></para>
 ///     <para>A custom toggle group example.</para>
-///     <code source="ToggleGroupFontWeightSelectorExample.cs" room="*:data-[slot=field]:max-w-xs">https://rask.sh/ui/components/toggle-group/#custom</code>
+///     <code source="ToggleGroupFontWeightSelectorExample.cs" room="*:data-[slot=field]:max-w-xs">https://rask.sh/docs/components/toggle-group/#custom</code>
 /// </remarks>
-/// <page address="/ui/components/toggle-group" title="Toggle Group" parts="ToggleGroup ToggleGroupItem" shares="UiBlock" search="Toggle Group component in C#, from shadcn/ui"
+/// <page address="/docs/components/toggle-group" title="Toggle Group" parts="ToggleGroup ToggleGroupItem" shares="UiBlock" search="Toggle Group component in C#, from shadcn/ui"
 ///     description="A set of two-state buttons that can be toggled on or off. shadcn/ui's Toggle Group in C# for ASP.NET Core and WebAssembly, with live examples." />
 public sealed partial class UiToggleGroup
 {

@@ -200,7 +200,7 @@ public static partial class RaskEndpointExtensions
     ///     It joins <see cref="RaskCultureOptions.SupportedCultures" /> (after any <c>Rask:Cultures</c> lists) and
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
-    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Old</c> ships
+    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Ui</c> ships
     ///     Hungarian). Applied before <paramref name="configureCulture" />, which can still add other languages.
     /// </param>
     /// <param name="timeZone">
@@ -290,9 +290,10 @@ public static partial class RaskEndpointExtensions
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
         Http.AppStylesheet.Register(services);
 
+        AddDocument(services);
+
         // And the UI kit's precompiled sheet, out of the kit's assembly, at the address every page with the kit on and
         // no kit in its own sheet links (#1315) — so no app links a sheet nothing serves.
-        Http.KitStylesheet.Register(services);
 
         // Errors by default: a request that is not a page — an endpoint, a controller — answers a problem document
         // when it throws, with a status from RaskServerOptions.Answer's table. MapRask puts the handler in the pipeline.
@@ -314,6 +315,16 @@ public static partial class RaskEndpointExtensions
         UnderATest(services);
         return services;
     }
+
+    // What every document starts with: RaskApp's and a hand-wired host's alike. MapRask<TApp> names the app.
+    private static void AddDocument(IServiceCollection services) =>
+        services.TryAddSingleton(static sp =>
+        {
+            var sheet = sp.GetRequiredService<Http.AppStylesheet>();
+            return RaskDocument.For(
+                sp.GetRequiredService<HostLiveOptions>().App ?? System.Reflection.Assembly.GetEntryAssembly() ?? typeof(RaskDocument).Assembly,
+                () => sheet.Hash);
+        });
 
     private static void UnderATest(IServiceCollection services)
     {
@@ -598,7 +609,7 @@ public static partial class RaskEndpointExtensions
     {
         services.AddSingleton<RaskLiveMarker>();
 
-        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/guides/callbacks/).
+        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/callbacks/).
         EventScopeCatalog.Add(services);
 
         // Outside an event, a render and a job, a static call reaches the HTTP request in progress (Current.Service<T>()).
@@ -618,7 +629,7 @@ public static partial class RaskEndpointExtensions
         services.AddScoped<PageVisibility>();
         services.AddScoped<ServerPageResponse>();
         services.AddScoped<IPageResponse>(sp => sp.GetRequiredService<ServerPageResponse>());
-        // The declared state bag (https://rask.sh/docs/guides/lifecycle/). Scoped = one per live session, like RouteState. A
+        // The declared state bag (https://rask.sh/docs/lifecycle/). Scoped = one per live session, like RouteState. A
         // session's component tree can't be serialized, so it can't be moved or saved; what an app names
         // here is what survives the session being rebuilt somewhere else.
         services.AddScoped<PersistentState>();
@@ -725,7 +736,7 @@ public static partial class RaskEndpointExtensions
         // activation, a live document/handle, or the installed-PWA instance the WebSocket round-trip loses,
         // so they are provided only by the WASM host (IShare and the rest of the WASM-only set — see
         // RaskWasmBrowserApis). Server can still reach the
-        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/guides/browser-apis/.
+        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/browser-apis/.
         services.AddCoreBrowserApis(ServiceLifetime.Scoped);
         AddSignInRelay(services);
         services.AddSingleton<IRaskRuntimeScript, ServerRuntimeScript>();
@@ -799,6 +810,11 @@ public static partial class RaskEndpointExtensions
         AdoptHost(endpoints.ServiceProvider);
 
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
+        if (endpoints.ServiceProvider.GetService<HostLiveOptions>() is { } host)
+        {
+            host.App = typeof(TApp).Assembly;
+        }
+
         FileValueConfiguration.Bind(endpoints.ServiceProvider);
 
         // How a session's tree is built, captured once here because two call sites need it: the GET that
@@ -814,7 +830,7 @@ public static partial class RaskEndpointExtensions
         Func<IServiceProvider, Component> appFactory =
             sp => new RootErrorBoundary(ActivatorUtilities.CreateInstance<TApp>(sp))
             {
-                // RaskApp's document defaults, on the App's own root only — a mounted app below keeps its own.
+                // The document's defaults, on the App's own root only — a mounted app below keeps its own.
                 Defaults = sp.GetService<RaskDocumentDefaults>(),
             };
 #pragma warning restore RASK014
@@ -928,7 +944,7 @@ public static partial class RaskEndpointExtensions
         // (which are registered as "/users/{id}").
         if (hostPattern is not null)
         {
-            endpoints.MapGet(UnderPathBase(pathBaseNormalized, hostPattern), pageHandler);
+            MapPage(endpoints, UnderPathBase(pathBaseNormalized, hostPattern), pageHandler);
         }
 
         // A mounted application needs its own endpoint when the host's pattern does not reach it. The
@@ -937,8 +953,15 @@ public static partial class RaskEndpointExtensions
         // browser app's host (RaskApp.Serve), where the SPA fallback would otherwise swallow /_rask.
         foreach (var mountPattern in selector.Mounts.Select(mount => UnderPathBase(pathBaseNormalized, mount.Pattern)))
         {
-            endpoints.MapGet(mountPattern, pageHandler);
+            MapPage(endpoints, mountPattern, pageHandler);
         }
+    }
+
+    // A page is asked for. What is sent to one came from a form whose page had no runtime yet, and is answered after every endpoint of the app's own.
+    private static void MapPage(IEndpointRouteBuilder endpoints, string pattern, RequestDelegate page)
+    {
+        endpoints.MapGet(pattern, page);
+        endpoints.MapPost(pattern, (RequestDelegate)EarlyPost.Answer).WithOrder(int.MaxValue).DisableAntiforgery();
     }
 
     private static string ApplyLiveOptions(IEndpointRouteBuilder endpoints, string pathBase)
@@ -1033,8 +1056,8 @@ public static partial class RaskEndpointExtensions
         var render = await Prerender.PageRender
             .RenderAsync(
                 session,
-                new Prerender.PageRenderInput(
-                    path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden),
+                new Prerender.PageRenderInput(path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden,
+                    IsFollowed: IsOpenedInABrowser(httpContext.Request)),
                 limits,
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -1204,6 +1227,7 @@ public static partial class RaskEndpointExtensions
 
         // The reconnect overlay's words in the page's language, once, with the first response (ConnectionTexts).
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
+        html = EarlySubmit.AddTo(html);
 
         // A page with a URL per language names its others in its head, for a crawler (RaskCultureOptions.UrlPrefix).
         if (render.StatusCode == StatusCodes.Status200OK)
@@ -1642,6 +1666,11 @@ public static partial class RaskEndpointExtensions
     // allowed, the same posture IsSameOrigin takes toward a missing Origin.
     private static bool IsCrossSiteFetch(HttpRequest request) =>
         string.Equals(request.Headers["Sec-Fetch-Site"].ToString(), "cross-site", StringComparison.OrdinalIgnoreCase);
+
+    // A browser says of the request that fills a tab or a frame that it navigates; it can't be made to say it of another. What doesn't say it, a
+    // search engine's reader, curl, a browser of before 2023, one on plain http, is answered with the whole page.
+    private static bool IsOpenedInABrowser(HttpRequest request) =>
+        string.Equals(request.Headers["Sec-Fetch-Mode"].ToString(), "navigate", StringComparison.OrdinalIgnoreCase);
 
     private static ClaimsPrincipal UserOf(HttpContext ctx) => ctx.User ?? new ClaimsPrincipal(new ClaimsIdentity());
 
@@ -4126,6 +4155,7 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
+        session.Asked.Answered(taskId);
         using var stream = new MemoryStream(128);
         using (var w = new Utf8JsonWriter(stream))
         {

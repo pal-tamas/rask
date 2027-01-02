@@ -104,7 +104,7 @@ public sealed partial class UiDialogFooter : UiPart
 
 /// <summary>A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.</summary>
 /// <remarks>
-///     <code source="DialogDemoExample.cs">https://rask.sh/ui/components/dialog/</code>
+///     <code source="DialogDemoExample.cs">https://rask.sh/docs/components/dialog/</code>
 ///     <para><b>Usage</b></para>
 ///     <code><![CDATA[
 /// Ui.Dialog[
@@ -132,17 +132,17 @@ public sealed partial class UiDialogFooter : UiPart
 ///     ]]></code>
 ///     <para><b>Custom Close Button</b></para>
 ///     <para>Replace the default close control with your own button.</para>
-///     <code source="DialogCloseButtonExample.cs">https://rask.sh/ui/components/dialog/#custom-close-button</code>
+///     <code source="DialogCloseButtonExample.cs">https://rask.sh/docs/components/dialog/#custom-close-button</code>
 ///     <para><b>No Close Button</b></para>
 ///     <para>Use <c>.ShowCloseButton(false)</c> to hide the close button.</para>
-///     <code source="DialogNoCloseButtonExample.cs">https://rask.sh/ui/components/dialog/#no-close-button</code>
+///     <code source="DialogNoCloseButtonExample.cs">https://rask.sh/docs/components/dialog/#no-close-button</code>
 ///     <para><b>Sticky Footer</b></para>
 ///     <para>Keep actions visible while the content scrolls.</para>
-///     <code source="DialogStickyFooterExample.cs">https://rask.sh/ui/components/dialog/#sticky-footer</code>
+///     <code source="DialogStickyFooterExample.cs">https://rask.sh/docs/components/dialog/#sticky-footer</code>
 ///     <para><b>Scrollable Content</b></para>
 ///     <para>Long content can scroll while the header stays in view.</para>
-///     <code source="DialogScrollableContentExample.cs">https://rask.sh/ui/components/dialog/#scrollable-content</code>
+///     <code source="DialogScrollableContentExample.cs">https://rask.sh/docs/components/dialog/#scrollable-content</code>
 /// </remarks>
-/// <page address="/ui/components/dialog" title="Dialog" parts="Dialog DialogTrigger DialogClose DialogOverlay DialogContent DialogHeader DialogFooter DialogTitle DialogDescription" shares="UiBlock" search="Dialog component in C#, from shadcn/ui"
+/// <page address="/docs/components/dialog" title="Dialog" parts="Dialog DialogTrigger DialogClose DialogOverlay DialogContent DialogHeader DialogFooter DialogTitle DialogDescription" shares="UiBlock" search="Dialog component in C#, from shadcn/ui"
 ///     description="A window overlaid on either the primary window or another dialog window, rendering the content underneath inert. In C#, with live examples." />
 public partial class UiDialog;

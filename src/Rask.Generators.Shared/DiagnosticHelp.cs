@@ -11,7 +11,7 @@ namespace Rask.Generators.Shared;
 /// <remarks>
 ///     <para>
 ///         An <c>Error</c> stops the build and a <c>Warning</c> is a real problem that does not; an <c>Info</c> and a <c>Hidden</c> show
-///         in the editor alone. In a project with <see href="https://rask.sh/docs/guides/code-analysis/">strict mode</see> a warning stops
+///         in the editor alone. In a project with <see href="https://rask.sh/docs/code-analysis/">strict mode</see> a warning stops
 ///         the build too.
 ///     </para>
 ///     <para>These come from the build itself, with a text that says what to do:</para>

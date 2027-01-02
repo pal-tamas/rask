@@ -25,8 +25,8 @@ public abstract partial class Component
     ///         What stands before the first <c>await</c> runs before the first drawing. After each <c>await</c> of a moment the component is
     ///         drawn again. A handler differs: the page is sent when it is done, or after 150 ms.
     ///     </para>
-    ///     <code source="LifecycleHooks.cs">Every moment counted: https://rask.sh/docs/guides/lifecycle/</code>
-    ///     <code source="LifecycleCycle.cs">A component put in and taken out: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="LifecycleHooks.cs">Every moment counted: https://rask.sh/docs/lifecycle/</code>
+    ///     <code source="LifecycleCycle.cs">A component put in and taken out: https://rask.sh/docs/lifecycle/</code>
     ///     <para><b>How long it lives</b></para>
     ///     <para>
     ///         A component stays the same one while its parent goes on writing it in the same place, or under the same <c>Key</c>. A page
@@ -37,10 +37,10 @@ public abstract partial class Component
     ///         <c>CancellationToken</c> ends with the component. Rask's own calls end with it by themselves; hand it to <c>HttpClient</c>
     ///         and its like. A component that is <c>IDisposable</c> or <c>IAsyncDisposable</c> is disposed after <c>OnUnmount</c>.
     ///     </para>
-    ///     <code source="Cancellation.cs">Work cancelled as its component leaves: https://rask.sh/docs/guides/lifecycle/</code>
-    ///     <code source="DisposalSync.cs">Dispose as a component leaves: https://rask.sh/docs/guides/lifecycle/</code>
-    ///     <code source="DisposalAsync.cs">The same, awaited: https://rask.sh/docs/guides/lifecycle/</code>
-    ///     <code source="DisposalUnmount.cs">OnUnmount beside Dispose: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="Cancellation.cs">Work cancelled as its component leaves: https://rask.sh/docs/lifecycle/</code>
+    ///     <code source="DisposalSync.cs">Dispose as a component leaves: https://rask.sh/docs/lifecycle/</code>
+    ///     <code source="DisposalAsync.cs">The same, awaited: https://rask.sh/docs/lifecycle/</code>
+    ///     <code source="DisposalUnmount.cs">OnUnmount beside Dispose: https://rask.sh/docs/lifecycle/</code>
     ///     <para><b>Services in an event</b></para>
     ///     <para>
     ///         Each click gets the app's scoped services fresh, as a request does. <c>Current.Service&lt;ShopDb&gt;()</c> in a handler or a
@@ -52,7 +52,7 @@ public abstract partial class Component
     ///     <para><b>The common mistake</b></para>
     ///     <para>
     ///         A loop in <c>OnMount</c>. The page waits for it to end. Data that must stay fresh is a
-    ///         <see href="https://rask.sh/docs/guides/query/">query</see>, which reads again by itself after a save.
+    ///         <see href="https://rask.sh/docs/query/">query</see>, which reads again by itself after a save.
     ///     </para>
     /// </remarks>
     /// <example>
@@ -489,7 +489,8 @@ public abstract partial class Component
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ReportLifecycleFault(Component comp, AggregateException? ex, bool beforeItsFirstAwait = false)
     {
-        if ((ex?.InnerException ?? ex) is { } actual)
+        // A hook still waiting for its page as the reader closes it has failed at nothing.
+        if ((ex?.InnerException ?? ex) is { } actual && !PageGone.Ended(actual))
         {
             ReportHookFault(comp, actual, beforeItsFirstAwait);
         }

@@ -27,7 +27,7 @@ namespace Rask.Data;
 ///         <item><term>one step: a discontinued product keeps its price</term><description>the method: <c>Conflict.When(…)</c></description></item>
 ///         <item><term>every save: two values that must agree</term><description><c>protected override IAsyncEnumerable&lt;Problem&gt; Saving()</c></description></item>
 ///         <item><term>may it go</term><description><c>protected override IAsyncEnumerable&lt;Problem&gt; Deleting()</c></description></item>
-///         <item><term>a name taken</term><description>its value object, <see href="https://rask.sh/docs/guides/tables/#what-needs-no-line">unique in the database</see></description></item>
+///         <item><term>a name taken</term><description>its value object, <see href="https://rask.sh/docs/tables/#what-needs-no-line">unique in the database</see></description></item>
 ///         <item><term>who may</term><description><c>[Authorize(Roles = "admin")]</c> on the class or on the method</description></item>
 ///     </list>
 ///     <para>A form asks every one of them as its fields are left, so no page repeats a rule.</para>
@@ -41,7 +41,7 @@ namespace Rask.Data;
 ///     <para>
 ///         One write changes one aggregate. What follows elsewhere follows from an event: <see cref="Raise" /> it in the method, and
 ///         the other aggregate hears it after the save, in its own transaction.
-///         <see href="https://rask.sh/docs/guides/outbox/">Events</see> has the rest.
+///         <see href="https://rask.sh/docs/outbox/">Events</see> has the rest.
 ///     </para>
 ///     <para>
 ///         A step also runs as a check, while a form is filled in and when somebody else saved first. So it changes its own aggregate and calls nothing

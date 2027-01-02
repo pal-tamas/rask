@@ -12,7 +12,7 @@ namespace Rask.Core.Forms;
 /// <remarks>
 ///     <para>
 ///         This page is the form's side: the rules written on a control or on the form. A rule that belongs to a type
-///         and is asked wherever the type travels is on <see href="https://rask.sh/docs/guides/validation/">validation</see>.
+///         and is asked wherever the type travels is on <see href="https://rask.sh/docs/validation/">validation</see>.
 ///     </para>
 ///     <para><b>A rule on a field</b></para>
 ///     <para>
@@ -63,19 +63,19 @@ namespace Rask.Core.Forms;
 ///         form keeps a context for each model object, so what the fields said survives a render.
 ///     </para>
 ///     <para><b>To try</b></para>
-///     <code source="ValueObjectValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="InlineValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="ModelRulesDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="ValidationFieldsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="DateRangeDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="CrossFieldSummaryDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="FirstErrorWinsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="InlineAsyncValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="AsyncValidationDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="ProgrammaticValidateDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="BindTimingDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="RefusedSaveDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
-///     <code source="SaveFailsDemo.cs">https://rask.sh/docs/guides/form-rules/</code>
+///     <code source="ValueObjectValidateDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="InlineValidateDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="ModelRulesDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="ValidationFieldsDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="DateRangeDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="CrossFieldSummaryDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="FirstErrorWinsDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="InlineAsyncValidateDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="AsyncValidationDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="ProgrammaticValidateDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="BindTimingDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="RefusedSaveDemo.cs">https://rask.sh/docs/form-rules/</code>
+///     <code source="SaveFailsDemo.cs">https://rask.sh/docs/form-rules/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Trusting the form. Whatever it says, the data is checked again where it is written: put the rule on the type,
@@ -442,6 +442,8 @@ public sealed partial class EditContext : IDisposable
     ///     on every call.</param>
     public void RegisterFieldValidator(FieldIdentifier field, Delegate? validate, Func<object?> valueGetter)
     {
+        // With no rule too: what can't be read in the field is asked about all the same.
+        Meet(field);
         if (validate is null)
         {
             _fieldDelegates.Remove(field);

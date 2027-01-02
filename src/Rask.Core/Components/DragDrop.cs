@@ -25,8 +25,8 @@ namespace Rask.Core.Components;
 ///         zone and its index. <c>ctx.IsDropTarget</c> and <c>ctx.IsSource</c> say how to draw it meanwhile. <c>OnDrop</c> gets the move, and
 ///         <c>move.ApplyTo(list)</c> makes it; <c>move.ApplyTo(from, to)</c> between two lists.
 ///     </para>
-///     <code source="DragDropSortableDemo.cs">https://rask.sh/docs/guides/drag-and-drop/</code>
-///     <code source="DragDropKanbanDemo.cs">https://rask.sh/docs/guides/drag-and-drop/</code>
+///     <code source="DragDropSortableDemo.cs">https://rask.sh/docs/drag-and-drop/</code>
+///     <code source="DragDropKanbanDemo.cs">https://rask.sh/docs/drag-and-drop/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Leaving it the only way. A keyboard cannot drag, and on a phone it is hard: give the row a button that moves it, too.

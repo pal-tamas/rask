@@ -222,7 +222,9 @@ internal sealed partial class Picker
 
         PickRow[] outside = typed.Trim().Length > 0 ? [] : [.. page.Held.Where(named => !page.Rows.Any(row => Equals(row.Value, named.Value)))];
         _askedFor = held;
-        (_named, _outside, _found) = (page.Held, outside.Length, [.. outside, .. page.Rows]);
+        // The row that chooses nothing stays the first.
+        var first = page.Rows is [{ Value: null }, ..] ? 1 : 0;
+        (_named, _outside, _found) = (page.Held, first + outside.Length, [.. page.Rows[..first], .. outside, .. page.Rows[first..]]);
         _answers += again ? 0 : 1;
         _answered = asked;
         _brought = 0;

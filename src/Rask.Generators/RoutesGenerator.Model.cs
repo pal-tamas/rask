@@ -75,7 +75,36 @@ public sealed partial class RoutesGenerator
             IsNotFound: false,
             HasRouteAttr: true,
             IsPubliclyVisible: IsExternallyVisible(symbol),
-            OverStray: strays);
+            OverStray: strays,
+            Writers: new EquatableArray<AddressWriter>(AddressWriters(symbol, properties)));
+    }
+
+    // Read off the setter as it is written: `Open = !value`, `(From, To) = (value.Start, value.End)`. What it writes through a method is not followed.
+    private static List<AddressWriter> AddressWriters(INamedTypeSymbol page, List<RoutePropInfo> properties)
+    {
+        var address = new HashSet<string>(properties.Where(static p => p.HasQueryParam).Select(static p => p.Name), StringComparer.Ordinal);
+        var writers = new List<AddressWriter>();
+        foreach (var member in page.GetMembers().OfType<IPropertySymbol>().Where(p => !p.IsStatic && !p.IsIndexer && p.SetMethod is not null && !address.Contains(p.Name)))
+        {
+            var writes = member.SetMethod!.DeclaringSyntaxReferences
+                .SelectMany(static setter => setter.GetSyntax().DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                .SelectMany(static assignment => assignment.Left is TupleExpressionSyntax tuple ? tuple.Arguments.Select(static a => a.Expression) : [assignment.Left])
+                .Select(static target => target switch
+                {
+                    IdentifierNameSyntax name => name.Identifier.ValueText,
+                    MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax } own => own.Name.Identifier.ValueText,
+                    _ => "",
+                })
+                .Where(address.Contains)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (writes.Count > 0)
+            {
+                writers.Add(new AddressWriter(member.Name, new EquatableArray<string>(writes)));
+            }
+        }
+
+        return writers;
     }
 
     // A page that opens over a list — `[Route("/companies/create"), Over<CompaniesPage>]` — sits under the list, its

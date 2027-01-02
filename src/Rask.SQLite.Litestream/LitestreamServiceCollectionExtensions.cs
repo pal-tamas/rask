@@ -44,7 +44,7 @@ namespace Rask.SQLite.Litestream;
 ///         one before a migration you doubt with <c>await snapshotter.Snapshot()</c> on an <c>ISqliteSnapshotter</c>. To send them
 ///         to object storage, register your own <c>ISqliteSnapshotStore</c> and override <c>List</c>. A host wired by hand calls
 ///         <c>AddRaskSqliteSnapshots()</c>. On PostgreSQL and SQL Server there is no file to copy: see
-///         <see href="https://rask.sh/docs/guides/database-backups/">Database backups</see>.
+///         <see href="https://rask.sh/docs/database-backups/">Database backups</see>.
 ///     </para>
 ///     <para><b>One machine writes</b></para>
 ///     <para>

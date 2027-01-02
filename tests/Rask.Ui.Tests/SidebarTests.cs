@@ -21,7 +21,7 @@ public sealed partial class TownsPage : Component
     protected override Component? Render() => P["Towns"];
 }
 
-public sealed partial class SidebarTests : ComponentTest
+public sealed partial class SidebarTests : MarkupTest
 {
     private bool _open = true;
 

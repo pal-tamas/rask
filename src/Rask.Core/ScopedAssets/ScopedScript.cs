@@ -21,12 +21,12 @@ namespace Rask.Core.ScopedAssets;
 ///     <para>
 ///         A <c>Card.css</c> in the folder of <c>Card.cs</c> applies only to the elements of <c>Card</c>, so two components may both
 ///         say <c>.box</c> and never meet. A stylesheet with no component of that name beside it is
-///         <see href="https://rask.sh/docs/guides/diagnostics/#rask015">RASK015</see>. What is global, such as <c>:root</c>
+///         <see href="https://rask.sh/docs/diagnostics/#rask015">RASK015</see>. What is global, such as <c>:root</c>
 ///         variables, goes in a plain file under <c>wwwroot</c>, linked from the <c>HeadAssets</c> of your app component. A component
 ///         that appears later, by navigating or by an <c>if</c>, is styled the moment it arrives.
 ///     </para>
-///     <code source="ScopedRed.cs">Two components, one class name, two colours: https://rask.sh/docs/guides/js-interop/</code>
-///     <code source="LazyMount.cs">A component that appears later, already styled: https://rask.sh/docs/guides/js-interop/</code>
+///     <code source="ScopedRed.cs">Two components, one class name, two colours: https://rask.sh/docs/js-interop/</code>
+///     <code source="LazyMount.cs">A component that appears later, already styled: https://rask.sh/docs/js-interop/</code>
 ///     <para><b>A script that belongs to one component</b></para>
 ///     <para>
 ///         Each <c>export function</c> of <c>Card.ts</c> is a method of the partial class <c>Card</c>, so a renamed or retyped export
@@ -49,26 +49,26 @@ namespace Rask.Core.ScopedAssets;
 ///     </list>
 ///     <para>
 ///         An export with no C# shape, such as a generic, is left out with
-///         <see href="https://rask.sh/docs/guides/diagnostics/#rask094">RASK094</see>, which names the reason. A callback lives until
+///         <see href="https://rask.sh/docs/diagnostics/#rask094">RASK094</see>, which names the reason. A callback lives until
 ///         the component leaves, so hand it over once, from <c>OnFirstRender</c>. A class instance lives in the browser until the
 ///         component leaves, or <c>await chart.DisposeAsync()</c>. An event that arrives after a render reaches the handler it was
 ///         sent to, or nothing, never a neighbour's: give a row that is a component <c>.Key(row.Id)</c>.
 ///     </para>
-///     <code source="ScriptCallsDemo.cs">A record, a tuple, a class: https://rask.sh/docs/guides/js-interop/</code>
+///     <code source="ScriptCallsDemo.cs">A record, a tuple, a class: https://rask.sh/docs/js-interop/</code>
 ///     <para>
 ///         The scripts are TypeScript: a <c>.js</c> beside a component is
-///         <see href="https://rask.sh/docs/guides/diagnostics/#rask055">RASK055</see>, so rename it to <c>.ts</c>. The build fetches
+///         <see href="https://rask.sh/docs/diagnostics/#rask055">RASK055</see>, so rename it to <c>.ts</c>. The build fetches
 ///         the compiler once, with no npm. It does not check types: do that in a test with <c>--noEmit --strict</c>.
 ///     </para>
 ///     <para><b>A script of someone else</b></para>
 ///     <para>
 ///         For a library's global, inject <c>IJSRuntime</c> through the constructor and call it from a lifecycle method or a handler,
-///         handing over what the function needs, an <see href="https://rask.sh/docs/guides/js-libraries/">element ref</see> included.
-///         For what the browser ships, prefer <see href="https://rask.sh/docs/guides/web-apis/">its own members in C#</see>.
+///         handing over what the function needs, an <see href="https://rask.sh/docs/js-libraries/">element ref</see> included.
+///         For what the browser ships, prefer <see href="https://rask.sh/docs/web-apis/">its own members in C#</see>.
 ///         A C# union crosses as the case it holds; cases that no set of properties tells apart need
 ///         <c>[JsonUnion(TypeClassifier = …)]</c>.
 ///     </para>
-///     <code source="JsRuntimeDemo.cs">sessionStorage through IJSRuntime: https://rask.sh/docs/guides/js-interop/</code>
+///     <code source="JsRuntimeDemo.cs">sessionStorage through IJSRuntime: https://rask.sh/docs/js-interop/</code>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Changing in a script an element of the head that Rask renders. The head is made again on every full navigation, so the

@@ -335,7 +335,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: |
+      # Served is not yet installable: the tool is asked for in another index of the feed's, which hears of a push last.
+      - id: cli
+        run: python3 scripts/lib/publish_packages.py registered Rask.Cli "$VERSION" --wait 600
+      - if: steps.cli.outputs.listed == 'true'
+        run: |
           cd "$RUNNER_TEMP"
           dotnet tool install Rask.Cli --version "$VERSION" --tool-path tools
           for template in server wasm; do

@@ -22,7 +22,7 @@ public sealed partial class QuerySiteGenerator
     ///     One query lambda read through: the aggregates it reaches, and the component state it reads — each as the C#
     ///     that reads it off <c>c</c>, the component — with the accessors that reach the private ones.
     /// </summary>
-    private sealed class SiteReading(Compilation compilation, INamedTypeSymbol component, CancellationToken token)
+    private sealed class SiteReading(Compilation compilation, INamedTypeSymbol component, string query, CancellationToken token)
     {
         private readonly HashSet<ISymbol> _followed = new(SymbolEqualityComparer.Default);
         private readonly HashSet<string> _keyed = new(System.StringComparer.Ordinal);
@@ -41,6 +41,9 @@ public sealed partial class QuerySiteGenerator
         public HashSet<string> PagedBy { get; } = new(System.StringComparer.Ordinal);
 
         public bool UsesItems { get; private set; }
+
+        /// <summary>Whether it reads the rows of the query it is the lambda of.</summary>
+        public bool ReadsItself { get; private set; }
 
         /// <summary>
         ///     Whether the read is proven to answer alike for every session of a tenant: it reads nothing off the
@@ -215,6 +218,12 @@ public sealed partial class QuerySiteGenerator
 
             if (QueryCalls.IsQueryType(property.Type))
             {
+                if (string.Equals(property.Name, query, System.StringComparison.Ordinal))
+                {
+                    ReadsItself = true;
+                    return;
+                }
+
                 // Another query's rows: this one reads again when they land.
                 var rows = ((INamedTypeSymbol)property.Type).TypeArguments[0];
                 AddKey(IsNameable(property.Type)
@@ -232,7 +241,23 @@ public sealed partial class QuerySiteGenerator
                 return;
             }
 
+            // A computed value is keyed as it is, and what it is computed of isn't: only whether that is these very rows.
+            ReadsItself |= Body(property.GetMethod) is { } computed && ComesBack(computed, new HashSet<ISymbol>(SymbolEqualityComparer.Default));
             Value(property, property.Type);
+        }
+
+        private bool ComesBack(IOperation body, HashSet<ISymbol> seen)
+        {
+            return body.DescendantsAndSelf().Any(operation => operation switch
+            {
+                IPropertyReferenceOperation { Property: var read, Instance: IInstanceReferenceOperation } when QueryCalls.IsQueryType(read.Type) =>
+                    string.Equals(read.Name, query, System.StringComparison.Ordinal),
+                IPropertyReferenceOperation { Property: var read, Instance: IInstanceReferenceOperation } => Through(read.GetMethod),
+                IInvocationOperation { TargetMethod: var called, Instance: IInstanceReferenceOperation } => Through(called),
+                _ => false,
+            });
+
+            bool Through(IMethodSymbol? into) => into is not null && InComponent(into) && seen.Add(into) && Body(into) is { } on && ComesBack(on, seen);
         }
 
         // A primary-constructor parameter is component state the compiler keeps in a field named <name>P. A service
