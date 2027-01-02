@@ -9,7 +9,7 @@ using Rask.Server.Tests.Infrastructure;
 namespace Rask.DevTools.Tests;
 
 /// <summary>
-///     The panel is drawn with the app's own Rask.Old, which the devtools package does not bring. An app without it gets
+///     The panel is drawn with the app's own Rask.Ui, which the devtools package does not bring. An app without it gets
 ///     no devtools at all — no tag, no host script, no panel — rather than a pill that opens a broken frame.
 /// </summary>
 public sealed class DevToolsWithoutUiKitTests
@@ -20,7 +20,7 @@ public sealed class DevToolsWithoutUiKitTests
         using var host = RaskTestHost.Create<DevToolsTestApp>(
             configureServices: s =>
             {
-                // Registered before the attach, which only TryAdds: this stands in for an app without Rask.Old.
+                // Registered before the attach, which only TryAdds: this stands in for an app without Rask.Ui.
                 s.AddSingleton<IRaskServerDevTools>(new DevToolsServerEndpoints(() => false));
                 RaskDevToolsLoader.Attach(s);
             },
@@ -42,7 +42,7 @@ public sealed class DevToolsWithoutUiKitTests
     [Fact]
     public void The_kit_probe_names_the_kit_the_panel_is_drawn_with()
     {
-        var kit = typeof(Rask.Old.UiStylesheet);
+        var kit = typeof(Ui);
 
         Assert.Equal(DevToolsUiKit.ProbeTypeName, kit.FullName + ", " + kit.Assembly.GetName().Name);
         Assert.True(DevToolsUiKit.IsAvailable());
