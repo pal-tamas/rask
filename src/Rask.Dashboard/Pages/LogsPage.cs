@@ -153,12 +153,10 @@ public sealed partial class LogsPage(
     {
         if (!options.CaptureLogs && !HasStore)
         {
-            return Ui.Card[
-                DashboardEmpty
+            return DashboardEmpty
                     .Title("Log capture is off")
                     .Detail("Set CaptureLogs = true on OpsOptions to keep a tail of recent entries, or add "
-                    + "Rask.Logging to keep them across restarts.")
-            ];
+                    + "Rask.Logging to keep them across restarts.");
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -180,11 +178,13 @@ public sealed partial class LogsPage(
         ? $"{_history.TotalCount} stored entries, kept across restarts"
         : $"at most {options.LogBufferSize} entries, {options.LogMinimumLevel} and above, in memory only";
 
-    // A tab is a button, as Flux's is: the row's choice is part of the address, so choosing one goes there.
+    // The choice is part of the address, so choosing one goes there.
     private Component ModeTabs() =>
         Ui.Tabs.Value(IsHistory ? "history" : "live").OnChange(ModeChangedAsync)[
-            Ui.Tab.Key("live").Name("live")["Live"],
-            Ui.Tab.Key("history").Name("history")["History"]
+            Ui.TabsList[
+                Ui.TabsTrigger.Key("live").Value("live")["Live"],
+                Ui.TabsTrigger.Key("history").Value("history")["History"]
+            ]
         ];
 
     private Task ModeChangedAsync(string view)
@@ -200,11 +200,13 @@ public sealed partial class LogsPage(
     // side, each is too narrow to show the value it is set to.
     private Component Filters() =>
         Div.Class("flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end")[
-            Ui.Tabs.Pills.Value(MinimumLevel?.ToString() ?? AllLevels).OnChange(LevelChangedAsync)[
-                LevelPill(null, "All"),
-                LevelPill(LogLevel.Information, "Info+"),
-                LevelPill(LogLevel.Warning, "Warning+"),
-                LevelPill(LogLevel.Error, "Error+")
+            Ui.Tabs.Value(MinimumLevel?.ToString() ?? AllLevels).OnChange(LevelChangedAsync)[
+                Ui.TabsList[
+                    LevelTab(null, "All"),
+                    LevelTab(LogLevel.Information, "Info+"),
+                    LevelTab(LogLevel.Warning, "Warning+"),
+                    LevelTab(LogLevel.Error, "Error+")
+                ]
             ],
             Div.Class("sm:w-64")[CategoryFilter()],
             IsHistory
@@ -214,8 +216,8 @@ public sealed partial class LogsPage(
                 : null
         ];
 
-    private static Component LevelPill(LogLevel? level, string label) =>
-        Ui.Tab.Key(label).Name(level?.ToString() ?? AllLevels)[label];
+    private static Component LevelTab(LogLevel? level, string label) =>
+        Ui.TabsTrigger.Key(label).Value(level?.ToString() ?? AllLevels)[label];
 
     private Task LevelChangedAsync(string level)
     {
@@ -236,11 +238,12 @@ public sealed partial class LogsPage(
 
         IReadOnlyList<(string Value, string Text)> choices = [("", "All categories"), .. categories.Select(c => (c, c))];
 
-        return Ui.Select
+        return Ui.NativeSelect
             .Value(Category ?? "")
-            .Label("Category")
+            .Class("w-full")
+            .Aria("label", "Category")
             .OnChange(CategoryChangedAsync)[
-            choices.Select(choice => Ui.SelectOption.Key(choice.Value).Value(choice.Value)[choice.Text])
+            choices.Select(choice => Ui.NativeSelectOption.Key(choice.Value).Value(choice.Value)[choice.Text])
         ];
     }
 
@@ -301,14 +304,11 @@ public sealed partial class LogsPage(
             // History's pages are LINKS: paging is navigation, so it stays shareable, back-navigable, and needs no
             // round trip to the server to decide where it goes. The store's page size, not the option: the store
             // caps it, and a pager counting in the option would offer pages past the rows the store can hand back.
-            pager: Ui.Pagination
-                .Paginator(new UiPaginator
-                {
-                    Page = CurrentPage,
-                    PerPage = _history.PageSize,
-                    Total = (int)Math.Min(_history.TotalCount, int.MaxValue),
-                })
-                .Href(page => Link(Level, Category, page)));
+            pager: DashboardPager
+                .Page(CurrentPage - 1)
+                .PerPage(_history.PageSize)
+                .Total((int)Math.Min(_history.TotalCount, int.MaxValue))
+                .To(page => Link(Level, Category, page + 1)));
 
     // One table for both surfaces, so the two modes cannot drift into rendering an entry differently. The message
     // is the one column without a width, and the one that wraps.
@@ -316,31 +316,31 @@ public sealed partial class LogsPage(
     {
         if (rows.Count == 0)
         {
-            return Ui.Card[empty];
+            return empty;
         }
 
         var label = pager is null ? "Recent log entries" : "Stored log entries";
-        return Ui.Table
-                .Class("w-full md:min-w-200")
-                .AriaLabel(label)
-                .Paginate(pager)[
-                Ui.TableColumns[
-                    Ui.TableColumn.Class("w-20")["When"],
-                    Ui.TableColumn.Class("w-28 hidden md:table-cell")["Level"],
-                    Ui.TableColumn.Class("w-56 hidden md:table-cell")["Category"],
-                    Ui.TableColumn["Message"]
-                ],
-                Ui.TableRows[
+        return Div.Class("flex flex-col gap-4")[
+            Ui.Table.Aria("label", label)[
+                Ui.TableHeader[Ui.TableRow[
+                    Ui.TableHead.Class("w-20")["When"],
+                    Ui.TableHead.Class("w-28 hidden md:table-cell")["Level"],
+                    Ui.TableHead.Class("w-56 hidden md:table-cell")["Category"],
+                    Ui.TableHead["Message"]
+                ]],
+                Ui.TableBody[
                     rows.Select(r => Ui.TableRow.Key(r.Key)[
                         Ui.TableCell.Class("align-top")[
                             Span.Title(Format.Moment(r.Timestamp.UtcDateTime))[DashboardParts.Ago(r.Timestamp.UtcDateTime, now)]
                         ],
                         Ui.TableCell.Class("hidden align-top md:table-cell")[LevelBadge(r.Level)],
-                        Ui.TableCell.Class("hidden truncate align-top font-mono md:table-cell").Title(r.Category)[r.Category],
-                        Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("align-top whitespace-normal")[MessageCell(r)]
+                        Ui.TableCell.Class("hidden max-w-56 truncate align-top font-mono text-xs text-muted-foreground md:table-cell").Title(r.Category)[r.Category],
+                        Ui.TableCell.Class("min-w-0 align-top font-medium whitespace-normal")[MessageCell(r)]
                     ])
                 ]
-            ];
+            ],
+            pager
+        ];
     }
 
     // The stack trace is the reason an error entry is worth surfacing at all, but it would drown the table,
@@ -352,7 +352,7 @@ public sealed partial class LogsPage(
             // which keeps the whole width of a phone for the message.
             Div.Class("flex min-w-0 items-center gap-2 md:hidden")[
                 LevelBadge(row.Level),
-                Ui.Text.Size(Ui.TextSize.Sm).Class("truncate font-mono").Title(row.Category)[row.Category]
+                Span.Class("truncate font-mono text-xs text-muted-foreground").Title(row.Category)[row.Category]
             ],
             row.Exception is { } ex ? DashboardCode.Content(ex).Danger(true) : null,
             ScopeChips(row.Scopes)
@@ -375,17 +375,18 @@ public sealed partial class LogsPage(
         scopes is null || scopes.Count == 0
             ? null
             : Div.Class("flex flex-wrap gap-1")[
-                scopes.Select(s => Ui.Badge.Sm.Key(s.Key).Class("max-w-full font-mono break-all whitespace-normal!")[$"{s.Key}={s.Value}"])
+                scopes.Select(s => Ui.Badge.Outline.Key(s.Key).Class("h-auto max-w-full font-mono break-all whitespace-normal")[$"{s.Key}={s.Value}"])
             ];
 
-    private static Component LevelBadge(LogLevel level) => Ui.Badge.Sm
-        .Color(level switch
-        {
-            LogLevel.Critical or LogLevel.Error => Ui.Color.Red,
-            LogLevel.Warning => Ui.Color.Yellow,
-            LogLevel.Information => Ui.Color.Blue,
-            _ => (Ui.Color?)null,
-        })[level.ToString()];
+    private static Component LevelBadge(LogLevel level) =>
+        Ui.Badge
+            .Variant(level switch
+            {
+                LogLevel.Critical or LogLevel.Error => Ui.BadgeVariant.Destructive,
+                LogLevel.Warning => Ui.BadgeVariant.Outline,
+                _ => Ui.BadgeVariant.Secondary,
+            })
+            .Class(DashboardParts.Ink(null, level == LogLevel.Warning))[level.ToString()];
 
     private void OnLogged(object? sender, EventArgs e)
     {

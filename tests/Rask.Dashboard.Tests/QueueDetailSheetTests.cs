@@ -6,17 +6,13 @@ using Rask.Testing;
 namespace Rask.Dashboard.Tests;
 
 /// <summary>
-/// A row's detail moved out of an inline <c>&lt;tr&gt;</c> and into an overlay sheet, and that move broke
-/// the one thing the inline version got for free: a confirmation raised from the detail was visible.
-/// <para>
-/// The sheet is <c>fixed inset-0 z-50</c> over a backdrop, while the confirmation prompt renders in the
-/// page's normal flow. So Delete-from-the-sheet set <c>_pending</c>, left <c>_expanded</c> alone, and put
-/// its own question underneath the thing that raised it — an operator tapped Delete and the console did
-/// nothing observable. Retry never showed it, because Retry skips confirmation entirely.
-/// </para>
+/// A row's details are a dialog, and so is the question before what cannot be undone: one takes the other's place,
+/// never stands over it. A question under the details that raised it is a Delete that does nothing to see.
 /// </summary>
 public sealed class QueueDetailSheetTests
 {
+    private const string Details = "[data-slot=\"dialog-content\"]";
+
     [Fact]
     public async Task Deleting_from_the_detail_sheet_closes_it_so_the_confirmation_is_visible()
     {
@@ -31,18 +27,16 @@ public sealed class QueueDetailSheetTests
 
         var page = RenderQueue(h);
 
-        // Open the sheet. Selected as the ELEMENT rather than [role="dialog"]: Ui.Dialog renders a real
-        // <dialog>, which carries that role implicitly, and stating it again in the markup would be the
-        // redundant ARIA that guidance warns against.
-        await ClickAsync(page, "Details");
+        await page.On(QueueRow.Actions).Click();
+        await page.Click("Details");
 
-        Assert.True(page.Exists("dialog"), "the detail sheet did not open");
+        Assert.True(page.Exists(Details), "the detail sheet did not open");
 
         // Ask to delete. This raises a confirmation rather than acting.
-        await ClickAsync(page, "Delete");
+        await page.Click("Delete");
 
         // The sheet must be gone, or the prompt below is rendered underneath a full-viewport overlay.
-        Assert.False(page.Exists("dialog"),
+        Assert.False(page.Exists(Details),
             "the sheet stayed open over its own confirmation — Delete looks like a button that does nothing");
         Assert.Contains("cannot be recovered", page.Html, StringComparison.Ordinal);
     }
@@ -61,9 +55,10 @@ public sealed class QueueDetailSheetTests
         await SeedDeadLetterAsync(h, now, max);
 
         var page = RenderQueue(h);
-        await ClickAsync(page, "Details");
+        await page.On(QueueRow.Actions).Click();
+        await page.Click("Details");
 
-        Assert.True(page.Exists("dialog"));
+        Assert.True(page.Exists(Details));
         Assert.DoesNotContain("cannot be recovered", page.Html, StringComparison.Ordinal);
     }
 
@@ -91,19 +86,7 @@ public sealed class QueueDetailSheetTests
         var page = Rendered.Render(component, harness.Services);
 
         // PollingPanel loads on an asynchronous mount, so the first render is the placeholder.
-        page.Shows("Details");
+        page.Shows("dead letter");
         return page;
-    }
-
-    // Found by label rather than by a test-only hook: these are UiButtons with no distinguishing class,
-    // and adding a data-testid to production markup to make a test easier would be the wrong trade.
-    private static Task ClickAsync(Rendered<QueuePage> page, string label)
-    {
-        var button = page.FindAll("button")
-            .First(b => b.TextContent.Contains(label, StringComparison.Ordinal));
-
-        var handler = button.Attribute("data-rask-on-click");
-        Assert.NotNull(handler);
-        return page.Invoke(handler);
     }
 }
