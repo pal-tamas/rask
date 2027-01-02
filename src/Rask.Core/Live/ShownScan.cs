@@ -152,7 +152,11 @@ internal static class ShownScan
         !type.IsGenericType && type.Namespace?.StartsWith("System", StringComparison.Ordinal) == true
             ? []
             : [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(static p => p.CanRead && p.GetIndexParameters().Length == 0 && !p.PropertyType.IsPrimitive)];
+                .Where(static p => p.CanRead && p.GetIndexParameters().Length == 0 && MayHoldARow(p.PropertyType))];
+
+    // A text, a number, a day: nothing that holds a row, and not asked for each row again.
+    private static bool MayHoldARow(Type type) =>
+        type != typeof(string) && !type.IsPrimitive && !type.IsEnum && !(type.IsValueType && !type.IsGenericType && type.Namespace is "System");
 
     [UnconditionalSuppressMessage(
         "Trimming", "IL2070",

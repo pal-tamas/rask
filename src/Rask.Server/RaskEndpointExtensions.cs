@@ -1074,7 +1074,7 @@ public static partial class RaskEndpointExtensions
             .RenderAsync(
                 session,
                 new Prerender.PageRenderInput(path, AdaptQuery(httpContext.Request.Query), user, culture, chain, notFoundPage, forbidden,
-                    IsFollowed: isFollowed),
+                    IsFollowed: isFollowed, ForPost: HttpMethods.IsPost(httpContext.Request.Method)),
                 limits,
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -1240,13 +1240,13 @@ public static partial class RaskEndpointExtensions
     {
         // A page that arrives asking for a behaviour hook gets the hooks' script in the same response, so they
         // run straight after the runtime rather than a round trip later (HookBundleTag).
-        var html = HookBundleTag.AddTo(WithFormFields(httpContext, session, render), LiveOptions.PathBase, HookUrls.Value);
+        var html = HookBundleTag.AddTo(WithAnswer(render), LiveOptions.PathBase, HookUrls.Value);
 
         // The reconnect overlay's words in the page's language, once, with the first response (ConnectionTexts).
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
         using (RaskCultureScope.PushFrom(httpContext.RequestServices))
         {
-            html = EarlyMarks.AddWhereAnAppWrites(EarlySubmit.AddTo(html, RaskStrings.Get(RaskString.SentTooEarly, EarlySubmit.English)));
+            html = EarlyMarks.AddWhereAnAppWrites(WithFormFields(httpContext, session, render, html, RaskStrings.Get(RaskString.SentTooEarly, EarlySubmit.English)));
         }
 
         // A page with a URL per language names its others in its head, for a crawler (RaskCultureOptions.UrlPrefix).
@@ -1272,8 +1272,10 @@ public static partial class RaskEndpointExtensions
         return html;
     }
 
-    private static async Task WritePageAsync(
-        HttpContext httpContext, LiveSession session, Prerender.PageRenderResult render, RaskServerLimits limits)
+    private static Task WritePageAsync(HttpContext httpContext, LiveSession session, Prerender.PageRenderResult render, RaskServerLimits limits) =>
+        WritePageAsync(httpContext, session.Id, render.StatusCode, StampPage(httpContext, session, render), limits);
+
+    private static async Task WritePageAsync(HttpContext httpContext, string sessionId, int status, string html, RaskServerLimits limits)
     {
         // data-rask-dev is the client-side gate for every dev-only frame. Resolved per request
         // from the same predicate that decides whether to subscribe at all, so the two can't
@@ -1281,16 +1283,16 @@ public static partial class RaskEndpointExtensions
         var dev = IsDevHotReloadEnabled(httpContext.RequestServices);
         // The devtools host script and the panel it frames, when AddRask attached the devtools and they switched on
         // (Development).
-        var devTools = httpContext.RequestServices.GetService<IRaskServerDevTools>()?.PageTag(httpContext, session.Id);
+        var devTools = httpContext.RequestServices.GetService<IRaskServerDevTools>()?.PageTag(httpContext, sessionId);
         httpContext.Response.ContentType = "text/html; charset=utf-8";
         ApplyPageSecurityHeaders(httpContext.Response.Headers);
         // A page that crashed is not a 200, a page may set its own status, and the not-found page
         // answers 404 once it was actually mounted — PageStatus.Of says why each wins where it
         // does (#607). The body is unchanged whatever the status, and a live session still attaches,
         // so "Try again", the reload button and navigation off a missing page all keep working.
-        if (render.StatusCode != StatusCodes.Status200OK)
+        if (status != StatusCodes.Status200OK)
         {
-            httpContext.Response.StatusCode = render.StatusCode;
+            httpContext.Response.StatusCode = status;
         }
 
         // The shell embeds the session id (data-rask-root), which is the de-facto bearer
@@ -1300,18 +1302,16 @@ public static partial class RaskEndpointExtensions
         httpContext.Response.Headers.CacheControl = ShellCachePolicy.CacheControl;
         httpContext.Response.Headers.Pragma = ShellCachePolicy.Pragma;
 
-        var html = StampPage(httpContext, session, render);
-
         // Outside development the session id is the only thing stamped onto the render, and that goes
         // straight to UTF-8; the development attributes are composed as a string first.
         if (!dev && devTools is null)
         {
-            await PageCompression.WriteLiveAsync(httpContext, html, session.Id, limits.CompressPageHtml)
+            await PageCompression.WriteLiveAsync(httpContext, html, sessionId, limits.CompressPageHtml)
                 .ConfigureAwait(false);
             return;
         }
 
-        var content = Prerender.PageDocument.Live(html, session.Id, dev, devTools);
+        var content = Prerender.PageDocument.Live(html, sessionId, dev, devTools);
         await PageCompression.WriteAsync(httpContext, content, limits.CompressPageHtml).ConfigureAwait(false);
     }
 

@@ -1,13 +1,9 @@
-using System.Buffers.Binary;
-using System.Security.Cryptography;
-using System.Text;
 using Rask.Core;
-using Rask.Core.Forms;
 using Rask.Core.Live;
 
 namespace Rask.Server.Forms;
 
-/// <summary>Reads the forms of a page that was just drawn, off the frames of its render.</summary>
+/// <summary>Reads the forms a browser can send alone off the frames of a page that was just drawn.</summary>
 /// <remarks>
 ///     <para>
 ///         A form is known by what it is and by what stands around it, never by its number: the type of its model, the app's own method that takes its submit, its
@@ -15,317 +11,140 @@ namespace Rask.Server.Forms;
 ///         All of it is the same on every host that runs this build.
 ///     </para>
 ///     <para>
-///         Two forms that are the same in all of that are both left out: nothing runs rather than the wrong one. So is a form in a row of a table or a list, one
+///         Two forms that are the same but for those words are both left out: nothing runs rather than the wrong one. So is a form in a row of a table or a list, one
 ///         with a file, and one whose button does something before it submits or asks first: a browser alone does neither.
+///     </para>
+///     <para>
+///         Every page with a form is read, for readers with the runtime too. So a form that can't go is left at the first sight of why, forms that look alike are found in
+///         one pass, and the words are gathered last, for the few that are left.
 ///     </para>
 /// </remarks>
 internal static class PageForms
 {
-    private const string SubmitMark = "data-rask-on-submit";
+    /// <summary>The most forms of one page that carry a field. Those behind them are answered with the sentence.</summary>
+    internal const int Most = 20;
 
-    /// <summary>The forms with a handler in <paramref name="html" />; none where the page was drawn without frames.</summary>
-    internal static IReadOnlyList<PageForm> Read(string html, ReadOnlySpan<RenderFrame> frames, Component view)
+    private const string SubmitMark = " data-rask-on-submit=\"";
+
+    /// <summary>The forms of <paramref name="html" /> a browser can send alone; none where the page was drawn without frames.</summary>
+    /// <param name="html">The page.</param>
+    /// <param name="frames">The frames of the same render.</param>
+    /// <param name="view">The page's root, which knows its handlers.</param>
+    /// <param name="withControls">Whether what stands in them is wanted: for a post, which fills them.</param>
+    internal static IReadOnlyList<PageForm> Read(string html, ReadOnlySpan<RenderFrame> frames, Component view, bool withControls)
     {
-        if (frames.IsEmpty || !html.Contains(SubmitMark, StringComparison.Ordinal))
+        if (frames.IsEmpty || !html.Contains(SubmitMark, StringComparison.Ordinal) || Find(frames, view) is not { Count: > 0 } found)
         {
             return [];
         }
 
-        var elements = ElementsOf(frames);
-        List<Found> found = [];
-        foreach (var form in elements)
+        using var digest = new FormDigest();
+        var alike = new Dictionary<ulong, int>(found.Count);
+        foreach (var form in found)
         {
-            if (form.Tag is "form" && form[SubmitMark] is { } submit)
-            {
-                found.Add(Read(form, submit, elements, frames, html, view));
-            }
+            form.QuickLook = digest.QuickLook(form, frames);
+            alike[form.QuickLook] = alike.GetValueOrDefault(form.QuickLook) + 1;
         }
 
-        return
-        [
-            .. found.Select(one => one.Form with
-            {
-                Place = one.Look is { } && found.Count(other => string.Equals(other.Look, one.Look, StringComparison.Ordinal) && string.Equals(other.Around, one.Around, StringComparison.Ordinal)) == 1
-                    ? Digest(one.Look + "\n" + one.Around)
-                    : null,
-                Look = one.Look is { } look && found.Count(other => string.Equals(other.Look, look, StringComparison.Ordinal)) == 1 ? Digest(look) : null,
-            }),
-        ];
-    }
-
-    private static Found Read(Element form, string submit, List<Element> elements, ReadOnlySpan<RenderFrame> frames, string html, Component view)
-    {
-        // The head was written into the page after the walk, so everything behind it stands that much further on than its frame says.
-        var at = html.IndexOf($" {SubmitMark}=\"{submit}\"", StringComparison.Ordinal);
-        var begins = at < 0 ? -1 : html.LastIndexOf("<form", at, StringComparison.Ordinal);
-        var moved = begins - form.Start;
-        var inside = begins < 0 ? -1 : HtmlTag.End(html, begins);
-
-        var id = form["id"];
-        List<PageControl> controls = [];
-        var isWhole = inside > 0;
-        foreach (var element in elements)
+        // The head was written into the page after the walk, so everything behind it stands that much further on than its frame says: as far for every form.
+        var mark = html.IndexOf(SubmitMark + found[0].Submit + "\"", StringComparison.Ordinal);
+        var moved = (mark < 0 ? -1 : html.LastIndexOf("<form", mark, StringComparison.Ordinal)) - frames[found[0].At].HtmlStart;
+        List<PageForm> forms = [];
+        foreach (var form in found)
         {
-            // A control may name a form it does not stand in.
-            if (element.Tag is not ("input" or "select" or "textarea" or "button") || !(element["form"] is { } named ? id is { Length: > 0 } && string.Equals(named, id, StringComparison.Ordinal) : ReferenceEquals(element.Within, form)))
+            var begins = frames[form.At].HtmlStart + moved;
+            if (alike[form.QuickLook] > 1 || !HtmlTag.Is(html, begins, "form"))
             {
                 continue;
             }
 
-            var control = Control(element, elements, frames, moved);
-            isWhole &= HtmlTag.Is(html, control.At, control.Tag);
-            controls.Add(control);
-        }
+            form.Look = digest.OfLook(form, frames);
 
-        var mayGo = isWhole && !form.IsInARow && !HoldsControlsNobodyDrew(form, frames)
-                    && form["action"] is null && string.Equals(form["method"], "post", StringComparison.OrdinalIgnoreCase) && form["data-rask-confirm"] is null
-                    && !controls.Exists(static control => control.Type is "file" || (control.NeedsTheRuntime && !control.IsDisabled));
-        return new Found(new PageForm(submit, inside, controls), mayGo ? LookOf(form, submit, controls, view) : null, AroundOf(form, frames));
-    }
-
-    private static string? LookOf(Element form, string submit, List<PageControl> controls, Component view)
-    {
-        var over = view.PostedFormOf(submit);
-        if ((over is null ? AppHandler.MethodOf(view.HandlerOf(submit)) : over.Takes) is not { } takes)
-        {
-            return null; // nothing of the app's takes it
-        }
-
-        // Each part behind its length, so that no two lists of parts read the same.
-        var said = new StringBuilder();
-        Say(over?.Over.FullName);
-        Say(takes.DeclaringType?.FullName);
-        Say(takes.ToString());
-        Say(form["id"]);
-        Say(form["name"]);
-        foreach (var name in controls.Select(static control => control.Name).OfType<string>().Distinct(StringComparer.Ordinal))
-        {
-            Say(name);
-        }
-
-        for (var at = form.Parent; at is not null; at = at.Parent)
-        {
-            if (at["data-rask-key"] is { } key)
+            forms.Add(new PageForm(form.Submit, digest.OfPlace(form, frames), form.Look)
             {
-                Say(key);
+                Controls = withControls ? PageControls.Read(frames, form, moved) : [],
+            });
+            if (forms.Count == Most)
+            {
+                break;
             }
         }
 
-        return said.ToString();
-
-        void Say(string? part) => said.Append(part?.Length ?? -1).Append(':').Append(part);
+        return forms;
     }
 
-    // The words of the nearest part of the page that says more than the form does.
-    private static string AroundOf(Element form, ReadOnlySpan<RenderFrame> frames)
+    private static List<FoundForm> Find(ReadOnlySpan<RenderFrame> frames, Component view)
     {
-        var own = Words(form, frames);
-        for (var at = form.Parent; at is not null && at.Tag is not ("body" or "html"); at = at.Parent)
-        {
-            if (Words(at, frames) is var around && !string.Equals(around, own, StringComparison.Ordinal))
-            {
-                return around;
-            }
-        }
-
-        return own;
-    }
-
-    private static UInt128 Digest(string identity)
-    {
-        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
-        SHA256.HashData(Encoding.UTF8.GetBytes(identity), hash);
-        return BinaryPrimitives.ReadUInt128LittleEndian(hash);
-    }
-
-    private static PageControl Control(Element element, List<Element> elements, ReadOnlySpan<RenderFrame> frames, int moved)
-    {
-        var type = (element["type"] ?? (element.Tag is "button" ? "submit" : "text")).ToLowerInvariant();
-        return new PageControl
-        {
-            Tag = element.Tag,
-            Type = type,
-            Name = element["name"],
-            Value = element.Tag is "textarea" ? Words(element, frames, ofAField: true) : element["value"] ?? Unsaid(type),
-            IsChecked = element.Has("checked"),
-            IsDisabled = element.Has("disabled") || element.IsInADisabledFieldset,
-            IsMultiple = element.Has("multiple"),
-            IsInvalid = element["aria-invalid"] is "true",
-            IsSecret = type is "password" || element.Has("data-rask-secret"),
-            Options = element.Tag is "select" ? OptionsOf(element, elements, frames, moved) : [],
-            OnInput = element["data-rask-on-input"],
-            OnChange = element["data-rask-on-change"],
-            NeedsTheRuntime = type is "submit" or "image" && element.Attributes.Exists(static a => a.Name is "data-rask-confirm" || (a.Name.StartsWith("data-rask-on-", StringComparison.Ordinal) && !a.Name.StartsWith("data-rask-on-pointer", StringComparison.Ordinal))),
-            At = element.Start + moved,
-        };
-    }
-
-    private static string Unsaid(string type) => type is "checkbox" or "radio" ? "on" : "";
-
-    private static List<PageOption> OptionsOf(Element select, List<Element> elements, ReadOnlySpan<RenderFrame> frames, int moved)
-    {
-        List<PageOption> options = [];
-        foreach (var option in elements)
-        {
-            if (option.Tag is "option" && option.IsIn(select))
-            {
-                options.Add(new PageOption(option["value"] ?? Words(option, frames).Trim(), option.Start + moved, option.Has("selected"), option.Has("disabled") || option.Parent is { Tag: "optgroup" } group && group.Has("disabled")));
-            }
-        }
-
-        return options;
-    }
-
-    // Markup the app wrote as text, or that a script owns, may hold a field no frame tells of.
-    private static bool HoldsControlsNobodyDrew(Element form, ReadOnlySpan<RenderFrame> frames)
-    {
-        for (var i = form.At; i < form.Until; i++)
-        {
-            ref readonly var frame = ref frames[i];
-            if (frame.Opaque || (frame.Kind == RenderFrameKind.Raw && frame.Name is { } raw
-                && (raw.Contains("<input", StringComparison.OrdinalIgnoreCase) || raw.Contains("<select", StringComparison.OrdinalIgnoreCase)
-                    || raw.Contains("<textarea", StringComparison.OrdinalIgnoreCase) || raw.Contains("<button", StringComparison.OrdinalIgnoreCase))))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // What an element says, without what changes by itself: a text box's text, which is a value and the reader's to change, the rows of a list or a table, a time,
-    // and whatever announces itself.
-    private static string Words(Element element, ReadOnlySpan<RenderFrame> frames, bool ofAField = false)
-    {
-        var words = new StringBuilder();
-        var at = element.At + 1;
-        while (at < element.Until)
-        {
-            ref readonly var frame = ref frames[at];
-            if (frame.Kind is RenderFrameKind.Text or RenderFrameKind.Raw)
-            {
-                words.Append(frame.Name);
-            }
-
-            at += frame.Kind == RenderFrameKind.Element && !ofAField && ChangesByItself(frames, at) ? Math.Max(1, frame.SubtreeLength) : 1;
-        }
-
-        return words.ToString();
-    }
-
-    private static bool ChangesByItself(ReadOnlySpan<RenderFrame> frames, int at)
-    {
-        if (frames[at].Name is "textarea" or "tr" or "li" or "time" or "script" or "style" or "output")
-        {
-            return true;
-        }
-
-        for (var i = at + 1; i < frames.Length && frames[i].Kind == RenderFrameKind.Attribute; i++)
-        {
-            if (frames[i].Name is "aria-live" || (frames[i].Name is "role" && frames[i].Value is "status" or "alert" or "timer" or "log" or "marquee"))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static List<Element> ElementsOf(ReadOnlySpan<RenderFrame> frames)
-    {
-        List<Element> elements = [];
-        Element? parent = null;
+        List<FoundForm> found = [];
+        List<int> places = [];
+        List<int> elsewhere = [];
         for (var i = 0; i < frames.Length; i++)
         {
-            while (parent is not null && i >= parent.Until)
-            {
-                parent = parent.Parent;
-            }
-
-            ref readonly var frame = ref frames[i];
-            if (frame.Kind == RenderFrameKind.Attribute)
-            {
-                if (parent is not null && elements[^1] is var last && i < last.Until)
-                {
-                    last.Attributes.Add((frame.Name ?? "", frame.Value));
-                }
-
-                continue;
-            }
-
-            if (frame.Kind != RenderFrameKind.Element)
+            if (frames[i].Kind != RenderFrameKind.Element)
             {
                 continue;
             }
 
-            parent = new Element(frame.Name ?? "", i, i + Math.Max(1, frame.SubtreeLength), frame.HtmlStart, parent);
-            elements.Add(parent);
-            if (parent is { Tag: "legend", Parent: { Tag: "fieldset", FirstLegend: null } fieldset })
+            if (frames[i].Name is "form")
             {
-                fieldset.FirstLegend = parent;
+                places.Add(i);
+            }
+            else if (frames.IsControl(i) && frames.Attribute(i, "form") is { Length: > 0 })
+            {
+                elsewhere.Add(i); // it says which form it belongs to, wherever it stands
             }
         }
 
-        return elements;
+        // Down to each form in turn, past everything that holds none.
+        List<int> above = [];
+        var at = 0;
+        foreach (var place in places)
+        {
+            while (at < place)
+            {
+                if (frames.Behind(at) <= place)
+                {
+                    at = frames.Behind(at);
+                    continue;
+                }
+
+                Leave(above, frames, at);
+                above.Add(at);
+                at++;
+            }
+
+            Leave(above, frames, place);
+            if (FoundForm.Read(frames, place, above, view) is { } form)
+            {
+                found.Add(form);
+            }
+
+            at = frames.Behind(place);
+        }
+
+        Assign(elsewhere, found, frames);
+        found.RemoveAll(static form => form.CantGo);
+        return found;
     }
 
-    private readonly record struct Found(PageForm Form, string? Look, string Around);
-
-    private sealed class Element(string tag, int at, int until, int start, Element? parent)
+    private static void Assign(List<int> elsewhere, List<FoundForm> found, ReadOnlySpan<RenderFrame> frames)
     {
-        internal string Tag => tag;
-
-        internal int At => at;
-
-        internal int Until => until;
-
-        internal int Start => start;
-
-        internal Element? Parent => parent;
-
-        internal List<(string Name, string? Value)> Attributes { get; } = [];
-
-        internal string? this[string name]
+        foreach (var control in elsewhere)
         {
-            get
+            var named = frames.Attribute(control, "form");
+            if (found.Find(form => string.Equals(form.Id, named, StringComparison.Ordinal)) is { } form && (control < form.At || control >= frames.Behind(form.At)))
             {
-                foreach (var (said, value) in Attributes)
-                {
-                    if (string.Equals(said, name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        return value ?? "";
-                    }
-                }
-
-                return null;
+                form.AddElsewhere(frames, control);
             }
         }
+    }
 
-        internal Element? Within => tag is "form" ? this : parent?.Within;
-
-        internal bool IsInARow => tag is "tr" or "li" || this["role"] is "row" or "listitem" or "option" || parent?.IsInARow == true;
-
-        internal bool IsInADisabledFieldset
+    // Takes off what has ended before `at`.
+    private static void Leave(List<int> above, ReadOnlySpan<RenderFrame> frames, int at)
+    {
+        while (above.Count > 0 && frames.Behind(above[^1]) <= at)
         {
-            get
-            {
-                for (var (inner, outer) = (this, parent); outer is not null; (inner, outer) = (outer, outer.Parent))
-                {
-                    // Its first legend stays the reader's.
-                    if (outer.Tag is "fieldset" && outer.Has("disabled") && !ReferenceEquals(outer.FirstLegend, inner))
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
+            above.RemoveAt(above.Count - 1);
         }
-
-        internal Element? FirstLegend { get; set; }
-
-        internal bool Has(string name) => this[name] is not null;
-
-        internal bool IsIn(Element other) => at > other.At && at < other.Until;
     }
 }

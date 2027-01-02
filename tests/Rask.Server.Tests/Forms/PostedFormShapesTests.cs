@@ -83,6 +83,21 @@ public sealed class PostedFormShapesTests : IDisposable
         Assert.DoesNotContain("name=\"__rask\"", (await ServedPage.OpenAsync(_host, "/")).Html, StringComparison.Ordinal);
     }
 
+    // What one form stands in is none of the next one's: a row that has ended holds nothing behind it.
+    [Fact]
+    public async Task A_form_behind_a_list_with_a_form_in_it_is_judged_by_where_it_stands_itself()
+    {
+        _drawing.Draw = () => Div[
+            Section[Ul[Li[Form.Model(_model).OnSubmit(Ran).Id("row")[Button.Type(ButtonType.Submit)["Delete"]]]]],
+            Section[H2["Names"], Fieldset.Disabled(true)[P["closed"]], Plain("it")],
+            Section[Plain("last")]];
+        var page = await ServedPage.OpenAsync(_host, "/");
+
+        Assert.Equal((true, false, false), (page["row"].Stamp is null, page["it"].Stamp is null, page["last"].Stamp is null));
+        using var answer = await ServedPage.SendAsync(_host, "/", page["last"]);
+        Assert.Equal((HttpStatusCode.SeeOther, 1), (answer.StatusCode, _drawing.Ran));
+    }
+
     // A list without keys that held one item, and now holds another: the handler there is over what the page has now.
     [Fact]
     public async Task The_form_of_an_item_is_not_taken_for_the_one_that_stands_in_its_place()

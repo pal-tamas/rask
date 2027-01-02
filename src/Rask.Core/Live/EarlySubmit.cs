@@ -44,12 +44,17 @@ internal static class EarlySubmit
     /// <param name="said">What the reader of a form that is not sent is told, in the page's language.</param>
     internal static string AddTo(string html, string said = English)
     {
-        var at = html.Contains("data-rask-on-submit", StringComparison.Ordinal) ? html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase) : -1;
-        return at < 0 ? html : string.Concat(
-            html.AsSpan(0, at),
-            $"<script data-rask-managed data-said=\"{WebUtility.HtmlEncode(said)}\">{Js}</script>",
-            html.AsSpan(at));
+        var at = Place(html);
+        return at < 0 ? html : string.Concat(html.AsSpan(0, at), Tag(said), html.AsSpan(at));
     }
+
+    /// <summary>Where the script goes in <paramref name="html" />; -1 for a page with no head, or no form with a handler.</summary>
+    internal static int Place(string html) =>
+        html.Contains("data-rask-on-submit", StringComparison.Ordinal) ? html.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase) : -1;
+
+    /// <summary>The script, as it goes there.</summary>
+    /// <param name="said">What the reader of a form that is not sent is told, in the page's language.</param>
+    internal static string Tag(string said) => $"<script data-rask-managed data-said=\"{WebUtility.HtmlEncode(said)}\">{Js}</script>";
 
     internal const string Js =
         "(function(){var w=window,d=document,W=d.currentScript.dataset.said,N=0,T=new Map,h=null,S='[data-rask-on-submit]';if(w.__raskLive)return;" +

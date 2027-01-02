@@ -37,9 +37,6 @@ internal sealed record PageControl
 
     internal string? OnChange { get; init; }
 
-    /// <summary>A press on it runs something of the app's, or asks first: a browser alone does neither.</summary>
-    internal bool NeedsTheRuntime { get; init; }
-
     /// <summary>Where its markup begins in the page.</summary>
     internal int At { get; init; }
 

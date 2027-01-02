@@ -28,15 +28,14 @@ namespace Rask.Server;
 // page holds here because it is the same one.
 public static partial class RaskEndpointExtensions
 {
-    // A page with a form in each of a hundred rows would carry as many fields as rows. The ones behind it are answered with the sentence.
-    private const int MostStampedForms = 20;
-
     private static FormPosts CreateFormPosts(IServiceProvider services)
     {
+        var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         var lifetime = services.GetRequiredService<RaskServerLimits>().ResumeTokenLifetime is var resume && resume > TimeSpan.Zero ? resume : TimeSpan.FromHours(1);
         return new FormPosts(
             new FormStamps(services.GetRequiredService<IDataProtectionProvider>(), lifetime),
-            new UsedStamps(services.GetService<TimeProvider>() ?? TimeProvider.System, lifetime, SayStampsForgotten));
+            new UsedStamps(clock, lifetime, SayStampsForgotten),
+            new KeptPages(clock));
     }
 
     private static async Task TakePostAsync(HttpContext context, RaskRootSelector selector, string pathBase)
@@ -78,7 +77,18 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
-        var (form, why) = await FindAsync(context, session, render, stamp).ConfigureAwait(false);
+        var (form, why) = (default(PageForm), await MayBeTakenAsync(context, session, stamp).ConfigureAwait(false));
+        if (why == NotTaken.None)
+        {
+            // Sent before, it goes where the first went, and is not judged: what has changed since is what that one saved.
+            if (posts.Used.Find(stamp!.Once) is { } begun && await FollowAsync(context, session, begun).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            (form, why) = Find(session, render, stamp);
+        }
+
         if (why != NotTaken.None)
         {
             Say(why, refusal, posted.IsEmpty && hadABody);
@@ -86,7 +96,7 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
-        await TakeOnceAsync(context, session, render, posts.Used, new Arrived(form!, posted, stamp!)).ConfigureAwait(false);
+        await TakeOnceAsync(context, session, render, posts, new Arrived(form!, posted, stamp!)).ConfigureAwait(false);
     }
 
     // Stricter than SameOrigin.Allows, which lets a request through that names no origin: a browser always names one here.
@@ -106,44 +116,44 @@ public static partial class RaskEndpointExtensions
 
     private static string? TenantOf(LiveSession session) => ResolvedTenant.For(session.Services)?.Tenant?.ToString("N");
 
-    // The form the stamp names, and whether it may run now. With a reason, the form is where what was typed is put back: null where it must not be.
-    private static async Task<(PageForm? Form, NotTaken Why)> FindAsync(HttpContext context, LiveSession session, PageRenderResult render, FormStamp? stamp)
+    // Whether it is this page's, for this reader and in this tenant. Where it is not, nothing is said of it and nothing typed is shown.
+    private static async Task<NotTaken> MayBeTakenAsync(HttpContext context, LiveSession session, FormStamp? stamp)
     {
         if (stamp is null)
         {
-            return (null, NotTaken.NoStamp);
+            return NotTaken.NoStamp;
         }
 
         if (!string.Equals(stamp.Address, AddressOf(context.Request), StringComparison.Ordinal))
         {
-            return (null, NotTaken.AnotherPage);
+            return NotTaken.AnotherPage;
         }
 
         // Locked out since, rights taken away: the question before every event, asked before anything is said of the page.
         if (!await TryAskWhoAsync(session, "a posted form", CancellationToken.None).ConfigureAwait(false) || session.SignInEnded)
         {
-            return (null, NotTaken.NotAsked);
+            return NotTaken.NotAsked;
         }
 
         // Typed for one tenant, it is nothing in another: neither run nor shown.
-        if (!string.Equals(stamp.Tenant, TenantOf(session), StringComparison.Ordinal))
-        {
-            return (null, NotTaken.AnotherTenant);
-        }
+        return string.Equals(stamp.Tenant, TenantOf(session), StringComparison.Ordinal) ? NotTaken.None : NotTaken.AnotherTenant;
+    }
 
-        var forms = render.Forms ?? [];
-        var look = forms.FirstOrDefault(form => form.Look is { } seen && seen == stamp.Look);
+    // The form the stamp names, and whether it may run now. With a reason, the form is where what was typed is put back.
+    private static (PageForm? Form, NotTaken Why) Find(LiveSession session, PageRenderResult render, FormStamp stamp)
+    {
+        var look = render.Forms?.FirstOrDefault(form => form.Look == stamp.Look);
         if (!ShowsTheSame(session, render, stamp))
         {
             return (look, NotTaken.ChangedMeanwhile);
         }
 
-        if (forms.FirstOrDefault(form => form.Place is { } place && place == stamp.Place) is { } found)
+        if (look is null)
         {
-            return (found, NotTaken.None);
+            return (null, NotTaken.FormGone);
         }
 
-        return (look, look is null ? NotTaken.FormGone : NotTaken.ChangedMeanwhile);
+        return (look, look.Place == stamp.Place ? NotTaken.None : NotTaken.ChangedMeanwhile);
     }
 
     private static bool ShowsTheSame(LiveSession session, PageRenderResult render, FormStamp stamp)
@@ -155,37 +165,53 @@ public static partial class RaskEndpointExtensions
     }
 
     // Last of all, so that no refusal uses the stamp up; and before the handler, so that one that throws has.
-    private static async Task TakeOnceAsync(HttpContext context, LiveSession session, PageRenderResult render, UsedStamps used, Arrived arrived)
+    private static async Task TakeOnceAsync(HttpContext context, LiveSession session, PageRenderResult render, FormPosts posts, Arrived arrived)
     {
-        var store = context.RequestServices.GetRequiredService<LiveSessionStore>();
-        var (turn, isFirst) = used.Begin(arrived.Stamp.Once);
-        if (!isFirst)
+        var (turn, isFirst) = posts.Used.Begin(arrived.Stamp.Once);
+        while (!isFirst)
         {
-            // A second press waits for the first, and goes where it went.
-            await store.RemoveAsync(session.Id, SessionRemoval.Redirected).ConfigureAwait(false);
-            SeeOther(context, await turn.Answer.WaitAsync(context.RequestAborted).ConfigureAwait(false) ?? AddressOf(context.Request));
-            return;
+            if (await FollowAsync(context, session, turn).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            (turn, isFirst) = posts.Used.Begin(arrived.Stamp.Once);
         }
 
         string? sentTo = null;
+        KeptPage? refused = null;
         try
         {
             sentTo = await RunAsync(context, session, arrived).ConfigureAwait(false);
             if (sentTo is null)
             {
-                await AnswerRefusedAsync(context, session, render, arrived).ConfigureAwait(false);
-                return;
+                refused = await RefusedAsync(context, session, render, arrived).ConfigureAwait(false);
+                posts.Kept.Keep(turn, refused, () =>
+                {
+                    if (!arrived.HasBegun)
+                    {
+                        posts.Used.GiveBack(arrived.Stamp.Once);
+                    }
+                });
             }
         }
         finally
         {
-            turn.Done(sentTo);
+            turn.Done(sentTo); // before the answer is written: this one's reader may have gone already, pressing again
+        }
+
+        if (refused is not null)
+        {
+            await WriteKeptAsync(context, refused).ConfigureAwait(false);
+            context.RequestServices.GetRequiredService<LiveSessionStore>().ScheduleRemoval(session.Id, GraceOf(context), SessionRemoval.Unconnected);
+            return;
         }
 
         // A file the handler made waits under the session for the address the answer names.
-        if (sentTo.Contains("/_rask/download/", StringComparison.Ordinal))
+        var store = context.RequestServices.GetRequiredService<LiveSessionStore>();
+        if (sentTo!.Contains("/_rask/download/", StringComparison.Ordinal))
         {
-            store.ScheduleRemoval(session.Id, context.RequestServices.GetRequiredService<RaskServerLimits>().UnconnectedSessionGracePeriod, SessionRemoval.Unconnected);
+            store.ScheduleRemoval(session.Id, GraceOf(context), SessionRemoval.Unconnected);
         }
         else
         {
@@ -194,6 +220,32 @@ public static partial class RaskEndpointExtensions
 
         SeeOther(context, sentTo);
     }
+
+    // A form that was sent before, by a double click or a reload: waits for the first, and answers as that one was answered. False when it may be taken anew.
+    private static async Task<bool> FollowAsync(HttpContext context, LiveSession session, UsedStamps.Turn turn)
+    {
+        var sentTo = await turn.Answer.WaitAsync(context.RequestAborted).ConfigureAwait(false);
+        var page = turn.Page;
+        if (sentTo is null && page is null && turn.IsGivenBack)
+        {
+            return false;
+        }
+
+        await context.RequestServices.GetRequiredService<LiveSessionStore>().RemoveAsync(session.Id, SessionRemoval.Redirected).ConfigureAwait(false);
+        if (sentTo is null && page is not null)
+        {
+            await WriteKeptAsync(context, page).ConfigureAwait(false);
+            return true;
+        }
+
+        SeeOther(context, sentTo ?? AddressOf(context.Request));
+        return true;
+    }
+
+    private static TimeSpan GraceOf(HttpContext context) => context.RequestServices.GetRequiredService<RaskServerLimits>().UnconnectedSessionGracePeriod;
+
+    private static Task WriteKeptAsync(HttpContext context, KeptPage page) =>
+        WritePageAsync(context, page.SessionId, page.Status, page.Html, context.RequestServices.GetRequiredService<RaskServerLimits>());
 
     // The fields this page draws and that are enabled, then the submit: one batch through the dispatch of a live one. Answers where the reader goes; null when
     // the form was not taken.
@@ -212,7 +264,7 @@ public static partial class RaskEndpointExtensions
         session.View.KeepPageForPress();
 
         var over = session.View.PostedFormOf(form.Submit);
-        var (taken, turnedAway) = (over?.Taken ?? 0, session.View.TurnedAway);
+        var (taken, begun, turnedAway) = (over?.Taken ?? 0, over?.Begun ?? 0, session.View.TurnedAway);
         arrived.FirstWord = (session.Services.GetService<IToaster>() as Toaster)?.Next ?? 0;
 
         var services = context.RequestServices;
@@ -234,6 +286,7 @@ public static partial class RaskEndpointExtensions
             (session.Taking, page.ShownBefore) = (null, null);
             session.Asked.Again();
             session.DetachTransport(nobody);
+            arrived.HasBegun = over is null || over.Begun > begun;
         }
 
         if (taking.SignIn is { } signIn)
@@ -314,14 +367,14 @@ public static partial class RaskEndpointExtensions
     }
 
     // The handler or a rule said no: the page as the submit left it, with its messages.
-    private static async Task AnswerRefusedAsync(HttpContext context, LiveSession session, PageRenderResult before, Arrived arrived)
+    private static async Task<KeptPage> RefusedAsync(HttpContext context, LiveSession session, PageRenderResult before, Arrived arrived)
     {
         var limits = context.RequestServices.GetRequiredService<RaskServerLimits>();
-        var drawn = await session.RenderInitialRootAsync(limits.InitialRenderQuiescenceTimeout, forPrint: false, CancellationToken.None).ConfigureAwait(false);
+        var drawn = await session.RenderInitialRootAsync(limits.InitialRenderQuiescenceTimeout, forPrint: false, forPost: true, CancellationToken.None).ConfigureAwait(false);
 
         // A form is known on the next post by how a fresh page draws it, without the messages and whatever else this one says.
         var fresh = before.Forms ?? [];
-        PageForm[] forms = [.. drawn.Forms.Select(form => fresh.FirstOrDefault(one => string.Equals(one.Submit, form.Submit, StringComparison.Ordinal)) is { Look: { } look } known && form.Look == look ? form with { Place = known.Place } : form with { Place = null, Look = null })];
+PageForm[] forms = [.. drawn.Forms.Join(fresh, static form => (form.Submit, form.Look), static known => (known.Submit, known.Look), static (form, known) => form with { Place = known.Place })];
         var form = Array.Find(forms, one => string.Equals(one.Submit, arrived.Form.Submit, StringComparison.Ordinal));
         var was = arrived.Form.Controls;
 
@@ -329,7 +382,7 @@ public static partial class RaskEndpointExtensions
         var typed = form is null ? [] : Retyped.Of(form, arrived.Posted, control => control.IsInvalid && was.Any(one => string.Equals(one.Name, control.Name, StringComparison.Ordinal) && string.Equals(one.Value, control.Value, StringComparison.Ordinal)));
         var render = new PageRenderResult(PageRenderKind.Rendered, drawn.Html, null, session.LastRenderFault is null ? StatusCodes.Status422UnprocessableEntity : StatusCodes.Status500InternalServerError) { Forms = forms, Rows = drawn.Rows };
         var said = SaidTo(session, arrived.FirstWord, form?.Controls.Any(static control => control.IsInvalid) == true);
-        await AnswerPostAsync(context, session, render, render.StatusCode, new FormAnswer(said, form, typed, RowsFor(render))).ConfigureAwait(false);
+        return new KeptPage(render.StatusCode, StampPage(context, session, render with { Answer = new FormAnswer(said, form, typed, RowsFor(render)) }), session.Id);
     }
 
     // The messages that wait for a toast: an app's own toaster is opened by a script. The host's plain ones are in the page already. Where neither they nor a field
@@ -357,26 +410,41 @@ public static partial class RaskEndpointExtensions
         context.RequestServices.GetRequiredService<LiveSessionStore>().ScheduleRemoval(session.Id, limits.UnconnectedSessionGracePeriod, SessionRemoval.Unconnected);
     }
 
-    // The page with the sealed field in every form the browser can send alone, and with what the page says to the post it answers. Written as the response leaves,
-    // behind everything a cache of ours holds: no two readers are ever handed one stamp.
-    private static string WithFormFields(HttpContext context, LiveSession session, PageRenderResult render)
+    // The page with what it says to the post it answers.
+    private static string WithAnswer(PageRenderResult render) => render.Answer is { } answer ? PageEdit.All(render.Html, [.. answer.Edits(render.Html)]) : render.Html;
+
+    // The page with the script that keeps an early submit (EarlySubmit), and the sealed field in every form the browser can send alone: both in the one copy the script
+    // costs. Written as the response leaves, behind everything a cache of ours holds: no two readers are ever handed one stamp.
+    private static string WithFormFields(HttpContext context, LiveSession session, PageRenderResult render, string html, string said)
     {
-        List<PageForm> forms = [.. (render.Forms ?? []).Where(static form => form is { Place: not null, Look: not null }).Take(MostStampedForms)];
-        if (forms.Count == 0 && render.Answer is null)
+        var head = EarlySubmit.Place(html);
+        if (render.Forms is not { Count: > 0 } forms)
         {
-            return render.Html;
+            return head < 0 ? html : EarlySubmit.AddTo(html, said);
         }
 
-        List<PageEdit> edits = [.. render.Answer?.Edits(render.Html) ?? []];
+        List<PageEdit> edits = [];
+        if (head >= 0)
+        {
+            edits.Add(new PageEdit(head, 0, EarlySubmit.Tag(said)));
+        }
+
         try
         {
             var stamps = context.RequestServices.GetRequiredService<FormPosts>().Stamps;
-            var (address, tenant, shown) = (AddressOf(context.Request), TenantOf(session), render.Rows?.Digest ?? 0);
+            var (address, tenant, shown, at) = (AddressOf(context.Request), TenantOf(session), render.Rows?.Digest ?? 0, 0);
             foreach (var form in forms)
             {
-                var rows = ReferenceEquals(form, render.Answer?.Form) ? render.Answer.Rows : null;
-                var stamp = stamps.Seal(new FormStamp(Guid.NewGuid(), address, form.Place!.Value, form.Look!.Value, tenant, shown, rows), UserOf(context));
-                edits.Add(new PageEdit(form.Inside, 0, $"<input type=\"hidden\" name=\"{FormData.StampField}\" value=\"{stamp}\" autocomplete=\"off\" data-rask-managed>"));
+                // By its handler, which it alone names: the page has grown since the form was read. What is typed cannot write one: a quote is an entity there.
+                at = html.IndexOf($" data-rask-on-submit=\"{form.Submit}\"", at, StringComparison.Ordinal);
+                if (at < 0 || HtmlTag.End(html, at) is not (> 0 and var inside))
+                {
+                    break;
+                }
+
+                var rows = string.Equals(form.Submit, render.Answer?.Form?.Submit, StringComparison.Ordinal) ? render.Answer!.Rows : null;
+                var stamp = stamps.Seal(new FormStamp(Guid.NewGuid(), address, form.Place, form.Look, tenant, shown, rows), UserOf(context));
+                edits.Add(new PageEdit(inside, 0, $"<input type=\"hidden\" name=\"{FormData.StampField}\" value=\"{stamp}\" autocomplete=\"off\" data-rask-managed>"));
             }
         }
         catch (CryptographicException ex)
@@ -385,7 +453,7 @@ public static partial class RaskEndpointExtensions
             RaskDiagnostics.ReportOnce("rask-form-stamp", RaskLogLevel.Warning, "Rask.Forms", () => $"Rask forms: no form can be sent before its page's runtime is there, for nothing can be sealed ({ex.Message})");
         }
 
-        return PageEdit.All(render.Html, edits);
+        return PageEdit.All(html, edits);
     }
 
     private static void Say(NotTaken why, StampRefusal refusal, bool wasReadBefore)
@@ -411,5 +479,8 @@ public static partial class RaskEndpointExtensions
     {
         /// <summary>The number of the first message said since it ran.</summary>
         internal int FirstWord { get; set; }
+
+        /// <summary>A handler of the app's has begun for it.</summary>
+        internal bool HasBegun { get; set; }
     }
 }

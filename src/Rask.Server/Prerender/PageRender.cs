@@ -62,7 +62,7 @@ internal static class PageRender
                 // Awaited, so a page that loads its data in Mount ships that data rather than its
                 // placeholder. Falls back to the synchronous render when the budget is zero.
                 render = await session
-                    .RenderInitialRootAsync(Budget(limits, input), input.ForPrint, cancellationToken)
+                    .RenderInitialRootAsync(Budget(limits, input), input.ForPrint, input.ForPost, cancellationToken)
                     .ConfigureAwait(false);
             }
             finally

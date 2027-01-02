@@ -10,7 +10,8 @@ namespace Rask.Server.Forms;
 /// <param name="Rows">The rows the page shows, for that form's next stamp; null when they are too many.</param>
 internal sealed record FormAnswer(IReadOnlyList<PageSentence> Said, PageForm? Form, IReadOnlyList<Retyped> Typed, IReadOnlyDictionary<ulong, int>? Rows)
 {
-    private const string Style = "margin:0 0 1rem;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.5rem";
+    // No ring of the browser's over the border: it has the focus as the place to start from, and is nothing to press.
+    private const string Style = "margin:0 0 1rem;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.5rem;outline:none";
 
     // The kit's own red, which has one for dark pages. Without the kit, one that can be read on white and on black alike (4.5 to 1 on both).
     private const string Red = ";color:var(--destructive,#e12d2d)";

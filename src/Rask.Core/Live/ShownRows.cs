@@ -1,7 +1,5 @@
-using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Rask.Core.Forms;
 using Rask.Core.Querying;
 using Rask.Values;
@@ -18,6 +16,11 @@ namespace Rask.Core.Live;
 /// </remarks>
 internal sealed class ShownRows
 {
+    private const ulong FnvStart = 14695981039346656037;
+    private const ulong FnvPrime = 1099511628211;
+
+    private static readonly ConcurrentDictionary<Type, ulong> TypeNumbers = new();
+
     private readonly Dictionary<ulong, int> _versions;
 
     // Each row as it is on the page; none for rows that were told to us as numbers.
@@ -33,21 +36,14 @@ internal sealed class ShownRows
     {
         get
         {
-            if (_versions.Count == 0)
+            // In no order of their own, so each is mixed through and they are added up. It is sealed where it is told: nobody can look for two that meet.
+            var sum = 0UL;
+            foreach (var (row, version) in _versions)
             {
-                return 0;
+                sum += Mixed(row ^ Mixed((uint)version + 1UL));
             }
 
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            Span<byte> row = stackalloc byte[sizeof(ulong) + sizeof(int)];
-            foreach (var (number, version) in _versions.OrderBy(static one => one.Key))
-            {
-                BinaryPrimitives.WriteUInt64LittleEndian(row, number);
-                BinaryPrimitives.WriteInt32LittleEndian(row[sizeof(ulong)..], version);
-                hash.AppendData(row);
-            }
-
-            return BinaryPrimitives.ReadUInt64LittleEndian(hash.GetHashAndReset());
+            return sum;
         }
     }
 
@@ -55,7 +51,7 @@ internal sealed class ShownRows
     internal static ShownRows Of(Component root)
     {
         var rows = new ShownRows([]);
-        foreach (var (_, note) in ShownVersions.Of(root).AllNotes())
+        foreach (var (_, note) in ShownVersions.NotesOn(root))
         {
             rows.Add(note.Aggregate, note.Key, note.Version);
         }
@@ -114,10 +110,31 @@ internal sealed class ShownRows
         _here.Add((type, key, row));
     }
 
+    // The same in every process, which no GetHashCode of a text is.
     private static ulong NumberOf(Type type, object key)
     {
-        Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
-        SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{type.FullName}\n{key}")), hash);
-        return BinaryPrimitives.ReadUInt64LittleEndian(hash);
+        var start = TypeNumbers.GetOrAdd(type, static type => Of(type.FullName, FnvStart));
+        Span<char> text = stackalloc char[64];
+        return Mixed(key is ISpanFormattable formattable && formattable.TryFormat(text, out var written, default, CultureInfo.InvariantCulture)
+            ? Of(text[..written], start)
+            : Of(Convert.ToString(key, CultureInfo.InvariantCulture), start));
+    }
+
+    private static ulong Of(ReadOnlySpan<char> text, ulong number)
+    {
+        foreach (var c in text)
+        {
+            number = (number ^ c) * FnvPrime;
+        }
+
+        return number;
+    }
+
+    // Every bit of a number in every bit of the answer (the last step of MurmurHash3).
+    private static ulong Mixed(ulong number)
+    {
+        number = (number ^ (number >> 33)) * 0xFF51AFD7ED558CCD;
+        number = (number ^ (number >> 33)) * 0xC4CEB9FE1A85EC53;
+        return number ^ (number >> 33);
     }
 }

@@ -17,6 +17,7 @@ namespace Rask.Server.Prerender;
 ///     reports it (see <c>LiveSession.RenderInitialRootAsync</c>).
 /// </param>
 /// <param name="IsFollowed">A browser opens the page and hears what comes after the answer, so the answer needn't hold everything.</param>
+/// <param name="ForPost">Rendered for a form that was posted: what its forms hold is read with them (<see cref="PageRenderResult.Forms" />).</param>
 internal readonly record struct PageRenderInput(
     string Path,
     QueryCollection Query,
@@ -26,4 +27,5 @@ internal readonly record struct PageRenderInput(
     Type? NotFoundPage,
     Type? Forbidden = null,
     bool ForPrint = false,
-    bool IsFollowed = false);
+    bool IsFollowed = false,
+    bool ForPost = false);

@@ -1,14 +1,11 @@
 namespace Rask.Server.Forms;
 
-/// <summary>One form with a handler as a page drew it.</summary>
+/// <summary>A form of a page that a browser can send alone.</summary>
 /// <param name="Submit">The id of its submit's handler.</param>
-/// <param name="Inside">Where its content begins in the page's markup: right behind its opening tag.</param>
-/// <param name="Controls">Its controls, in the order of the page.</param>
-internal sealed record PageForm(string Submit, int Inside, IReadOnlyList<PageControl> Controls)
+/// <param name="Place">What tells it from every other form, with the words around it, the same on every host.</param>
+/// <param name="Look">The same without the words.</param>
+internal sealed record PageForm(string Submit, UInt128 Place, UInt128 Look)
 {
-    /// <summary>What tells it from every other form, the same on every host; null for one the browser can't send alone, or that can't be told apart.</summary>
-    internal UInt128? Place { get; init; }
-
-    /// <summary>The same without the words around it; null where two forms have one look.</summary>
-    internal UInt128? Look { get; init; }
+    /// <summary>Its controls, in the order of the page; none where the page was drawn to be read and not to be filled.</summary>
+    internal IReadOnlyList<PageControl> Controls { get; init; } = [];
 }

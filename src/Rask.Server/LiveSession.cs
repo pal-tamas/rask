@@ -1023,14 +1023,14 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     ///     </para>
     /// </remarks>
     internal async Task<InitialRender> RenderInitialRootAsync(
-        TimeSpan budget, bool forPrint, CancellationToken cancellationToken = default)
+        TimeSpan budget, bool forPrint, bool forPost = false, CancellationToken cancellationToken = default)
     {
         using var work = EnterWorkScope();
 
         if (budget <= TimeSpan.Zero && !forPrint)
         {
             var whole = RenderRootWave(publishOnly: false);
-            var (drawn, rows) = FormsOf(whole);
+            var (drawn, rows) = FormsOf(whole, forPost);
             CommitInitialRoot(whole);
             EndEvent();
             return new InitialRender(whole, Unsettled: null, BrowserCallQueued: false) { Forms = drawn, Rows = rows };
@@ -1067,7 +1067,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var html = result.Html;
-        var (forms, shown) = forPrint ? ([], null) : FormsOf(html);
+        var (forms, shown) = forPrint ? ([], null) : FormsOf(html, forPost);
 
         CommitInitialRoot(html);
 
@@ -1077,10 +1077,10 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     }
 
     // What a post of one of its forms without the runtime is judged by: read while the frames of the served wave are the current ones.
-    private (IReadOnlyList<PageForm> Forms, ShownRows? Rows) FormsOf(string html)
+    private (IReadOnlyList<PageForm> Forms, ShownRows? Rows) FormsOf(string html, bool forPost)
     {
-        var forms = _renderCache is null || DiffMode == LiveDiffMode.DisabledFull ? [] : PageForms.Read(html, _renderCache.CurrentFrames, View);
-        return (forms, forms.Any(static form => form.Place is not null) ? ShownRows.Of(View) : null);
+        var forms = _renderCache is null || DiffMode == LiveDiffMode.DisabledFull ? [] : PageForms.Read(html, _renderCache.CurrentFrames, View, forPost);
+        return (forms, forms.Count > 0 ? ShownRows.Of(View) : null);
     }
 
     /// <summary>What comes of the form that runs in this session with no browser behind it; null for a live page.</summary>

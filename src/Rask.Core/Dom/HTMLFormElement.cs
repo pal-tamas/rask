@@ -195,6 +195,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // guarded form is unsaved (rask-hooks/leave.ts) and cannot know a save went through; this number changing
     // on the <form> is how it learns that it did.
     private int _acceptedSubmits;
+    private int _begunSubmits;
 
     // What the reader chose in controls the page draws (ReaderEdits): how many such changes it has heard, and
     // how many of them an accepted submit carried. The browser raised no event for them, so while the two
@@ -613,6 +614,11 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         // here, because all it held was a Delegate. With no model-shaped handler the raw FormData one
         // runs, which is what a form that only wants the posted values uses.
         var onModel = isValid ? OnSubmit : OnInvalidSubmit;
+        if (onModel.HasValue || OnAnySubmit.HasValue)
+        {
+            _begunSubmits++;
+        }
+
         return onModel.HasValue ? onModel.Invoke((TModel)ctx.Model) : OnAnySubmit.Invoke(formData);
     }
 
@@ -684,6 +690,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     Type IPostedForm.Over => typeof(TModel);
 
     System.Reflection.MethodInfo? IPostedForm.Takes => AppHandler.MethodOf(OnSubmit.HasValue ? OnSubmit.Handler : OnAnySubmit.Handler);
+
+    int IPostedForm.Begun => _begunSubmits;
 
     int IPostedForm.Taken => _acceptedSubmits;
 

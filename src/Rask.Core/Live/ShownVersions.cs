@@ -50,6 +50,9 @@ internal sealed partial class ShownVersions
     /// <summary>The page <paramref name="component" /> is on.</summary>
     internal static ShownVersions Of(Component component) => Pages.GetValue(PageOf(component), static _ => new ShownVersions());
 
+    /// <summary>Every load made by hand on the page <paramref name="component" /> is on; none, and nothing made for it, where nobody asked or loaded before.</summary>
+    internal static List<(Component Component, ShownNote Note)> NotesOn(Component component) => Pages.TryGetValue(PageOf(component), out var page) ? page.AllNotes() : [];
+
     /// <summary>
     ///     What the reader had before them when they sent a form without the page's runtime, while it is taken: the page was drawn again for it, and what it shows
     ///     by now is newer. A write is checked against the older of the two. Null for every other event.

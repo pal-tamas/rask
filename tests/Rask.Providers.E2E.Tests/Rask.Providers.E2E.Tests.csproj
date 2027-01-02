@@ -36,9 +36,14 @@
     <Compile Include="..\Rask.Data.Tests\ReadFaceShapes.cs" Link="ReadFaceShapes.cs"/>
     <!-- The shared hand-moved clock, its poll ticking for real: the jobs' stop and limit tests on every provider. -->
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
+    <!-- A browser without script over a real host, for the forms it sends (PostedFormParityTests). -->
+    <Compile Include="..\Rask.Server.Tests\Infrastructure\RaskTestHost.cs" Link="Posted\RaskTestHost.cs"/>
+    <Compile Include="..\Rask.Server.Tests\Infrastructure\ServedPage.cs" Link="Posted\ServedPage.cs"/>
+    <Compile Include="..\Rask.Server.Tests\Infrastructure\ServedForm.cs" Link="Posted\ServedForm.cs"/>
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost"/>
     <PackageReference Include="Microsoft.Extensions.Configuration"/>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
     <PackageReference Include="Microsoft.Extensions.Hosting"/>

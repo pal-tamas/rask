@@ -9,6 +9,7 @@ using Rask.Core.Live;
 using Rask.Core.Messaging;
 using Rask.Data;
 using Rask.Server.Tests.Infrastructure;
+using Rask.Tests.Shared;
 
 namespace Rask.Server.Tests.Forms;
 
@@ -165,7 +166,7 @@ public sealed class PostedFormTests : IDisposable
         Assert.Equal(HttpStatusCode.UnprocessableEntity, failed.StatusCode);
         Assert.Equal("Chair", page["order"]["Name"]);
         Assert.NotEqual(form.Stamp, page["order"].Stamp);
-        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (again.StatusCode, anew.StatusCode));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, HttpStatusCode.SeeOther), (again.StatusCode, anew.StatusCode));
         Assert.Equal(2, _store.Saved.Count); // the one that threw after it had saved, and the new one: never the old stamp again
     }
 
@@ -382,6 +383,84 @@ public sealed class PostedFormTests : IDisposable
 
         Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (one.StatusCode, two.StatusCode));
         Assert.Single(_store.Saved);
+    }
+
+    // The browser shows the answer to the second press and never the first one's: a double click must not lose the message and all that was typed.
+    [Fact]
+    public async Task A_refused_form_sent_twice_at_once_says_why_and_keeps_what_was_typed_in_both_answers()
+    {
+        var form = (await PageAsync("/"))["order"].Set("Name", "").Set("Note", Typed).Set("Secret", "correct-horse");
+
+        var answers = await Task.WhenAll(PostAsync("/", form), PostAsync("/", form));
+
+        foreach (var answer in answers)
+        {
+            using (answer)
+            {
+                var page = await ReadAsync(answer);
+                Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.StatusCode);
+                Assert.Contains("A name is needed.", page.Html, StringComparison.Ordinal);
+                Assert.Equal(Typed, page["order"]["Note"]);
+                Assert.DoesNotContain("correct-horse", page.Html, StringComparison.Ordinal);
+                Assert.Contains("no-store", page.CacheControl, StringComparison.Ordinal);
+            }
+        }
+
+        Assert.Empty(_store.Saved);
+    }
+
+    [Fact]
+    public async Task A_handler_that_threw_is_not_run_by_the_second_press_which_is_told_the_same()
+    {
+        _store.Then = static _ => throw new InvalidOperationException("the store is away");
+        var form = (await PageAsync("/"))["order"].Set("Name", "Chair");
+
+        using var one = await PostAsync("/", form);
+        using var two = await PostAsync("/", form);
+        var (first, second) = (await ReadAsync(one), await ReadAsync(two));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, HttpStatusCode.UnprocessableEntity), (one.StatusCode, two.StatusCode));
+        Assert.Equal(first.Html, second.Html);
+        Assert.Equal("Chair", second["order"]["Name"]);
+        Assert.Single(_store.Saved); // it threw after it had saved
+    }
+
+    // What the first press saved is what has changed: nobody else did it.
+    [Fact]
+    public async Task The_second_press_of_a_form_that_was_saved_is_not_told_that_somebody_changed_it()
+    {
+        _store.Then = static store =>
+        {
+            store.Version++;
+            store.Heading = "Saved";
+            return Task.CompletedTask;
+        };
+        var form = (await PageAsync("/"))["order"].Set("Name", "Chair");
+
+        using var one = await PostAsync("/", form);
+        using var two = await PostAsync("/", form);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (one.StatusCode, two.StatusCode));
+        Assert.Single(_store.Saved);
+    }
+
+    [Theory]
+    [InlineData(false)] // a rule said no: nothing was done that may not be done twice
+    [InlineData(true)] // the handler had begun
+    public async Task A_refused_page_reloaded_later_says_the_same_again_unless_the_handler_had_begun(bool begins)
+    {
+        var clock = new ManualClock(holdTimers: true);
+        using var host = Host(all => all.AddSingleton<TimeProvider>(clock));
+        _store.Then = static _ => throw new InvalidOperationException("the store is away");
+        var form = (await PageAsync("/", host))["order"].Set("Name", begins ? "Chair" : "").Set("Note", Typed);
+
+        using var refused = await PostAsync("/", form, host);
+        clock.Advance(TimeSpan.FromMinutes(5));
+        using var reloaded = await PostAsync("/", form, host);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        Assert.Equal(begins ? HttpStatusCode.SeeOther : HttpStatusCode.UnprocessableEntity, reloaded.StatusCode);
+        Assert.Equal(begins ? 1 : 0, _store.Saved.Count);
     }
 
     // --- What is never shared and never said ---------------------------------------------------------------------------------------
