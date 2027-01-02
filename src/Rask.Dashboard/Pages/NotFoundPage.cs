@@ -2,8 +2,6 @@ using Rask.Core.Routing;
 
 namespace Rask.Dashboard.Pages;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 /// The console's own not-found page.
 /// </summary>
@@ -24,9 +22,7 @@ public sealed partial class NotFoundPage : Component
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Ui.Card[
-            DashboardEmpty
+        DashboardEmpty
                 .Title("No such page")
-                .Detail("That URL is not part of the console. Pick a panel from the navigation.")
-        ];
+                .Detail("That URL is not part of the console. Pick a panel from the navigation.");
 }

@@ -96,7 +96,7 @@ public sealed class JobsRunningSliceTests
         Assert.Contains("Lane", page.Html, StringComparison.Ordinal);
         Assert.Contains("started 12m ago", page.Html, StringComparison.Ordinal);
         Assert.Contains(">running<", page.Html, StringComparison.Ordinal);
-        await Click(page, "Stop");
+        await StopAsync(page);
         Assert.Contains("Stop this job? It ends as stopped and is not tried again.", page.Html, StringComparison.Ordinal);
         Assert.Null((await SingleAsync(h)).Stopped); // asked, not yet confirmed
     }
@@ -113,14 +113,14 @@ public sealed class JobsRunningSliceTests
         var page = Render(h, "running");
         page.Shows("printer-1");
 
-        await Click(page, "Stop");
-        await Click(page, "Confirm");
+        await StopAsync(page);
+        await page.Click("Confirm");
         page.Shows("stopping");
 
         var job = await SingleAsync(h);
         Assert.Equal(JobStop.Asked, job.Stopped);
         Assert.Null(job.ProcessedAt); // its host ends it; the console only asked
-        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Stop");
+        Assert.DoesNotContain("Stop", await QueueRow.OfferedAsync(page));
     }
 
     [Fact]
@@ -133,10 +133,10 @@ public sealed class JobsRunningSliceTests
         var now = h.Clock.GetUtcNow().UtcDateTime;
         await SeedAsync(h, QueueRowBuilder.Job(runAt: now.AddMinutes(5)));
         var page = Render(h, "delayed");
-        page.Shows("Stop");
+        page.Shows("Some.Job");
 
-        await Click(page, "Stop");
-        await Click(page, "Confirm");
+        await StopAsync(page);
+        await page.Click("Confirm");
 
         var job = await SingleAsync(h);
         Assert.Equal(JobStop.Asked, job.Stopped);
@@ -153,7 +153,7 @@ public sealed class JobsRunningSliceTests
         var page = Render(h, "running");
         page.Shows("printer-1");
 
-        Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Stop");
+        Assert.DoesNotContain("Stop", await QueueRow.OfferedAsync(page));
     }
 
     [Theory]
@@ -193,11 +193,10 @@ public sealed class JobsRunningSliceTests
         return Rendered.Render(component, h.Services);
     }
 
-    private static Task Click(Rendered<QueuePage> page, string label)
+    // A row's actions stand behind the one button at its end.
+    private static async Task StopAsync(Rendered<QueuePage> page)
     {
-        var button = page.FindAll("button").First(b => b.TextContent.Trim() == label);
-        var handler = button.Attribute("data-rask-on-click");
-        Assert.NotNull(handler);
-        return page.Invoke(handler);
+        await page.On(QueueRow.Actions).Click();
+        await page.Click("Stop");
     }
 }

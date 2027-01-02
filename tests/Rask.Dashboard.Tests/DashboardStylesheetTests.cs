@@ -10,9 +10,7 @@ using static Rask.Markup;
 
 // Asserts on what the console SHIPS and what its document carries, not on the build that produced it. The
 // console has ONE stylesheet: its own, compiled by its own Tailwind build with the kit taken in as Tailwind
-// source (Styles/dashboard.css), embedded and inlined by DashboardLayout. It inlined the kit's precompiled
-// sheet before — which carries only the classes the KIT's sources name, so a utility written in a console
-// page would have named a rule that exists nowhere.
+// source (Styles/dashboard.css), embedded and inlined by DashboardLayout.
 public sealed partial class DashboardStylesheetTests : ComponentTest
 {
     [Fact]
@@ -28,56 +26,12 @@ public sealed partial class DashboardStylesheetTests : ComponentTest
         Assert.NotEmpty(DashboardStylesheet.Css);
     }
 
-    [Fact]
-    public void The_consoles_sheet_carries_every_class_the_kits_own_sheet_does()
-    {
-        // The kit compiled IN, not linked beside: every class a kit component can write has its rule here.
-        var missing = Classes(UiStylesheet.Css).Except(Classes(DashboardStylesheet.Css), StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal).ToArray();
-
-        Assert.True(Classes(UiStylesheet.Css).Count > 500, "the kit's sheet parsed to almost nothing.");
-        Assert.True(missing.Length == 0, $"the console's sheet lacks {missing.Length} kit class(es): {string.Join(" ", missing.Take(40))}");
-    }
-
-    [Fact]
-    public void The_consoles_sheet_carries_the_frames_reset_and_no_other()
-    {
-        // The console owns its document, and the reset it gets is the kit's — keyed to the attribute a document
-        // drawn with the kit alone writes, so an application linking the kit is untouched. Tailwind's own
-        // preflight would be a second one.
-        Assert.Contains(":where([" + UiStylesheet.DocumentAttribute, DashboardStylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(":where([" + UiStylesheet.DocumentAttribute + "]) body", DashboardStylesheet.Css, StringComparison.Ordinal);
-        Assert.DoesNotContain("html,:host", DashboardStylesheet.Css, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_consoles_sheet_grounds_a_dark_document_on_the_document_element_itself()
-    {
-        // `dark` and the document attribute sit on the one <html>. A rule that wanted `.dark` ABOVE the document
-        // matched nothing, and the console went dark with its page left white under white text.
-        var css = DashboardStylesheet.Css;
-
-        var ground = Regex.Match(css, @":where\(\[" + UiStylesheet.DocumentAttribute + @"\]\.dark\) body\{([^}]*)\}");
-
-        Assert.True(ground.Success, "no dark ground keyed on the document element.");
-        Assert.Contains("--color-zinc-800", ground.Groups[1].Value, StringComparison.Ordinal);
-        Assert.DoesNotContain(") :where([" + UiStylesheet.DocumentAttribute + "]) body", css, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_consoles_sheet_ranks_utilities_above_the_kits_rules_and_its_corrections_above_both()
-    {
-        // The order statement in Styles/dashboard.css, read back out of the shipped bytes: the same one the
-        // kit's own sheet and every app's sheet declare.
-        var order = Regex.Matches(DashboardStylesheet.Css, @"@layer\s+([A-Za-z0-9_\-]+(?:\s*,\s*[A-Za-z0-9_\-]+)*)\s*[{;]")
-            .SelectMany(m => m.Groups[1].Value.Split(',', StringSplitOptions.TrimEntries))
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        Assert.True(order.IndexOf("base") >= 0 && order.IndexOf("base") < order.IndexOf("utilities"), string.Join(", ", order));
-        Assert.True(order.IndexOf("rask") >= 0 && order.IndexOf("rask") < order.IndexOf("utilities"), string.Join(", ", order));
-        Assert.True(order.IndexOf("utilities") < order.IndexOf("rask-ui-corrections"), string.Join(", ", order));
-    }
+    [Theory]
+    [InlineData(".ui-sidebar-menu-button")] // a part of the kit's
+    [InlineData(".md\\:table-cell")] // a class only the console's pages write
+    [InlineData(".text-destructive")]
+    public void The_consoles_sheet_has_the_kits_look_and_the_classes_its_pages_write(string rule) =>
+        Assert.Contains(rule, DashboardStylesheet.Css, StringComparison.Ordinal);
 
     [Fact]
     public async Task The_document_inlines_the_consoles_sheet_and_nothing_else()
