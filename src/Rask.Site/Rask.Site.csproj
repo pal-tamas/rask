@@ -126,9 +126,6 @@
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
-    <!-- An ordering edge only, as Rask.Core and Rask.Wasm have to their task projects: the prerender companion is generated from this project's own evaluation, and a clean
-         tree needs src/Rask.Core/build/Rask.TypeScript.Tasks.dll made before the tsgo step reads it (MSB4062). Rask.Old's reference used to have it built first, by accident. -->
-    <ProjectReference Include="..\..\src\Rask.TypeScript.Tasks\Rask.TypeScript.Tasks.csproj" ReferenceOutputAssembly="false" PrivateAssets="all"/>
     <!-- The kit's pages and the code pane, drawn with the kit of today; it keeps that kit from this compiler, where Ui is the old one. -->
     <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <!-- What both apps of the site have around their pages, and in their heads. -->
