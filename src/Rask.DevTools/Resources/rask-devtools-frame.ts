@@ -118,7 +118,7 @@ window.addEventListener("message", (e: MessageEvent) => {
 // toggles and tree rows reached nothing. The panel has no forms to submit, links to navigate or files to pick, so this is
 // the part of the runtimes' listeners it needs, built from the same shared helpers.
 document.addEventListener("click", (e: MouseEvent) => {
-    const t = closestFrom(e.target, "[data-rask-on-click]");
+    const t = closestFrom(e, "[data-rask-on-click]");
     if (!t || !inRoot(t)) return;
     e.preventDefault();
     flushInputsNow();
@@ -133,7 +133,7 @@ document.addEventListener("click", (e: MouseEvent) => {
 });
 
 document.addEventListener("change", (e: Event) => {
-    const t = closestFrom(e.target, "[data-rask-on-change]");
+    const t = closestFrom(e, "[data-rask-on-change]");
     if (!t || !inRoot(t)) return;
     flushInputsNow();
     const field = t as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;

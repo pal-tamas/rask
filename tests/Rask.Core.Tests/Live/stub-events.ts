@@ -4,7 +4,8 @@
 // Imported for its effect, FIRST: rask-input.ts adds its listeners while it is being imported, so the
 // globals have to be there before the import below it is evaluated.
 
-type Heard = (e: { target: unknown; isComposing?: boolean; [field: string]: unknown }) => void;
+type Raised = { target: unknown; isComposing?: boolean; composedPath?: () => unknown[]; [field: string]: unknown };
+type Heard = (e: Raised) => void;
 
 /** The document's listeners, by event type. A type several modules hear runs them in the order they asked. */
 export const listeners: Record<string, Heard> = {};
@@ -53,6 +54,10 @@ export class StubField {
         return named.some((name) => name in this.attributes) ? this : null;
     }
 
+    matches(selector: string): boolean {
+        return this.closest(selector) === this;
+    }
+
     hasAttribute(name: string): boolean {
         return name in this.attributes;
     }
@@ -81,7 +86,11 @@ page.Node = StubField;
 page.document = {
     addEventListener(type: string, heard: Heard) {
         const earlier = listeners[type];
-        listeners[type] = earlier ? function (e) { earlier(e); heard(e); } : heard;
+        listeners[type] = function (e) {
+            e.composedPath ??= function () { return [e.target]; }; // a field here has nothing around it
+            earlier?.(e);
+            heard(e);
+        };
     },
     querySelectorAll(selector: string) { return selector === "[autofocus]" ? autofocused : []; },
 };

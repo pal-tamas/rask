@@ -20,11 +20,11 @@ const {setHost} = await import("../../../src/Rask.Core/Resources/rask-host.js");
 setHost({send: () => undefined, inRoot: () => true});
 const {navLinkClick} = await import("../../../src/Rask.Core/Resources/rask-clicks.js");
 
-type Press = { target: unknown; button: number; defaultPrevented: boolean; preventDefault(): void };
+type Press = { target: unknown; composedPath(): unknown[]; button: number; defaultPrevented: boolean; preventDefault(): void };
 
 function press(target: unknown): Press {
     return {
-        target, button: 0, defaultPrevented: false,
+        target, composedPath: () => [target], button: 0, defaultPrevented: false,
         preventDefault() { this.defaultPrevented = true; },
     };
 }
@@ -44,10 +44,10 @@ class Link extends StubElement {
     hasAttribute(name: string): boolean { return name in this.attributes; }
 
     // Only the two selectors the guard asks: a link that asks, and an in-app link.
-    closest(selector: string): Link | null {
+    matches(selector: string): boolean {
         const asks = selector.indexOf("data-rask-confirm") >= 0;
         const wanted = asks ? "data-rask-confirm" : "data-rask-nav";
-        return this.hasAttribute(wanted) && this.hasAttribute("href") ? this : null;
+        return this.hasAttribute(wanted) && this.hasAttribute("href");
     }
 
     click(): void {
