@@ -26,8 +26,8 @@ public abstract partial class Component
             return;
         }
 
-        var commit = ctx.RegisterHandler(
-            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money));
+        var write = BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money);
+        var commit = ctx.RegisterHandler(write);
         if (timing.Pause > 0)
         {
             AppendAttr(sb, "data-rask-on-input", commit);
@@ -46,7 +46,7 @@ public abstract partial class Component
             // takes the value rendered here, focused or not — a submit that empties it empties it (HeardValues).
             // Not while what it was sent could not be read: the model still holds the value before, and the field
             // keeps what was typed for the reader to correct (UnreadValue).
-            if (bindCtx?.IsUnread(acc.Field) is not true && ctx.Handle?.HeardValues?.Told(commit, secret) is { } heard)
+            if (bindCtx?.IsUnread(acc.Field) is not true && ctx.Handle?.HeardValues?.Told(write, secret) is { } heard)
             {
                 AppendAttr(sb, "data-rask-heard", heard);
             }

@@ -322,7 +322,7 @@ public abstract partial class Component
         HandlerRecord.Ran(handler);
 
         // What the browser sent is written back beside the field by the render that answers it (HeardValues).
-        RenderHandle?.HeardValues?.Hear(id, payload);
+        RenderHandle?.HeardValues?.Hear(handler, payload);
 
         // The frame also says whose handler runs on which page: an entry it calls with no version checks what was shown.
         using var __dispatchScope = DispatchServicesScope.Push(services, owner, this, ShownWhenAsked(payload));
