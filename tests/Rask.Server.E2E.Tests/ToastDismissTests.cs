@@ -132,10 +132,10 @@ public sealed class ToastDismissTests(PlaywrightFixture playwright) : IClassFixt
 
 /// <summary>A page that shows a notice and counts the ones it has taken back off its own list.</summary>
 /// <remarks>
-///     Plain elements rather than <c>UiToast</c>, deliberately: the hook is a CORE one — any element carrying
-///     <c>data-rask-dismiss-after</c> is dismissed by clicking its own <c>[data-rask-dismiss]</c> control — and
-///     testing it through the kit would prove the kit rather than the runtime, as well as pulling Rask.Old into a
-///     runtime suite that has no other reason to reference it.
+///     Plain elements rather than <c>Ui.Toaster</c>, deliberately: the hook is a CORE one — any element carrying
+///     <c>data-rask-dismiss-after</c> is dismissed by clicking its own <c>[data-rask-dismiss]</c> control, and the kit's toast
+///     writes that same attribute (<c>ToastDrawing</c>) — and testing it through the kit would prove the kit rather than
+///     the runtime. What the kit's toasts do beyond it (lying behind each other, swipes, Escape) is <c>ToasterTests</c>.
 /// </remarks>
 public sealed partial class ToastPage : Component
 {

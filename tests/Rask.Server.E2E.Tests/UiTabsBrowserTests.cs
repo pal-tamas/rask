@@ -9,8 +9,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     <c>Ui.Tabs</c> on a live SERVER page: a tab is selected, and its panel shown, in the browser — as Flux's
 ///     script does it — and the server hears only the row's value, when its binding says, or a callback the page
@@ -76,19 +74,6 @@ public sealed class UiTabsBrowserTests(PlaywrightFixture playwright) : IClassFix
             Assert.Equal("true false false|0 -1 -1|profile", await page.EvaluateAsync<string>(Row, "own"));
             await Expect(page.Locator("#own [role=tabpanel][data-selected][tabindex='0']")).ToHaveTextAsync("Your name.");
             await Expect(page.Locator("#own [role=tabpanel][hidden]")).ToHaveCountAsync(2);
-        });
-
-        await session.StepAsync("a match find-in-page is about to reveal selects its tab in the browser", async () =>
-        {
-            socket.Mark();
-
-            await page.EvaluateAsync(
-                "() => document.querySelector('#findable [role=tabpanel][hidden=until-found]').dispatchEvent(new Event('beforematch', {bubbles: true}))");
-
-            await Expect(page.Locator("#findable [role=tab] >> nth=1")).ToHaveAttributeAsync("aria-selected", "true");
-            await Expect(page.Locator("#findable [role=tabpanel]:not([hidden])")).ToHaveTextAsync("Found here.");
-            await Expect(page.Locator("#findable [role=tabpanel][hidden=until-found]")).ToHaveCountAsync(1);
-            Assert.Equal((0, 0), socket.Frames());
         });
 
         await session.StepAsync("a bound row says nothing until the reader's next action and then the page has the tab", async () =>
@@ -237,55 +222,48 @@ public sealed partial class TabsBrowserPage : Component
     private string _heard = "list";
     private string _saved = "";
 
-    protected override Component? HeadAssets => [Markup.Title["tabs in the browser"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["tabs in the browser"];
 
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() =>
         Div.Style("width:480px;margin:16px")[
             Button.Id("tick").OnClick(() => _ticks++)[$"Ticked {_ticks}"],
-            Div.Id("own")[Ui.TabGroup.Key("own")[
-                Ui.Tabs[Ui.Tab.Name("profile")["Profile"], Ui.Tab.Name("account")["Account"], Ui.Tab.Name("billing")["Billing"]],
-                Ui.TabPanel.Name("profile")["Your name."],
-                Ui.TabPanel.Name("account")["Your email."],
-                Ui.TabPanel.Name("billing")["Your plan."]
-            ]],
-            Div.Id("valued")[Ui.TabGroup.Key("valued")[
-                Ui.Tabs.Value("profile")[Ui.Tab.Name("profile")["Profile"], Ui.Tab.Name("account")["Account"], Ui.Tab.Name("billing")["Billing"]],
-                Ui.TabPanel.Name("profile")[$"Your name, {_ticks}."],
-                Ui.TabPanel.Name("account")[$"Your email, {_ticks}."],
-                Ui.TabPanel.Name("billing")[$"Your plan, {_ticks}."]
-            ]],
-            Div.Id("bound")[Views(Ui.Tabs.Key("bound").Segmented.Bind(() => _view.Deferred))],
+            Div.Id("own")[Ui.Tabs[Trio("profile", "account", "billing"), Panels("Your name.", "Your email.", "Your plan.")]],
+            Div.Id("valued")[Ui.Tabs.Value("profile")[Trio("profile", "account", "billing"), Panels($"Your name, {_ticks}.", $"Your email, {_ticks}.", $"Your plan, {_ticks}.")]],
+            Div.Id("bound")[Ui.Tabs.Bind(() => _view.Deferred)[Views()]],
             P.Id("bound-says")[_view.Deferred],
-            Div.Id("live")[Views(Ui.Tabs.Key("live").Segmented.Bind(() => _view.Live).Live())],
+            Div.Id("live")[Ui.Tabs.Bind(() => _view.Live).Live(true)[Views()]],
             P.Id("live-says")[_view.Live],
-            Div.Id("heard")[Views(Ui.Tabs.Key("heard").Segmented.Value(_heard).OnChange(Heard))],
+            Div.Id("heard")[Ui.Tabs.Value(_heard).OnChange(Heard)[Views()]],
             P.Id("heard-says")[_refused == 0 ? _heard : $"{_heard}, refused {_refused}"],
-            Div.Id("findable")[Ui.TabGroup.Key("findable").Findable()[
-                Ui.Tabs[Ui.Tab.Name("shown")["Shown"], Ui.Tab.Name("found")["Found"]],
-                Ui.TabPanel.Name("shown")["Shown here."],
-                Ui.TabPanel.Name("found")["Found here."]
-            ]],
             P.Id("saved")[_saved],
             Div.Id("form")[Form.Model(_profile).OnSubmit(Save)[
-                Ui.TabGroup.Key("form")[
-                    Ui.Tabs.Bind(() => _view.Form)[Ui.Tab.Name("name")["Name"], Ui.Tab.Name("email")["Email"], Ui.Tab.Name("plan")["Plan"]],
-                    Ui.TabPanel.Name("name")[Ui.Input.Bind(() => _profile.Name).Label("Name").Id("name")],
-                    Ui.TabPanel.Name("email")[Ui.Input.Bind(() => _profile.Email).Label("Email").Id("email")],
-                    Ui.TabPanel.Name("plan")[Ui.Input.Bind(() => _profile.Plan).Label("Plan").Id("plan")]
+                Ui.Tabs.Bind(() => _view.Form)[
+                    Ui.TabsList[Ui.TabsTrigger.Value("name")["Name"], Ui.TabsTrigger.Value("email")["Email"], Ui.TabsTrigger.Value("plan")["Plan"]],
+                    Ui.TabsContent.Value("name")[Ui.Field[Ui.FieldLabel.For("name")["Name"], Ui.Input.Bind(() => _profile.Name).Id("name")]],
+                    Ui.TabsContent.Value("email")[Ui.Field[Ui.FieldLabel.For("email")["Email"], Ui.Input.Bind(() => _profile.Email).Id("email")]],
+                    Ui.TabsContent.Value("plan")[Ui.Field[Ui.FieldLabel.For("plan")["Plan"], Ui.Input.Bind(() => _profile.Plan).Id("plan")]]
                 ],
                 Ui.Button.Submit.Id("save")["Save"]
             ]],
             Div.Id("guarded")[Form.Model(_draft).OnSubmit(_ => { }).NoValidate(true).ConfirmLeave("Leave without saving?")[
-                Views(Ui.Tabs.Key("guarded").Segmented.Bind(() => _draft.View))
+                Ui.Tabs.Bind(() => _draft.View)[Views()]
             ]],
-            NavLink.Href("/elsewhere").Id("away")["Elsewhere"],
-            Ui.ConfirmLeave.Stay("Stay").Leave("Leave")
+            NavLink.Href("/elsewhere").Id("away")["Elsewhere"]
         ];
 
-    private static Component Views(Rask.Old.UiTabs row) =>
-        row[Ui.Tab.Name("list")["List"], Ui.Tab.Name("board")["Board"], Ui.Tab.Name("timeline")["Timeline"]];
+    private static Component Trio(string first, string second, string third) =>
+        Ui.TabsList[
+            Ui.TabsTrigger.Value(first)[char.ToUpperInvariant(first[0]) + first[1..]],
+            Ui.TabsTrigger.Value(second)[char.ToUpperInvariant(second[0]) + second[1..]],
+            Ui.TabsTrigger.Value(third)[char.ToUpperInvariant(third[0]) + third[1..]]];
+
+    private static Component Panels(string first, string second, string third) =>
+        Fragment[Ui.TabsContent.Value("profile")[first], Ui.TabsContent.Value("account")[second], Ui.TabsContent.Value("billing")[third]];
+
+    private static Component Views() =>
+        Ui.TabsList[Ui.TabsTrigger.Value("list")["List"], Ui.TabsTrigger.Value("board")["Board"], Ui.TabsTrigger.Value("timeline")["Timeline"]];
 
     // The page's own rule: the timeline is not to be had.
     private void Heard(string view)

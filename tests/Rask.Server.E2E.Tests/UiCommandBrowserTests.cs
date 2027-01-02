@@ -8,8 +8,6 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     <c>Ui.Command</c> on a live SERVER page: the palette is narrowed by typing, walked by the arrows and the pointer
 ///     and left in the browser, and the server hears only the command that is pressed — as Flux's palette asks its
@@ -58,7 +56,10 @@ public sealed class UiCommandBrowserTests(PlaywrightFixture playwright) : IClass
             Assert.Equal("New invoice", focused);
             Assert.Equal("Réglages, Sign out", narrowed);
             Assert.Equal("Sign out", walked);
-            Assert.Equal("", await page.EvaluateAsync<string>(Lit));
+            // shadcn's Command (cmdk) keeps the row it had lit when the reader leaves: the palette's own mark, which a key elsewhere does not run.
+            Assert.Equal("Réglages", await page.EvaluateAsync<string>(Lit));
+            await page.Keyboard.PressAsync("Enter");
+            Assert.Equal("", await page.Locator("#ran").TextContentAsync());
             Assert.Equal((0, 0), socket.Frames());
         });
 
@@ -90,25 +91,26 @@ public sealed class UiCommandBrowserTests(PlaywrightFixture playwright) : IClass
 
             Assert.Equal("Réglages", accents);
             await Expect(page.GetByText("No results found")).ToBeVisibleAsync();
-            await Expect(page.Locator("#palette [aria-label='Clear command input']")).ToBeVisibleAsync();
             Assert.Equal("", await page.EvaluateAsync<string>(Lit));
             Assert.Equal((0, 0), socket.Frames());
         });
 
-        await session.StepAsync("the clear button empties the box and every command is back", async () =>
+        await session.StepAsync("a box emptied by select-all and Delete brings every command back, the first marked", async () =>
         {
             socket.Mark();
             await page.ClickAsync(Box);
             await page.Keyboard.TypeAsync("sign");
 
-            await page.ClickAsync("#palette [aria-label='Clear command input']");
+            await page.Keyboard.PressAsync("ControlOrMeta+a");
+            await page.Keyboard.PressAsync("Delete");
 
             await Expect(page.Locator(Box)).ToHaveValueAsync("");
             Assert.Equal("New invoice, Archive, Réglages, Sign out", await page.EvaluateAsync<string>(Shown));
+            Assert.Equal("New invoice", await page.EvaluateAsync<string>(Lit));
             Assert.Equal((0, 0), socket.Frames());
         });
 
-        await session.StepAsync("on a fresh load Enter presses the lit command, which is the page's own action, and the box starts over", async () =>
+        await session.StepAsync("on a fresh load Enter presses the lit command, which is the page's own action, and the box keeps what was typed", async () =>
         {
             await socket.LoadAsync(session);
             await page.ClickAsync(Box);
@@ -118,9 +120,10 @@ public sealed class UiCommandBrowserTests(PlaywrightFixture playwright) : IClass
 
             await Expect(page.Locator("#ran")).ToHaveTextAsync("Sign out");
             Assert.Equal(1, socket.Frames().Sent);
-            await Expect(page.Locator(Box)).ToHaveValueAsync("");
-            Assert.Equal("New invoice, Archive, Réglages, Sign out", await page.EvaluateAsync<string>(Shown));
-            Assert.Equal("New invoice", await page.EvaluateAsync<string>(Lit));
+            // shadcn's Command does not empty its box when a command runs (the old kit did): what was typed stays, and so does what it narrowed to.
+            await Expect(page.Locator(Box)).ToHaveValueAsync("sign");
+            Assert.Equal("Sign out", await page.EvaluateAsync<string>(Shown));
+            Assert.Equal("Sign out", await page.EvaluateAsync<string>(Lit));
         });
     }
 
@@ -132,7 +135,7 @@ public sealed partial class CommandBrowserPage : Component
 {
     private string _ran = "";
 
-    protected override Component? HeadAssets => [Markup.Title["a command palette"], Markup.Style[Raw.Value(UiStylesheet.Css)]];
+    protected override Component? HeadAssets => Markup.Title["a command palette"];
 
     protected override string? HtmlLang => "en";
 
@@ -141,7 +144,8 @@ public sealed partial class CommandBrowserPage : Component
             P.Id("ran")[_ran],
             Div.Id("palette")[Ui.Command[
                 Ui.CommandInput.Placeholder("Search..."),
-                Ui.CommandItems[
+                Ui.CommandList[
+                    Ui.CommandEmpty,
                     Ui.CommandItem.OnClick(() => _ran = "New invoice")["New invoice"],
                     Ui.CommandItem["Archive"],
                     Ui.CommandItem.OnClick(() => _ran = "Réglages")["Réglages"],

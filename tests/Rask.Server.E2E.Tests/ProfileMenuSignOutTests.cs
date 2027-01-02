@@ -17,15 +17,13 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
 
-using Ui = Rask.Old.Ui;
-
 /// <summary>
 ///     Signing out from a layout laid out of Flux's parts: the profile's dropdown, its "Kijelentkezés" item, one press —
 ///     no question, no page between — and the reader lands on the sign-in page with the cookie gone, so the page they
 ///     were on now sends them back to sign in.
 /// </summary>
 /// <remarks>
-///     The item runs the sign-out as an app's does (<c>Ui.MenuItem.OnClick(() =&gt; User.SignOut())</c>; this app keeps
+///     The item runs the sign-out as an app's does (<c>Ui.DropdownMenuItem.OnClick(() =&gt; User.SignOut())</c>; this app keeps
 ///     no accounts, so <c>Auth.SignOut</c>): on the Server host the socket cannot write a <c>Set-Cookie</c>, so the browser
 ///     redeems the sign-out over HTTP and only then goes on. Only a browser proves the halves meet. That Rask.Auth's
 ///     session row ends at the press is <c>ServerAuthTests</c>.
@@ -43,17 +41,17 @@ public sealed class ProfileMenuSignOutTests(PlaywrightFixture playwright) : ICla
         await using var journey = await Journey.StartAsync(playwright.Browser, "server", nameof(ProfileMenuSignOutTests));
         var page = journey.Page;
 
-        await journey.StepAsync("signed in, the layout names the reader at the sidebar's foot", async () =>
+        await journey.StepAsync("signed in, the page names the reader on the profile button", async () =>
         {
             await page.GotoAsync(host.BaseUrl + "/token?user=Mara");
 
             await Expect(page.Locator("#desk")).ToHaveTextAsync("desk of Mara", Settled);
-            await Expect(page.Locator("[data-ui-sidebar-profile]")).ToContainTextAsync("Mara");
+            await Expect(page.Locator("#profile")).ToContainTextAsync("Mara");
         });
 
         await journey.StepAsync("Kijelentkezés is one press: no question, straight to the sign-in page", async () =>
         {
-            await page.Locator("[data-ui-sidebar-profile]").ClickAsync();
+            await page.Locator("#profile").ClickAsync();
             await page.GetByRole(Microsoft.Playwright.AriaRole.Menuitem, new() { Name = "Kijelentkezés" }).ClickAsync();
 
             await Expect(page).ToHaveURLAsync(host.BaseUrl + "/login", Arrived);
@@ -98,25 +96,19 @@ public sealed partial class SignOutApp : Component
     protected override Component? Render() => Router;
 }
 
-/// <summary>The layout of the recipe, cut to what signing out needs: the sidebar's profile and its menu.</summary>
+/// <summary>The profile of a layout, cut to what signing out needs: the reader's name on a button that opens a menu, at the foot of the page.</summary>
 [Route("/profile-desk")]
 [Authorize]
 public sealed partial class SignOutDeskPage(IUserProvider users) : Component
 {
     protected override Component? Render() =>
         Div.Class("min-h-screen")[
-            Ui.Sidebar.Sticky(true)[
-                Ui.SidebarNav[Ui.SidebarItem.Key("desk").Href(Routes.SignOutDeskPage())["Desk"]],
-                Ui.SidebarSpacer,
-                Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[
-                    Ui.SidebarProfile.Name(users.Current.Identity?.Name ?? ""),
-                    Ui.Menu[
-                        Ui.MenuItem.Key("sign-out").Icon(Ui.IconName.ArrowRightStartOnRectangle)
-                            .OnClick(() => Rask.Core.Auth.SignOut("/login"))["Kijelentkezés"]
-                    ]
+            P.Id("desk")[$"desk of {users.Current.Identity?.Name}"],
+            Ui.DropdownMenu[
+                Ui.DropdownMenuTrigger[Ui.Button.Id("profile").Outline[Span[users.Current.Identity?.Name ?? ""]]],
+                Ui.DropdownMenuContent.Side(Ui.Side.Top).Align(Ui.Align.Start)[
+                    Ui.DropdownMenuItem.Key("sign-out").OnClick(() => Rask.Core.Auth.SignOut("/login"))["Kijelentkezés"]
                 ]
-            ],
-            Ui.Main[P.Id("desk")[$"desk of {users.Current.Identity?.Name}"]],
-            Ui.Confirm
+            ]
         ];
 }

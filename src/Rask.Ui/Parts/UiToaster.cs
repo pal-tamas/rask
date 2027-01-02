@@ -33,7 +33,7 @@ public sealed partial class UiToaster : Component
 
     // The newest first, which is also what a screen reader and the Tab key meet first.
     private Component ToastList() => Markup.Fragment[
-        _shown.Messages.Reverse().Select((message, index) => (Component?)new ToastDrawing(message, index, _shown.Dismiss, Timeout ?? TimeSpan.FromSeconds(5)).Drawn()),
+        _shown.Messages.Reverse().Select((message, index) => (Component?)ToastCard.Said(message).Index(index).Shows(Timeout ?? TimeSpan.FromSeconds(5)).Dismiss(_shown.Dismiss).Key(message.Id)),
         // What went wrong is said at once, whatever is being read out. It goes with the toasts, into the dialog that is open over the page.
         Markup.Div.Key("said").Class("ui-toast-said").Data("rask-toaster-said", "")[
             _shown.Messages.Where(static m => m.Level is ToastLevel.Error).Select(static m => (Component?)Markup.Div.Key(m.Id).Role("alert").Aria("atomic", "true")[m.Title, " ", m.Message])]
