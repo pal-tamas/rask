@@ -22,12 +22,12 @@ public abstract partial class Component
         timing = timing.Under(bindCtx, acc);
         if (timing.AtEveryKey && text)
         {
-            WriteKeystrokeBind(sb, ctx, acc, bindCtx, afterBind, money);
+            WriteKeystrokeBind(sb, ctx, acc, bindCtx, afterBind, money, secret);
             return;
         }
 
         var commit = ctx.RegisterHandler(
-            BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money));
+            SecretWrite.For(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, true, afterBind, money), secret));
         if (timing.Pause > 0)
         {
             AppendAttr(sb, "data-rask-on-input", commit);
@@ -62,12 +62,12 @@ public abstract partial class Component
     // touched and its rules run on `change`, as it is left. Once touched, each key runs them again.
     private protected static void WriteKeystrokeBind(
         StringBuilder sb, LiveRenderContext ctx, ExpressionAccessor.Accessor acc, EditContext? bindCtx,
-        Func<Task>? afterBind, IFieldNumbers? money = null)
+        Func<Task>? afterBind, IFieldNumbers? money = null, bool secret = false)
     {
         AppendAttr(sb, "data-rask-on-input",
-            ctx.RegisterHandler(BoundFieldHandlers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money)));
+            ctx.RegisterHandler(SecretWrite.For(BoundFieldHandlers.StringSetHandler(acc, bindCtx, acc.Field, false, afterBind, money), secret)));
         AppendAttr(sb, "data-rask-on-change",
-            ctx.RegisterHandler(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money)));
+            ctx.RegisterHandler(SecretWrite.For(BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, acc.Field, false, null, money), secret)));
     }
 
     // A bound control that is CHOSEN rather than typed into — a checkbox, a radio, a select, a range: one
