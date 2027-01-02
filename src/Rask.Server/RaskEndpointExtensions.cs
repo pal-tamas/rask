@@ -4155,6 +4155,7 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
+        session.Asked.Answered(taskId);
         using var stream = new MemoryStream(128);
         using (var w = new Utf8JsonWriter(stream))
         {

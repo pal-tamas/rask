@@ -151,12 +151,20 @@ public abstract partial class Component
         return task;
     }
 
-    internal static void LogUnmountError(Component comp, Exception ex) =>
+    internal static void LogUnmountError(Component comp, Exception ex)
+    {
+        // A hook that asks the browser to let go of something ends so whenever a reader closes the page.
+        if (PageGone.Ended(ex))
+        {
+            return;
+        }
+
         RaskDiagnostics.Report(
             RaskLogLevel.Error,
             "Rask.Lifecycle",
             $"Rask unmount hook on {comp.GetType().Name} threw",
             ex);
+    }
 
     private void DisposeDeparted(
         HashSet<Component> alivePrev, HashSet<Component> aliveNow, Dictionary<Component, Component> parentMap)

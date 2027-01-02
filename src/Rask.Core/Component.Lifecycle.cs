@@ -489,7 +489,8 @@ public abstract partial class Component
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ReportLifecycleFault(Component comp, AggregateException? ex, bool beforeItsFirstAwait = false)
     {
-        if ((ex?.InnerException ?? ex) is { } actual)
+        // A hook still waiting for its page as the reader closes it has failed at nothing.
+        if ((ex?.InnerException ?? ex) is { } actual && !PageGone.Ended(actual))
         {
             ReportHookFault(comp, actual, beforeItsFirstAwait);
         }
