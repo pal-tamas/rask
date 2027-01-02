@@ -12,7 +12,7 @@ public sealed partial class SiteSearch : Component
     private const string Does = """
         (function(){
         if(window.raskSearchKey)return;window.raskSearchKey=true;
-        var index=null,shown=[],at=0,box,input,list;
+        var index=null,shown=[],at=0,box,input,list,wanted=false;
         function dlg(){return document.getElementById('site-search');}
         function load(){
           if(index)return;index=[];
@@ -41,8 +41,15 @@ public sealed partial class SiteSearch : Component
             var on=+a.dataset.i===at;a.classList.toggle('bg-muted',on);if(on)a.scrollIntoView({block:'nearest'});
           });
         }
+        // The menu is open or shut as the page says, on the page's own element: a press that comes before the menu is parsed is not lost, for the menu is shown when it arrives.
+        function shut(on){
+          document.documentElement.toggleAttribute('data-menu-open',on);document.body.classList.toggle('overflow-hidden',on);
+          var b=document.querySelector('[data-menu-toggle]');if(b)b.setAttribute('aria-expanded',on);
+        }
+        // A press before the window is parsed opens it as soon as it is there.
+        function later(){if(dlg()){wanted=false;open();}else setTimeout(later,50);}
         function open(){
-          var d=dlg();if(!d||d.open)return;
+          var d=dlg();if(!d){if(!wanted){wanted=true;later();}return;}if(d.open)return;
           box=d;input=d.querySelector('input');list=d.querySelector('[data-results]');
           d.showModal();load();input.value='';draw();input.focus();
         }
@@ -50,14 +57,13 @@ public sealed partial class SiteSearch : Component
           var t=e.target.closest&&e.target.closest('[data-search]');
           if(t){e.preventDefault();open();return;}
           var m=e.target.closest&&e.target.closest('[data-menu-toggle]');
-          if(m){var nav=document.getElementById(m.getAttribute('aria-controls'));if(nav){var on=nav.toggleAttribute('data-open');m.setAttribute('aria-expanded',on);document.body.classList.toggle('overflow-hidden',on);}return;}
-          var pick=e.target.closest&&e.target.closest('#site-menu a');
-          if(pick){var n=document.getElementById('site-menu');n.removeAttribute('data-open');document.body.classList.remove('overflow-hidden');var t=document.querySelector('[data-menu-toggle]');if(t)t.setAttribute('aria-expanded','false');}
+          if(m){shut(!document.documentElement.hasAttribute('data-menu-open'));return;}
+          if(e.target.closest&&e.target.closest('#site-menu a'))shut(false);
           if(e.target===box)box.close();
         });
         document.addEventListener('keydown',function(e){
           var t=e.target;
-          if(e.key==='Escape'){var o=document.querySelector('[data-open]');if(o){o.removeAttribute('data-open');document.body.classList.remove('overflow-hidden');var b=document.querySelector('[data-menu-toggle]');if(b){b.setAttribute('aria-expanded','false');b.focus();}}}
+          if(e.key==='Escape'&&document.documentElement.hasAttribute('data-menu-open')){shut(false);var b=document.querySelector('[data-menu-toggle]');if(b)b.focus();}
           if(box&&box.open){
             if(e.key==='Escape'){e.preventDefault();box.close();return;}
             if(e.key==='ArrowDown'){e.preventDefault();at=Math.min(at+1,shown.length-1);mark();}

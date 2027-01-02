@@ -39,7 +39,7 @@ public sealed partial class SiteBar : Component
 
     // A page without the left menu: the button opens where the tabs lead, which the bar hides on a phone.
     private Component PhoneTabs() =>
-        Nav.Id(SiteAddress.TabsElement).Aria("label", "Site").Class("fixed inset-x-0 top-14 bottom-0 z-40 hidden overflow-auto bg-background px-4 pt-2 pb-10 data-[open]:block lg:hidden")[
+        Nav.Id(SiteAddress.TabsElement).Aria("label", "Site").Class("fixed inset-x-0 top-14 bottom-0 z-40 hidden overflow-auto bg-background px-4 pt-2 pb-10 in-data-menu-open:block lg:hidden")[
             Tabs.Select(tab => NavLink.Key(tab.Address).Href(Address(tab.Address)).Class("block rounded-md px-2 py-2 text-base text-foreground no-underline hover:bg-muted/60")[tab.Name]).ToArray()];
 
     private static readonly (string Name, string Address)[] Tabs =
