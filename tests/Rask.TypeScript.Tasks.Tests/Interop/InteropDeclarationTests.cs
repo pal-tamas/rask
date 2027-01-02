@@ -146,6 +146,42 @@ public sealed class InteropDeclarationTests
         Assert.Contains("\"nowhere\"", unplaced.Message, StringComparison.Ordinal);
     }
 
+    // The runtime type-check then fails on a name the browser does not have.
+    [Fact]
+    public void A_function_of_the_browsers_own_is_held_to_being_one()
+    {
+        const string source = """
+            namespace Rask.Sample;
+            internal static partial class Bridge
+            {
+                [JSImport("globalThis.document.getElementById")]
+                private static partial JSObject? Find(string id);
+            }
+            """;
+
+        var surface = InteropDeclarations.Parse("src/Rask.Sample/Bridge.cs", source);
+
+        Assert.Empty(surface.Imports);
+        Assert.Contains("    typeof globalThis.document.getElementById,\n", InteropDeclarations.Conformance(surface), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_import_of_no_module_that_is_not_the_browsers_fails_naming_the_method()
+    {
+        const string source = """
+            namespace Rask.Sample;
+            internal static partial class Bridge
+            {
+                [JSImport("go")]
+                private static partial void Go();
+            }
+            """;
+
+        var error = Record.Exception(() => InteropDeclarations.Parse("src/Rask.Sample/Bridge.cs", source));
+
+        Assert.Contains("Go names no module", Assert.IsType<InvalidOperationException>(error).Message, StringComparison.Ordinal);
+    }
+
     // Writes each file when RASK_UPDATE_GOLDEN=1; otherwise returns the ones the committed copy differs from.
     private static List<(string Path, string Content)> Refresh(string root, (string Path, string Content)[] generated)
     {
