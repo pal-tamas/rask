@@ -14,6 +14,8 @@ public sealed class FrontCardsTests(WasmExampleAppFixture app, PlaywrightFixture
 
     protected override string ServerLog => app.ServerLog;
 
+    protected override ServiceWorkerPolicy ServiceWorkers => ServiceWorkerPolicy.Block;
+
     private Task<string> GroundAsync(ILocator of) => of.EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor");
 
     [Fact]

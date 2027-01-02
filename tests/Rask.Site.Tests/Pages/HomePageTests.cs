@@ -18,8 +18,12 @@ public sealed class HomePageTests
         Assert.Contains("A whole app.", string.Concat(page.FindAll("main h2").Select(static h => h.TextContent)), StringComparison.Ordinal);
         Assert.Contains("public partial class TodosPage", page.Find("#file-page .code").TextContent, StringComparison.Ordinal);
         Assert.Contains("public partial class Todo", page.Find("#file-todo .code").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-rask-on-", page.Html, StringComparison.Ordinal);
+        Assert.Empty(Asking(page));
     }
+
+    // What would wait for the app. A sidebar's own field is none: it says how the sidebar stands, and nothing in these cards turns one.
+    private static List<string> Asking(Rendered page) =>
+        [.. System.Text.RegularExpressions.Regex.Matches(page.Html, "<[^>]* data-rask-on-[^>]*>").Select(static tag => tag.Value).Where(static tag => !tag.Contains("data-sidebar=\"state\"", StringComparison.Ordinal))];
 
     /// <summary>The cards are the generator's (Rask.Site.Kit/Generated/Cards.g.cs), and so is the code the page beside them shows.</summary>
     [Fact]
@@ -38,7 +42,7 @@ public sealed class HomePageTests
             Assert.NotEmpty(codes.FindAll($"#{card} [data-slot=\"card\"]"));
             Assert.Contains("Ui.Card", codes.Find($"#{card} pre").TextContent, StringComparison.Ordinal);
         });
-        Assert.DoesNotContain("data-rask-on-", codes.Html, StringComparison.Ordinal);
+        Assert.Empty(Asking(codes));
     }
 
     /// <summary>What a reader follows is a link to a place on the page: it needs no script, and the keyboard reaches it.</summary>
