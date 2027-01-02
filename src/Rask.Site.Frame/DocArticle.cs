@@ -53,9 +53,11 @@ public sealed partial class DocArticle : Component
     /// <inheritdoc />
     protected override Component? HeadAssets => Script[Raw.Value(Copies)];
 
+    // Keyed, so that another page is another element: in one that stayed, a lead of a line less above the reader would move him by that line as he comes back,
+    // for the browser holds on to what it knows (scroll anchoring).
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Class("flex min-w-0 flex-1 gap-10 lg:pl-8")[
+        Div.Key(Address).Class("flex min-w-0 flex-1 gap-10 lg:pl-8")[
             Article.Class("mx-auto min-w-0 max-w-[40rem] flex-1 pt-6 pb-24 xl:pt-10")[
                 Header.Class("flex flex-col gap-2")[
                     Div.Class("flex items-start justify-between gap-4")[
