@@ -40,7 +40,7 @@ public sealed class JsonWireTests
     public void Every_value_a_call_hands_over_or_answers_with_names_its_context()
     {
         var crossing = Crossing().Select(Item).Where(static type => type.Assembly == typeof(Component).Assembly)
-            .Where(static type => type.IsEnum || type.GetMethod("<Clone>$") is not null).Distinct().ToList();
+            .Where(static type => type.IsEnum || type.GetMethod("<Clone>$") is not null).Where(static type => !Keeps(type)).Distinct().ToList();
 
         Assert.Contains(typeof(DOMRect), crossing);
         Assert.Contains(typeof(PublicKeyCredentialCreationOptions), crossing);
@@ -63,6 +63,9 @@ public sealed class JsonWireTests
             Assert.All(values, value => Assert.NotNull(resolver.GetTypeInfo(value, options)));
         }
     }
+
+    // What a page keeps for itself: the handlers of a connection never cross.
+    private static bool Keeps(Type type) => type.GetProperties().Any(static property => typeof(Delegate).IsAssignableFrom(property.PropertyType));
 
     private static IEnumerable<Type> Crossing()
     {

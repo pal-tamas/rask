@@ -666,7 +666,7 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         Header(sb);
         sb.AppendLine("using System.Text.Json.Serialization;");
         sb.AppendLine();
-        sb.Append("namespace ").Append(ns).AppendLine(bytes is null ? "\n{" : ";");
+        sb.Append("namespace ").Append(ns).AppendLine(";");
         sb.AppendLine();
         foreach (var name in _usedEnums.Where(n => !_external.Contains(n)))
         {
@@ -679,23 +679,27 @@ internal sealed class DomValueTypes(JsonNode root, string prefix = "")
         }
 
         Context(sb, context, _serializable.Where(t => IsPlain(Item(t))), bytes);
-        if (bytes is null)
-        {
-            sb.AppendLine("}").AppendLine();
-            sb.Append("namespace ").AppendLine(CoreWireNs).AppendLine("{");
-            foreach (var name in _usedEnums.Concat(_records.Keys).Where(n => !_external.Contains(n)).OrderBy(n => n, StringComparer.Ordinal))
-            {
-                Context(sb, name + "Json", new SortedSet<string>(_serializable.Where(t => string.Equals(Item(t), name, StringComparison.Ordinal)), StringComparer.Ordinal) { name }, bytes);
-            }
-
-            sb.AppendLine("}");
-        }
-
         return sb.ToString();
     }
 
     // The contexts of Rask.Core's own values, one each: a value names its own ([JsonWire]), and JsonWireResolver finds it there.
     private const string CoreWireNs = "Rask.Core.DomJson";
+
+    public string CoreWires()
+    {
+        var sb = new StringBuilder();
+        Header(sb);
+        sb.AppendLine("using System.Text.Json.Serialization;");
+        sb.AppendLine();
+        sb.Append("namespace ").Append(CoreWireNs).AppendLine(";");
+        sb.AppendLine();
+        foreach (var name in _usedEnums.Concat(_records.Keys).Where(n => !_external.Contains(n)).OrderBy(n => n, StringComparer.Ordinal))
+        {
+            Context(sb, name + "Json", new SortedSet<string>(_serializable.Where(t => string.Equals(Item(t), name, StringComparison.Ordinal)), StringComparer.Ordinal) { name }, null);
+        }
+
+        return sb.ToString();
+    }
 
     private static string CoreWire(string name) => $"[JsonWire(typeof({CoreWireNs}.{name}Json))]";
 

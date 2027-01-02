@@ -17,15 +17,12 @@ public sealed class NumberJourneyTests(PlaywrightFixture playwright) : IClassFix
         await page.GotoAsync(host.BaseUrl + "/number/123456789012345678901234567890");
 
         await journey.StepAsync("from the address", () => Expect(page.Locator("#value")).ToHaveTextAsync("value=123456789012345678901234567891", new() { Timeout = 60_000 }));
-        await journey.StepAsync("from the form", async () =>
+        // A field's value goes with the reader's next press.
+        await journey.StepAsync("from the form, and an element answers", async () =>
         {
             await page.FillAsync("#amount", "999999999999999999999999999999");
-            await page.Locator("#amount").BlurAsync();
-            await Expect(page.Locator("#amount-read")).ToHaveTextAsync("amount=1000000000000000000000000000000");
-        });
-        await journey.StepAsync("an element answers", async () =>
-        {
             await page.ClickAsync("#ask");
+            await Expect(page.Locator("#amount-read")).ToHaveTextAsync("amount=1000000000000000000000000000000");
             await Expect(page.Locator("#wide")).ToHaveTextAsync("wide=True seen=True");
         });
     }
