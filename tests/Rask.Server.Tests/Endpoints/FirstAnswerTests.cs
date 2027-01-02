@@ -17,7 +17,7 @@ public sealed class FirstAnswerTests
 
     [Theory]
     [InlineData("found", "Crate found | App")]
-    [InlineData("missing", "404")]
+    [InlineData("missing", "Page not found")]
     public async Task A_browser_has_the_page_while_it_is_read_and_hears_the_rest(string crate, string rest)
     {
         var read = FirstAnswerCrate.Held();
@@ -38,7 +38,7 @@ public sealed class FirstAnswerTests
 
     [Theory]
     [InlineData("found", HttpStatusCode.OK, "Crate found | App</title>")]
-    [InlineData("missing", HttpStatusCode.NotFound, "404")]
+    [InlineData("missing", HttpStatusCode.NotFound, "Page not found")]
     [InlineData("moved", HttpStatusCode.Found, null)]
     public async Task What_hears_nothing_after_the_answer_waits_for_all_of_it(string crate, HttpStatusCode status, string? said)
     {

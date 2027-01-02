@@ -104,8 +104,8 @@ public sealed partial class IdLinkLayout(RouteState route) : Component
 
     protected override Component? Render() =>
     [
-        Ui.Header[Ui.Breadcrumbs[route.Title is { } t ? Ui.BreadcrumbsItem[t] : null], Ui.Spacer],
-        Ui.Main[Outlet],
+        Header[Ui.Breadcrumb[Ui.BreadcrumbList[route.Title is { } t ? Ui.BreadcrumbItem[Ui.BreadcrumbPage[t]] : null]]],
+        Main[Outlet],
     ];
 }
 
@@ -118,11 +118,8 @@ public sealed partial class IdLinkLayout(RouteState route) : Component
 [ParentRoute(typeof(IdLinkLayout))]
 public sealed partial class IdLinkRowsPage(IdLinkStore store) : Component
 {
-    /// <summary>The buttons in a row a tooltip NAMES: they show an icon and nothing else.</summary>
-    public const int NamedPerRow = 3;
-
-    /// <summary>The buttons in a row a tooltip DESCRIBES: they have words of their own.</summary>
-    public const int DescribedPerRow = 1;
+    /// <summary>The buttons in a row with a tooltip, each described by it.</summary>
+    public const int DescribedPerRow = 4;
 
     private string[] _rows = [];
     private int _total;
@@ -140,24 +137,27 @@ public sealed partial class IdLinkRowsPage(IdLinkStore store) : Component
 
     protected override Component? Render() =>
     [
-        Ui.Heading.Level(1).Xl.Class("mb-6")[PageTitle],
-        Ui.Table.Paginate(_read ? Ui.Pagination.Paginator(new UiPaginator { Page = 1, PerPage = 25, Total = _total }).OnPage(static _ => { }) : null)[
-            Ui.TableColumns[Ui.TableColumn["Megnevezés"], Ui.TableColumn.Key("actions")],
-            Ui.TableRows[
+        H1.Class("mb-6")[PageTitle],
+        Ui.Table[
+            Ui.TableHeader[Ui.TableRow[Ui.TableHead["Megnevezés"], Ui.TableHead.Key("actions")]],
+            Ui.TableBody[
                 _rows.Select((name, index) => Ui.TableRow.Key(index)[
                     Ui.TableCell[name],
-                    Ui.TableCell.End[Actions(index)]
+                    Ui.TableCell[Actions(index)]
                 ])
             ]
         ],
+        _read ? P.Id("total")[$"{_total}"] : null,
     ];
+
+    internal static Component Tip(string words, Component on) => Ui.Tooltip[Ui.TooltipTrigger[on], Ui.TooltipContent[words]];
 
     private static Component Actions(int index) =>
         Div.Class("flex justify-end gap-1")[
-            Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Pencil).Tooltip("Módosítás").Href(Routes.IdLinkKitPage()),
-            Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Trash).Tooltip("Törlés").OnClick(static () => { }),
-            Ui.Tooltip.Content("Megnyitás")[Ui.Button.Ghost.Sm.Square(true).Icon(Ui.IconName.Eye)],
-            Ui.Button.Ghost.Sm.Tooltip("A " + (index + 1) + ". sor másolása")["Másolás"]
+            Tip("Módosítás", Ui.Button.Ghost.IconSm.Href(Routes.IdLinkKitPage())[Lucide.Pencil]),
+            Tip("Törlés", Ui.Button.Ghost.IconSm.OnClick(static () => { })[Lucide.Trash]),
+            Tip("Megnyitás", Ui.Button.Ghost.IconSm[Lucide.Eye]),
+            Tip("A " + (index + 1) + ". sor másolása", Ui.Button.Ghost.Sm["Másolás"])
         ];
 }
 
@@ -172,8 +172,6 @@ public sealed partial class IdLinkKitPage(IdLinkStore store) : Component
     private string[] _rows = [];
     private bool _read;
     private string _email = "";
-    private string _state = "";
-    private string _industry = "";
     private string _plan = "free";
     private string _tab = "profile";
 
@@ -189,62 +187,56 @@ public sealed partial class IdLinkKitPage(IdLinkStore store) : Component
 
     protected override Component? Render() =>
     [
-        Ui.Heading.Level(1).Xl[PageTitle],
-        Ui.Button.Icon(Ui.IconName.Cog6Tooth).Tooltip("Beállítások"),
-        Ui.Input.Of<string>().Key("always").Label("Keresés").Description("A lista szűrése."),
+        H1[PageTitle],
+        IdLinkRowsPage.Tip("Beállítások", Ui.Button.Icon[Lucide.Settings]),
+        Ui.Field.Key("always")[Ui.FieldLabel["Keresés"], Ui.Input, Ui.FieldDescription["A lista szűrése."]],
         _read ? Linked() : null,
-        Ui.Dialog.Key("unnamed").Open(false)[Ui.Heading["Törlés"], Ui.Text["Biztos?"]],
+        Ui.Dialog.Key("unnamed").Open(false)[Ui.DialogContent[Ui.DialogTitle["Törlés"], Ui.DialogDescription["Biztos?"]]],
     ];
 
     private Component Linked() =>
         Div.Key("linked").Class("space-y-6")[
-            Ui.Field.Key("email")[
-                Ui.Label["Email"],
-                Ui.Description["Például you@example.com."],
+            Ui.Field.Key("email").Data(("invalid", "true"))[
+                Ui.FieldLabel["Email"],
                 Ui.Input.Value(_email).OnChange(v => { _email = v; }),
-                Ui.Error.Message("Nem tűnik email címnek.")
+                Ui.FieldDescription["Például you@example.com."],
+                Ui.FieldError["Nem tűnik email címnek."]
             ],
-            Ui.Input.Of<string>().Key("username").Label("Felhasználónév").Description("Nyilvános."),
-            Ui.Textarea.Of<string>().Key("notes").Label("Megjegyzés"),
-            Ui.Checkbox.Key("remember").Checked().Label("Emlékezz rám").Description("Ezen az eszközön."),
-            Ui.Switch.Value(true).Key("notify").Label("Értesítések").Description("Emailben."),
-            Ui.RadioGroup.Value(_plan).Key("plan").Label("Csomag").OnChange(v => { _plan = v; })[
-                Ui.Radio.Value("free").Label("Ingyenes").Description("Egy felhasználó."),
-                Ui.Radio.Value("team").Label("Csapat")
+            Ui.Field.Key("username")[Ui.FieldLabel["Felhasználónév"], Ui.Input, Ui.FieldDescription["Nyilvános."]],
+            Ui.Field.Key("notes")[Ui.FieldLabel["Megjegyzés"], Ui.Textarea],
+            Ui.Field.Key("remember")[Ui.Checkbox.Checked(), Ui.FieldLabel["Emlékezz rám"], Ui.FieldDescription["Ezen az eszközön."]],
+            Ui.Field.Key("notify")[Ui.Switch.Checked(), Ui.FieldLabel["Értesítések"], Ui.FieldDescription["Emailben."]],
+            Ui.FieldSet.Key("plan")[
+                Ui.FieldLegend["Csomag"],
+                Ui.RadioGroup.Value(_plan).OnChange(v => { _plan = v; })[
+                    Ui.Field[Ui.RadioGroupItem.Value("free"), Ui.FieldLabel["Ingyenes"]],
+                    Ui.Field[Ui.RadioGroupItem.Value("team"), Ui.FieldLabel["Csapat"]]
+                ]
             ],
-            Ui.Select.Key("native").Value(_industry).OnChange(v => { _industry = v; }).Label("Iparág")[
-                _rows.Take(3).Select(name => Ui.SelectOption.Key("native-" + name)[name])
+            Ui.Field.Key("native")[Ui.FieldLabel["Iparág"], Ui.NativeSelect[_rows.Take(3).Select(name => Ui.NativeSelectOption.Key("native-" + name).Value(name)[name])]],
+            Ui.Field.Key("select")[Ui.FieldLabel["Ágazat"], Ui.Select.Items(_rows.Take(3))],
+            Ui.Field.Key("combobox")[Ui.FieldLabel["Megye"], Ui.Combobox.Items(_rows.Take(3))],
+            Ui.DropdownMenu.Key("options")[
+                Ui.DropdownMenuTrigger[Ui.Button["Műveletek"]],
+                Ui.DropdownMenuContent[Ui.DropdownMenuItem.Key("rename")["Átnevezés"], Ui.DropdownMenuItem.Key("archive")["Archiválás"]]
             ],
-            Ui.Select.Key("listbox").Value(_industry).OnChange(v => { _industry = v; }).Listbox.Label("Ágazat")[
-                _rows.Take(3).Select(name => Ui.SelectOption.Key("listbox-" + name)[name])
+            Ui.Dialog.Key("edit")[
+                Ui.DialogTrigger[Ui.Button["Szerkesztés"]],
+                Ui.DialogContent[Ui.DialogTitle["Profil"], Ui.DialogDescription["A neve."], Ui.Field[Ui.FieldLabel["Név"], Ui.Input]]
             ],
-            Ui.Autocomplete.Value(_state).Key("state").OnChange(v => { _state = v; }).Label("Megye")[
-                _rows.Take(3).Select(name => Ui.AutocompleteItem.Key(name)[name])
+            Ui.Accordion.Key("faq")[
+                Ui.AccordionItem[Ui.AccordionTrigger["Hová szállítanak?"], Ui.AccordionContent["Bárhová."]],
+                Ui.AccordionItem[Ui.AccordionTrigger["Módosítható?"], Ui.AccordionContent["Igen."]]
             ],
-            Ui.Dropdown.Key("options")[
-                Ui.Button["Műveletek"],
-                Ui.Menu[Ui.MenuItem.Key("rename")["Átnevezés"], Ui.MenuItem.Key("archive")["Archiválás"]]
+            Ui.Tabs.Key("tabs").Value(_tab).OnChange(tab => _tab = tab)[
+                Ui.TabsList[Ui.TabsTrigger.Value("profile")["Profil"], Ui.TabsTrigger.Value("account")["Fiók"]],
+                Ui.TabsContent.Value("profile")["A neve."],
+                Ui.TabsContent.Value("account")["Az email címe."]
             ],
-            Ui.DialogTrigger.Key("edit").Name("edit-profile")[Ui.Button["Szerkesztés"]],
-            Ui.Dialog.Key("m-edit").Name("edit-profile")[Ui.Heading["Profil"], Ui.Input.Of<string>().Key("name").Label("Név")],
-            Ui.Accordion.Key("faq").Exclusive()[
-                Ui.AccordionItem.Heading("Hová szállítanak?")["Bárhová."],
-                Ui.AccordionItem.Heading("Módosítható?")["Igen."]
-            ],
-            Ui.TabGroup.Key("tabs")[
-                Ui.Tabs.Value(_tab).OnChange(tab => _tab = tab)[Ui.Tab.Name("profile")["Profil"], Ui.Tab.Name("account")["Fiók"]],
-                Ui.TabPanel.Name("profile")["A neve."],
-                Ui.TabPanel.Name("account")["Az email címe."]
-            ],
+            Ui.Popover.Key("more")[Ui.PopoverTrigger[Ui.Button["Bővebben"]], Ui.PopoverContent[Ui.PopoverTitle["Méretek"], Ui.PopoverDescription["Szélesség és magasság."]]],
             Div.Key("tips").Class("flex gap-2")[
-                Ui.Tooltip.Key("named").Content("Megnyitás")[Ui.Button.Icon(Ui.IconName.Eye)],
-                Ui.Tooltip.Key("described").Content("Elmenti a piszkozatot")[Ui.Button["Mentés"]],
-                Ui.Tooltip.Key("interactive").Interactive()[
-                    Ui.Button.Icon(Ui.IconName.InformationCircle),
-                    Ui.TooltipContent["Bővebben a ", A.Href("/id-links/rows")["listán"]]
-                ],
-                Ui.Tooltip.Key("toggled").Toggleable().Content("Érintésre nyílik")[Ui.Button.Icon(Ui.IconName.QuestionMarkCircle)],
-                Ui.Tooltip.Key("link").Content("A lista")[A.Href("/id-links/rows")[Ui.Icon.Name(Ui.IconName.Home)]]
+                IdLinkRowsPage.Tip("Elmenti a piszkozatot", Ui.Button["Mentés"]),
+                Ui.HoverCard[Ui.HoverCardTrigger[A.Href("/id-links/rows")["A lista"]], Ui.HoverCardContent["Minden sor."]]
             ]
         ];
 }

@@ -18,34 +18,34 @@ public sealed partial class KindFormApp : Component
     [
         Main[
             Form.Model(_model).OnSubmit(Save).ConfirmLeave("Leave?")[
-                Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : []).ShowValidation(false), Ui.Error],
-                Ui.RadioGroup.Bind(() => _model.Kind).Live().Label("Kind")[
-                    Enum.GetValues<Kinds>().Select(kind => Ui.Radio.Key(kind.ToString()).Value((Kinds?)kind).Label(kind.ToString()))
-                ],
+                Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _model.Name).Validate(name => string.IsNullOrWhiteSpace(name) ? [Rules.Required] : [])],
+                Ui.Field.Bind(() => _model.Kind)[Ui.RadioGroup[
+                    Enum.GetValues<Kinds>().Select(kind => Ui.Field.Horizontal.Key(kind.ToString())[
+                        Ui.RadioGroupItem.Value(kind).Id("kind-" + kind), Ui.FieldLabel.For("kind-" + kind)[kind.ToString()]])
+                ]],
                 Fields(),
-                Ui.Button.Primary.Submit.Id("save")["Save"]
+                Ui.Button.Submit.Id("save")["Save"]
             ]
         ],
-        Ui.Toast,
+        Ui.Toaster,
     ];
 
     private Component? Fields() => _model.Kind switch
     {
         Kinds.Periodic => Div.Key("days")[
-            Ui.Field.Key("from")[Ui.Label["From"], Ui.DatePicker.Bind(() => _model.From).Type(Ui.DatePickerType.Button).Validate(day => day == default ? ["Required"] : []), Ui.Error]
+            Ui.Field.Key("from")[Ui.FieldLabel["From"], Ui.Input.Bind(() => _model.From).Validate(day => day == default ? ["Required"] : [])]
         ],
         _ => Div.Key("calendar")[
-            Ui.Field.Key("year")[Ui.Label["Year"], Calendar(() => _model.Year), Ui.Error],
+            Ui.Field.Key("year")[Ui.FieldLabel["Year"], Calendar(() => _model.Year)],
             _model.Kind == Kinds.Quarterly
-                ? Ui.Field.Key("quarter")[Ui.Label["Quarter"], Calendar(() => _model.Quarter), Ui.Error]
+                ? Ui.Field.Key("quarter")[Ui.FieldLabel["Quarter"], Calendar(() => _model.Quarter)]
                 : null
         ],
     };
 
     private Component Calendar(System.Linq.Expressions.Expression<Func<int?>> field) =>
-        Ui.Select.Bind(field).Listbox.Searchable(true).Placeholder("Choose").ShowValidation(false)
-            .Validate(value => value is null ? ["Required"] : [])[
-            Enumerable.Range(2020, 5).Select(year => Ui.SelectOption.Key("o" + year).Value((int?)year)[year.ToString()])];
+        Ui.Combobox.Bind(field).Placeholder("Choose").Validate(value => value is null ? ["Required"] : [])
+            .Items(Enumerable.Range(2020, 5).Select(static year => new ChoiceRow<int>(year, year.ToString())));
 
     private static Task Save(Refund model) => Task.CompletedTask;
 

@@ -28,7 +28,7 @@ public sealed class NavigationIsADiffTests(ITestOutputHelper output)
 
         // 349,698 B as the whole page it used to be.
         Assert.StartsWith("{\"kind\":\"diff\"", frame, StringComparison.Ordinal);
-        Assert.Contains("[8,[1,1,3],\"<", frame, StringComparison.Ordinal);
+        Assert.Contains("[8,[1,1,0,2,1],\"<", frame, StringComparison.Ordinal);
         Assert.DoesNotContain(Menu, frame, StringComparison.Ordinal);
         Assert.Contains("\"head\":\"<head", frame, StringComparison.Ordinal);
         Assert.Contains("&#xDA;j viszonylat | Fleet</title>", frame, StringComparison.Ordinal);
@@ -51,7 +51,7 @@ public sealed class NavigationIsADiffTests(ITestOutputHelper output)
         // 348,598 B and 417,357 B as the two whole pages they used to be.
         Assert.Contains("id=\\\"loading\\\"", loading, StringComparison.Ordinal);
         Assert.InRange(Encoding.UTF8.GetByteCount(loading), 1, 4_000);
-        Assert.StartsWith("{\"kind\":\"diff\",\"ops\":[[8,[1,1,3],", list, StringComparison.Ordinal);
+        Assert.StartsWith("{\"kind\":\"diff\",\"ops\":[[8,[1,1,0,2,1],", list, StringComparison.Ordinal);
         Assert.Contains(LastRow, list, StringComparison.Ordinal);
         Assert.DoesNotContain(Menu, list, StringComparison.Ordinal);
         // The table's own classes are the bulk of it: fifteen rows whose defaults give way to an app's class.
@@ -111,7 +111,7 @@ public sealed class NavigationIsADiffTests(ITestOutputHelper output)
 
         var morphed = Regex.Matches(frame, "\\[8,\\[([0-9,]+)\\],", RegexOptions.None, TimeSpan.FromSeconds(1)).Select(m => m.Groups[1].Value).ToArray();
         Assert.StartsWith("{\"kind\":\"diff\"", frame, StringComparison.Ordinal);
-        Assert.Equal(["1,1,0,1,1,1", "1,1,0,2"], morphed);
+        Assert.Equal(["1,1,0,0,2,0,1,0,1", "1,1,0,0,2,1"], morphed);
         Assert.DoesNotContain(Menu, frame, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\\\"search\\\"", frame, StringComparison.Ordinal);
         Assert.Equal(to, LiveFrames.HistoryUrl(frame));

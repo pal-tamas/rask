@@ -71,7 +71,7 @@ public sealed class IdLinksInTheFirstResponseTests(ITestOutputHelper output)
         var pages = await Get(host, "/id-links/kit");
 
         Assert.Empty(pages.SelectMany(IdLinks.Broken).Distinct(StringComparer.Ordinal));
-        Assert.DoesNotContain(pages, static page => !page.Contains("id=\"edit-profile\"", StringComparison.Ordinal));
+        Assert.DoesNotContain(pages, static page => !page.Contains("data-slot=\"dialog-trigger\"", StringComparison.Ordinal));
         AssertOneDocument(pages);
     }
 
@@ -109,7 +109,7 @@ public sealed class IdLinksInTheFirstResponseTests(ITestOutputHelper output)
         await ws.SendJsonAsync(new { type = "navigate", path = "/id-links/rows", query = "again=1" }, TestContext.Current.CancellationToken);
         var again = Markup(await ws.SettledAsync());
 
-        Assert.Equal(Rows * IdLinkRowsPage.NamedPerRow, IdLinks.Count(arrived, "aria-labelledby", "ui-tooltip-"));
+        Assert.Equal(0, IdLinks.Count(arrived, "aria-labelledby", "ui-tooltip-"));
         Assert.Equal(Rows * IdLinkRowsPage.DescribedPerRow, IdLinks.Count(arrived, "aria-describedby", "ui-tooltip-"));
         Assert.DoesNotContain("aria-describedby", again, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-labelledby", again, StringComparison.Ordinal);
@@ -139,7 +139,7 @@ public sealed class IdLinksInTheFirstResponseTests(ITestOutputHelper output)
     // An icon button is NAMED by its tooltip and one with words is DESCRIBED by it, never both: the tooltips
     // a page has, how many triggers one names, and how many one describes.
     private static readonly (int Tooltips, int Named, int Described) Wired =
-        (Rows * (IdLinkRowsPage.NamedPerRow + IdLinkRowsPage.DescribedPerRow), Rows * IdLinkRowsPage.NamedPerRow, Rows * IdLinkRowsPage.DescribedPerRow);
+        (Rows * IdLinkRowsPage.DescribedPerRow, 0, Rows * IdLinkRowsPage.DescribedPerRow);
 
     private static (int Tooltips, int Named, int Described) Wiring(string page) =>
         (IdLinks.Count(page, "id", "ui-tooltip-"), IdLinks.Count(page, "aria-labelledby", "ui-tooltip-"), IdLinks.Count(page, "aria-describedby", "ui-tooltip-"));

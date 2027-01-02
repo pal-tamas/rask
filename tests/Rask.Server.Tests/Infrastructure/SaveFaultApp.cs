@@ -30,7 +30,7 @@ public sealed partial class SaveFaultApp : Component
                 Button.Type(ButtonType.Submit).Id("save")["Mentés"]
             ]
         ],
-        Ui.Toast,
+        Ui.Toaster,
     ];
 
     private static async Task Save(Destination destination)

@@ -25,22 +25,26 @@ public sealed partial class TrailLayout(RouteState route) : Component
 
     protected override Component? Render() =>
         Div.Id("layout")[
-            Ui.Sidebar[
-                Ui.SidebarNav[
-                    Enumerable.Range(1, 84).Select(n => (Component)Ui.SidebarItem.Key(n).Href($"/trail/menu/{n}")[$"Menu {n}"]).ToArray()
+            Ui.SidebarProvider[
+                Ui.Sidebar[
+                    Ui.SidebarContent[Ui.SidebarMenu[
+                        Enumerable.Range(1, 84).Select(n => (Component)Ui.SidebarMenuItem.Key(n)[Ui.SidebarMenuButton.Href($"/trail/menu/{n}")[$"Menu {n}"]]).ToArray()
+                    ]]
+                ],
+                Ui.SidebarInset[
+                    Header[
+                        Input.Value("").Name("search").Id("search"),
+                        Ui.Breadcrumb[Ui.BreadcrumbList[
+                            Ui.BreadcrumbItem.Key("home")[Ui.BreadcrumbLink.Href(Routes.TrailListPage())[Lucide.House]],
+                            route.Title == TrailNewPage.Name
+                                ? Ui.BreadcrumbItem.Key("list")[Ui.BreadcrumbLink.Href(Routes.TrailListPage())[TrailListPage.Name]]
+                                : Ui.BreadcrumbItem.Key("list")[Ui.BreadcrumbPage[TrailListPage.Name]],
+                            route.Title == TrailNewPage.Name ? Ui.BreadcrumbItem.Key("here")[Ui.BreadcrumbPage[TrailNewPage.Name]] : null
+                        ]]
+                    ],
+                    Div[Outlet]
                 ]
-            ],
-            Ui.Header[
-                Input.Value("").Name("search").Id("search"),
-                Ui.Breadcrumbs[
-                    Ui.BreadcrumbsItem.Key("home").Href(Routes.TrailListPage()).Icon(Ui.IconName.Home),
-                    route.Title == TrailNewPage.Name
-                        ? Ui.BreadcrumbsItem.Key("list").Href(Routes.TrailListPage())[TrailListPage.Name]
-                        : Ui.BreadcrumbsItem.Key("list")[TrailListPage.Name],
-                    route.Title == TrailNewPage.Name ? Ui.BreadcrumbsItem.Key("here")[TrailNewPage.Name] : null
-                ]
-            ],
-            Ui.Main[Outlet]
+            ]
         ];
 }
 
@@ -54,8 +58,8 @@ public sealed partial class TrailListPage : Component
 
     protected override Component? Render() =>
     [
-        Div.Class("mb-6")[Ui.Heading.Level(1).Xl[Name], Ui.Button.Href(Routes.TrailNewPage()).Primary["New order"]],
-        Ui.Text.Id("rows")["Three orders."],
+        Div.Class("mb-6")[H1[Name], Ui.Button.Href(Routes.TrailNewPage())["New order"]],
+        P.Id("rows")["Three orders."],
     ];
 }
 
@@ -69,8 +73,8 @@ public sealed partial class TrailNewPage : Component
 
     protected override Component? Render() =>
     [
-        Ui.Heading.Level(1).Xl.Class("mb-6")[Name],
-        Ui.Input.Value("").Label("Name"),
-        Ui.Button.Id("save").Primary.OnClick(static () => { })["Save"],
+        H1.Class("mb-6")[Name],
+        Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Value("")],
+        Ui.Button.Id("save").OnClick(static () => { })["Save"],
     ];
 }

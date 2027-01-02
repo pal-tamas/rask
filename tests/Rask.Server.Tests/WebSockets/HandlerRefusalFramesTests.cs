@@ -21,7 +21,7 @@ public sealed partial class HandlerRefusalFramesTests
 
         var told = LiveFrames.Told(frames);
         Assert.Contains(RefusedDeleteApp.Sentence, told, StringComparison.Ordinal);
-        Assert.Contains("data-variant=\"danger\"", told, StringComparison.Ordinal);
+        Assert.Contains("role=\"alertdialog\"", told, StringComparison.Ordinal);
         Assert.Contains("attempts=1", told, StringComparison.Ordinal);
         Assert.DoesNotContain("Exception", told, StringComparison.Ordinal);
         Assert.DoesNotContain("FK_Waybill_Trailer", told, StringComparison.Ordinal);
@@ -51,7 +51,7 @@ public sealed partial class HandlerRefusalFramesTests
 
         var told = LiveFrames.Told(frames);
         Assert.Contains("That did not work. Please try again. The problem has been recorded.", told, StringComparison.Ordinal);
-        Assert.Contains("data-variant=\"danger\"", told, StringComparison.Ordinal);
+        Assert.Contains("role=\"alertdialog\"", told, StringComparison.Ordinal);
         Assert.Contains("attempts=1", told, StringComparison.Ordinal);
         Assert.DoesNotContain("rask-error-boundary", told, StringComparison.Ordinal);
         Assert.DoesNotContain("Exception", told, StringComparison.Ordinal);

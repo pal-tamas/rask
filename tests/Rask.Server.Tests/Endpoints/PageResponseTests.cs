@@ -181,7 +181,7 @@ public sealed partial class MissingRecordApp : Component
     protected override Component? Render() =>
     [
         Markup.P["the list"],
-        Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]]
+        Rask.Old.Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]]
     ];
 }
 
@@ -190,5 +190,5 @@ public sealed partial class StoredRecordApp : Component
 {
     private Query<StoredNote> Model => Query(static () => Task.FromResult(new StoredNote { Text = "Stored" }));
 
-    protected override Component? Render() => Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]];
+    protected override Component? Render() => Form.Model(Model)[r => [Input.Bind(() => r.Text)]];
 }

@@ -16,7 +16,7 @@ namespace Rask.Server.Tests.Endpoints;
 ///     year under <c>?v={hash}</c> — even from a hand-wired host that serves its own static files.
 /// </summary>
 /// <remarks>
-///     Left to <c>UseStaticFiles()</c>, a Tailwind + Rask.Old sheet (650–750 KB) crossed the wire uncompressed and
+///     Left to <c>UseStaticFiles()</c>, a Tailwind sheet with the kit in it (650–750 KB) crossed the wire uncompressed and
 ///     with no cache header on every page load of the apps this was found on.
 /// </remarks>
 public sealed class AppStylesheetTests : IDisposable

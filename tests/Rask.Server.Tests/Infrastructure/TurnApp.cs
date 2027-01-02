@@ -23,7 +23,7 @@ public sealed partial class TurnApp(TurnBoard board) : Component
     {
         board.Drawn(_left, _right);
 
-        // As the kit's Ui.Toast and the host's own are: the toasts showing go with the page.
+        // As the kit's Ui.Toaster and the host's own are: the toasts showing go with the page.
         var toasts = ToastOutlet.Template(static (messages, _) => Ul[messages.Select(static toast => Li.Key(toast.Id)[toast.Message])]);
         toasts.KeepsAcrossNavigation = false;
         return Main[

@@ -24,7 +24,7 @@ public sealed class KindChosenAfterRefusedSaveFramesTests
         using var _ = ws;
         await ws.SendJsonAsync(new { id = MarkupAssert.RequireAttr(html, "data-rask-on-submit"), type = "submit", form = new { Name = "" } }, ct: TestContext.Current.CancellationToken);
         await ws.SettledAsync();
-        var choose = Regex.Match(html, "id=\"f-kind-" + kind.ToLowerInvariant() + "\"[^>]*data-rask-on-change=\"([^\"]+)\"").Groups[1].Value;
+        var choose = Regex.Match(html, "id=\"kind-" + kind + "\"[^>]*data-rask-on-change=\"([^\"]+)\"").Groups[1].Value;
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
         using var capture = RaskDiagnostics.Capture(captured.Enqueue);
 

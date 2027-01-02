@@ -9,7 +9,6 @@ public sealed partial class OwnShellApp : Component
     [
         Meta.Charset("utf-8"),
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
-        Ui.SidebarScript,
         Link.Rel("stylesheet").Href("/css/app.css"),
         Title["own-shell"]
     ];

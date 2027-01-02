@@ -25,7 +25,7 @@ public sealed partial class RefusedDeleteApp : Component
             Button.Id("delete").OnClick(Delete)["Törlés"],
             Button.Id("fail").OnClick(Fail)["Hiba"]
         ],
-        Ui.Toast,
+        Ui.Toaster,
     ];
 
     private async Task Delete()

@@ -20,7 +20,7 @@ public sealed partial class GuardedHandlerFramesTests
 
         var told = string.Join('\n', frames.Select(LiveFrames.Decoded));
         Assert.Contains("You do not have permission to do that.", told, StringComparison.Ordinal);
-        Assert.Contains("data-variant=\"danger\"", told, StringComparison.Ordinal);
+        Assert.Contains("role=\"alertdialog\"", told, StringComparison.Ordinal);
         Assert.DoesNotContain("removed=1", told, StringComparison.Ordinal);
     }
 

@@ -7,7 +7,7 @@ namespace Rask.Server.Tests.Infrastructure;
 
 /// <summary>
 ///     The app two whole pages a save were reported from, as its sources write it: a sidebar of eighty-four
-///     links in twelve expandable groups, a header whose breadcrumb reads <c>route.Title</c>, and a list page
+///     links in twelve groups that fold, a header whose breadcrumb reads <c>route.Title</c>, and a list page
 ///     that reads its rows and its count in <c>OnUpdated</c> and draws a table and a pager once it has them.
 /// </summary>
 public sealed partial class ListArrivalApp : Component
@@ -17,7 +17,6 @@ public sealed partial class ListArrivalApp : Component
         Meta.Charset("utf-8"),
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
         AppearanceScript,
-        Ui.SidebarScript,
         Markup.Title["Fleet"],
     ];
 
@@ -88,47 +87,50 @@ public sealed class ListArrivalStore
 [Route("/")]
 public sealed partial class ListArrivalLayout(RouteState route) : Component
 {
-    private const string Ground = "border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900";
-
-    private static readonly Ui.IconName[] GroupIcons =
+    private static readonly Func<Component>[] GroupIcons =
     [
-        Ui.IconName.Star, Ui.IconName.Folder, Ui.IconName.ChartBar, Ui.IconName.Users, Ui.IconName.CreditCard,
-        Ui.IconName.Truck, Ui.IconName.Tag, Ui.IconName.Wrench, Ui.IconName.Bell, Ui.IconName.Key,
-        Ui.IconName.GlobeAlt, Ui.IconName.ArchiveBox,
+        () => Lucide.Star, () => Lucide.Folder, () => Lucide.ChartBar, () => Lucide.Users, () => Lucide.CreditCard, () => Lucide.Truck,
+        () => Lucide.Tag, () => Lucide.Wrench, () => Lucide.Bell, () => Lucide.Key, () => Lucide.Globe, () => Lucide.Archive,
     ];
 
     protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | Fleet" : "Fleet"];
 
     protected override Component? Render() =>
     [
-        Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile).Class("border-e " + Ground)[
-            Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.ListArrivalListPage()), Ui.SidebarCollapse],
-            Ui.SidebarNav.Class("min-h-0 flex-1 overflow-y-auto")[
-                Enumerable.Range(0, GroupIcons.Length).Select(Group).ToArray()
+        Ui.SidebarProvider[
+            Ui.Sidebar[
+                Ui.SidebarHeader[A.Href(Routes.ListArrivalListPage())["Fleet"]],
+                Ui.SidebarContent[Enumerable.Range(0, GroupIcons.Length).Select(Group).ToArray()]
+            ],
+            Ui.SidebarInset[
+                Header[
+                    Ui.SidebarTrigger,
+                    Ui.Breadcrumb[Ui.BreadcrumbList[
+                        Ui.BreadcrumbItem[Ui.BreadcrumbLink.Href(Routes.ListArrivalListPage())[Lucide.House]],
+                        route.Title is { } t ? Ui.BreadcrumbItem[Ui.BreadcrumbPage[t]] : null
+                    ]]
+                ],
+                Div[Outlet]
             ]
         ],
-        Ui.Header.Class("border-b " + Ground)[
-            Div.Class("lg:hidden")[Ui.SidebarToggle.Inset(Ui.Position.Left)],
-            Ui.Breadcrumbs[
-                Ui.BreadcrumbsItem.Href(Routes.ListArrivalListPage()).Icon(Ui.IconName.Home),
-                route.Title is { } t ? Ui.BreadcrumbsItem[t] : null
-            ],
-            Ui.Spacer
-        ],
-        Ui.Main[Outlet],
-        Ui.Toast,
+        Ui.Toaster,
     ];
 
     // Seven links a group, as the reporter's menu has: eighty-four in all, the first a link of the app.
     private static Component Group(int index) =>
-        Ui.SidebarGroup.Key(index).Expandable(true).Icon(GroupIcons[index]).Heading("Csoport " + (index + 1))[
-            Enumerable.Range(1, 7).Select(item => (Component)Link(index, item)).ToArray()
+        Ui.Collapsible.Key(index).Open(true)[
+            Ui.SidebarGroup[
+                Ui.CollapsibleTrigger[Ui.Button.Ghost[GroupIcons[index](), "Csoport " + (index + 1)]],
+                Ui.CollapsibleContent[Ui.SidebarMenu[Enumerable.Range(1, 7).Select(item => (Component)Link(index, item)).ToArray()]]
+            ]
         ];
 
     private static Component Link(int group, int item) =>
-        group == 0 && item == 1
-            ? Ui.SidebarItem.Key(item).Href(Routes.ListArrivalListPage())["Viszonylatok"]
-            : Ui.SidebarItem.Key(item).Href($"/menu/{group + 1}/{item}")[$"Menüpont {group + 1}.{item}"];
+        Ui.SidebarMenuItem.Key(item)[
+            group == 0 && item == 1
+                ? Ui.SidebarMenuButton.Href(Routes.ListArrivalListPage())["Viszonylatok"]
+                : Ui.SidebarMenuButton.Href($"/menu/{group + 1}/{item}")[$"Menüpont {group + 1}.{item}"]
+        ];
 }
 
 /// <summary>
@@ -149,11 +151,11 @@ public sealed partial class ListArrivalListPage(ListArrivalStore store) : Compon
     protected override Component? Render() =>
     [
         Div.Class("mb-6 flex items-center justify-between")[
-            Ui.Heading.Level(1).Xl[PageTitle],
-            Ui.Button.Href(Routes.ListArrivalNewPage()).Primary["Új viszonylat"]
+            H1[PageTitle],
+            Ui.Button.Href(Routes.ListArrivalNewPage())["Új viszonylat"]
         ],
         _rows is null ? null : ListArrivalTable.Names(_rows).Total(_total),
-        Ui.Dialog.Key("confirm-removal").Open(false)[Ui.Heading["Viszonylat törlése"], Ui.Text["Biztos törölni szeretné?"]],
+        Ui.Dialog.Key("confirm-removal").Open(false)[Ui.DialogContent[Ui.DialogTitle["Viszonylat törlése"], Ui.DialogDescription["Biztos törölni szeretné?"]]],
     ];
 }
 
@@ -171,7 +173,7 @@ public sealed partial class ListArrivalTailPage(ListArrivalStore store) : Compon
 
     protected override Component? Render() =>
     [
-        Div.Class("mb-6 flex items-center justify-between")[Ui.Heading.Level(1).Xl[PageTitle]],
+        Div.Class("mb-6 flex items-center justify-between")[H1[PageTitle]],
         _rows is null ? null : ListArrivalTable.Names(_rows).Total(_total),
     ];
 }
@@ -190,8 +192,8 @@ public sealed partial class ListArrivalLoadingPage(ListArrivalStore store) : Com
 
     protected override Component? Render() =>
     [
-        Div.Class("mb-6 flex items-center justify-between")[Ui.Heading.Level(1).Xl[PageTitle]],
-        _rows is null ? Ui.Text.Id("loading")["Betöltés…"] : ListArrivalTable.Names(_rows).Total(_total),
+        Div.Class("mb-6 flex items-center justify-between")[H1[PageTitle]],
+        _rows is null ? P.Id("loading")["Betöltés…"] : ListArrivalTable.Names(_rows).Total(_total),
     ];
 }
 
@@ -203,25 +205,25 @@ public sealed partial class ListArrivalTable : Component
     public int? Total { get; set; }
 
     protected override Component? Render() =>
-        Ui.Table.Paginate(Ui.Pagination.Paginator(new UiPaginator { Page = 1, PerPage = 15, Total = Total ?? 0 }).OnPage(static _ => { }))[
-            Ui.TableColumns[
-                Ui.TableColumn["Név"],
-                Ui.TableColumn["Ország"],
-                Ui.TableColumn["Állapot"],
-                Ui.TableColumn.End[""]
-            ],
-            Ui.TableRows[
+    [
+        Ui.Table[
+            Ui.TableHeader[Ui.TableRow[Ui.TableHead["Név"], Ui.TableHead["Ország"], Ui.TableHead["Állapot"], Ui.TableHead]],
+            Ui.TableBody[
                 (Names ?? []).Select((name, index) => Ui.TableRow.Key(index)[
-                    Ui.TableCell.Variant(Ui.TableCellVariant.Strong)[name],
+                    Ui.TableCell.Class("font-medium")[name],
                     Ui.TableCell["Magyarország"],
-                    Ui.TableCell.Class("py-0")[Ui.Badge.Sm.Green["Aktív"]],
-                    Ui.TableCell.End[
-                        Ui.Button.Sm.Ghost.Icon(Ui.IconName.Pencil).Href(Routes.ListArrivalEditPage(index + 1)),
-                        Ui.Button.Sm.Ghost.Icon(Ui.IconName.Trash).OnClick(static () => { })
+                    Ui.TableCell.Class("py-0")[Ui.Badge.Secondary["Aktív"]],
+                    Ui.TableCell.Class("text-end")[
+                        Ui.Button.IconSm.Ghost.Href(Routes.ListArrivalEditPage(index + 1))[Lucide.Pencil],
+                        Ui.Button.IconSm.Ghost.OnClick(static () => { })[Lucide.Trash]
                     ]
                 ])
             ]
-        ];
+        ],
+        P.Id("total")[$"{Total ?? 0}"],
+        Ui.Pagination[Ui.PaginationContent[Enumerable.Range(1, ((Total ?? 0) + 14) / 15).Select(page =>
+            Ui.PaginationItem.Key(page)[Ui.PaginationLink.Href("?page=" + page).IsActive(page == 1)[$"{page}"]])]]
+    ];
 }
 
 /// <summary>A new record's page: its save goes to the list, as the documented save does.</summary>
@@ -233,8 +235,8 @@ public sealed partial class ListArrivalNewPage(ListArrivalStore store) : Compone
 
     protected override Component? Render() =>
     [
-        Ui.Heading.Level(1).Xl.Class("mb-6")[PageTitle],
-        Ui.Button.Id("save").Primary.OnClick(SaveThenGo)["Mentés"],
+        H1.Class("mb-6")[PageTitle],
+        Ui.Button.Id("save").OnClick(SaveThenGo)["Mentés"],
     ];
 
     private async Task SaveThenGo()
@@ -259,8 +261,8 @@ public sealed partial class ListArrivalEditPage(ListArrivalStore store) : Compon
 
     protected override Component? Render() =>
         _name is null
-            ? Ui.Callout.Id("missing")["Nincs ilyen viszonylat"]
-            : [Ui.Heading.Level(1).Xl.Class("mb-6")[PageTitle], Ui.Input.Value(_name)];
+            ? Ui.Alert.Id("missing")[Ui.AlertTitle["Nincs ilyen viszonylat"]]
+            : [H1.Class("mb-6")[PageTitle], Ui.Input.Value(_name)];
 }
 
 /// <summary>A page that decides, after a read, that the visitor belongs on the list.</summary>

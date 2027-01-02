@@ -21,7 +21,7 @@ public sealed partial class GuardedRemoveApp : Component
             Button.Id("by-method-group").OnClick(Remove)["Remove"],
             Button.Id("by-lambda").OnClick(async () => await Remove())["Remove"]
         ],
-        Ui.Toast,
+        Ui.Toaster,
     ];
 
     [Authorize(Roles = "admin")]
