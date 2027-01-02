@@ -13,5 +13,5 @@ internal sealed partial class DashboardError : Component
     protected override Component? Render() =>
         Message is null
             ? null
-            : Ui.Callout.Danger.Icon(Ui.IconName.ExclamationTriangle).Role("alert").Heading("Couldn't read: ").Text(Message);
+            : Ui.Alert.Destructive[Lucide.TriangleAlert, Ui.AlertTitle["Couldn't read:"], Ui.AlertDescription[Message]];
 }

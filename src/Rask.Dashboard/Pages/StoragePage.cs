@@ -64,11 +64,9 @@ public sealed partial class StoragePage(
 
         if (!storage.IsAvailable)
         {
-            return Ui.Card[
-                DashboardEmpty
+            return DashboardEmpty
                     .Title("Storage isn't registered")
-                    .Detail("Call AddRaskStorage<TContext>() and modelBuilder.AddRaskStorage() to see stored files here.")
-            ];
+                    .Detail("Call AddRaskStorage<TContext>() and modelBuilder.AddRaskStorage() to see stored files here.");
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -95,27 +93,31 @@ public sealed partial class StoragePage(
 
     // The one state in which only a manual backup covers the files, which an operator should not have to go and
     // read the docs to find out.
-    private UiCallout? DiskNotice() =>
+    private Component? DiskNotice() =>
         _stats.ActiveProvider == StorageProvider.Disk || _stats.ByProvider.Any(p => p.Provider == StorageProvider.Disk)
-            ? Ui.Callout.Warning.Icon(Ui.IconName.ExclamationTriangle)
-                .Heading("Files on disk live on this host only.")
-                .Text("rask db backup archives them beside the database, but Litestream and snapshots copy the database alone. "
-                    + "Keep uploads you can't afford to lose in the database (the default), S3 or Azure.")
+            ? Ui.Alert.Class(DashboardParts.Amber)[
+                Lucide.TriangleAlert,
+                Ui.AlertTitle["Files on disk live on this host only."],
+                Ui.AlertDescription.Class("text-current")[
+                    "rask db backup archives them beside the database, but Litestream and snapshots copy the database alone. "
+                    + "Keep uploads you can't afford to lose in the database (the default), S3 or Azure."
+                ]
+            ]
             : null;
 
     // Only once files are split across providers: a single row would restate the figures above it.
     private Component? ProviderTable() =>
         _stats.ByProvider.Count <= 1
             ? null
-            : Ui.Table.Class("w-full").AriaLabel("Stored files by provider")[
-                Ui.TableColumns[
-                    Ui.TableColumn["Provider"],
-                    Ui.TableColumn.Class("w-32")["Files"],
-                    Ui.TableColumn.Class("w-32")["Stored"]
-                ],
-                Ui.TableRows[
+            : Ui.Table.Aria("label", "Stored files by provider")[
+                Ui.TableHeader[Ui.TableRow[
+                    Ui.TableHead["Provider"],
+                    Ui.TableHead.Class("w-32")["Files"],
+                    Ui.TableHead.Class("w-32")["Stored"]
+                ]],
+                Ui.TableBody[
                     _stats.ByProvider.Select(p => Ui.TableRow.Key(p.Provider)[
-                        Ui.TableCell.Variant(Ui.TableCellVariant.Strong)[p.Provider.ToString()],
+                        Ui.TableCell.Class("font-medium")[p.Provider.ToString()],
                         Ui.TableCell[p.Files.ToString(CultureInfo.InvariantCulture)],
                         Ui.TableCell[DashboardParts.Bytes(p.Bytes)]
                     ])
@@ -137,42 +139,35 @@ public sealed partial class StoragePage(
     {
         if (_rows.Count == 0)
         {
-            return Ui.Card[
-                DashboardEmpty
+            return DashboardEmpty
                     .Title(Search is { Length: > 0 } ? $"No files matching \"{Search}\"" : "No files stored yet")
-                    .Detail("Files appear here as soon as the app saves one.")
-            ];
+                    .Detail("Files appear here as soon as the app saves one.");
         }
 
-        return Ui.Table
-            .Class("w-full min-w-120 md:min-w-240")
-            .AriaLabel("Stored files, newest first")
-            .Paginate(Ui.Pagination
-                .Paginator(new UiPaginator { Page = _page + 1, PerPage = options.PageSize, Total = _total })
-                .OnPage(page => GoAsync(page - 1)))[
-            Ui.TableColumns[
-                Ui.TableColumn["Name"],
-                Ui.TableColumn.Class("w-24 hidden md:table-cell")["Access"],
-                Ui.TableColumn.Class("w-40 hidden md:table-cell")["Type"],
-                Ui.TableColumn.Class("w-24")["Size"],
-                Ui.TableColumn.Class("w-24 hidden md:table-cell")["Provider"],
-                Ui.TableColumn.Class("w-48 hidden md:table-cell")["Id"],
-                Ui.TableColumn.Class("w-28")["Saved"]
-            ],
-            Ui.TableRows[
+        return DashboardPaged.Page(_page).PerPage(options.PageSize).Total(_total).OnPage(GoAsync)[Ui.Table.Aria("label", "Stored files, newest first")[
+            Ui.TableHeader[Ui.TableRow[
+                Ui.TableHead["Name"],
+                Ui.TableHead.Class("w-24 hidden md:table-cell")["Access"],
+                Ui.TableHead.Class("w-40 hidden md:table-cell")["Type"],
+                Ui.TableHead.Class("w-24")["Size"],
+                Ui.TableHead.Class("w-24 hidden md:table-cell")["Provider"],
+                Ui.TableHead.Class("w-48 hidden md:table-cell")["Id"],
+                Ui.TableHead.Class("w-28")["Saved"]
+            ]],
+            Ui.TableBody[
                 _rows.Select(r => Ui.TableRow.Key(r.Id)[
-                    Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate").Title(r.Name)[r.Name],
+                    Ui.TableCell.Class("max-w-80 truncate font-medium").Title(r.Name)[r.Name],
                     Ui.TableCell.Class("hidden md:table-cell")[r.Public ? "public" : "private"],
-                    Ui.TableCell.Class("hidden truncate font-mono md:table-cell").Title(r.ContentType)[r.ContentType],
+                    Ui.TableCell.Class("hidden max-w-48 truncate font-mono md:table-cell").Title(r.ContentType)[r.ContentType],
                     Ui.TableCell[DashboardParts.Bytes(r.Size)],
                     Ui.TableCell.Class("hidden md:table-cell")[r.Provider.ToString()],
-                    Ui.TableCell.Class("hidden truncate font-mono md:table-cell").Title(r.Id.ToString("N"))[r.Id.ToString("N")],
+                    Ui.TableCell.Class("hidden max-w-48 truncate font-mono md:table-cell").Title(r.Id.ToString("N"))[r.Id.ToString("N")],
                     Ui.TableCell[
                         Span.Title(Format.Moment(r.CreatedAt))[DashboardParts.Ago(r.CreatedAt, now)]
                     ]
                 ])
             ]
-        ];
+        ]];
     }
 
     private async Task GoAsync(int page)

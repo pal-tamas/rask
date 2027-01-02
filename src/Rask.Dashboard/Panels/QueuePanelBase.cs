@@ -27,7 +27,7 @@ internal abstract class QueuePanelBase<TContext, TEntity>(IDbContextFactory<TCon
 
     public abstract string Title { get; }
 
-    public abstract Ui.IconName Icon { get; }
+    public abstract LucideIcon Icon { get; }
 
     public abstract int MaxAttempts { get; }
 

@@ -50,6 +50,7 @@ import { letFormsGo, mayLeave } from "../../Rask.Core/Resources/rask-owned.js";
 import { awaiting, tell } from "../../Rask.Core/Resources/rask-owned.js";
 import { raskDomPayload } from "../../Rask.Core/Resources/rask-dom-payload.js";
 import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/rask-clicks.js";
+import { entryState } from "../../Rask.Core/Resources/rask-back.js";
 import { addressShown, onlyFragmentMoved, writeEntry } from "../../Rask.Core/Resources/rask-fragment.js";
 import { namesItsQuestion, submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
 import {
@@ -362,8 +363,8 @@ export function getBaseAddress() {
 
 export function pushHistory(url: string, replace: boolean): void {
     const target = prependBase(url);
-    if (replace) window.history.replaceState({rask: true}, "", target);
-    else window.history.pushState({rask: true}, "", target);
+    if (replace) window.history.replaceState(entryState(false), "", target);
+    else window.history.pushState(entryState(true), "", target);
 }
 
 // Go.Out: a page of this site the app does not render, loaded as a page. Its address is used as written, and only
@@ -388,7 +389,7 @@ function applyHistory(history: RaskFrameReply["history"]): void {
 
 // Reset scroll on forward navigation only (history.action "push" — a nav-link click
 // or Navigator.Navigate). "replace" (Back/Forward popstate, SetQuery, auth redirect)
-// is left to the browser's native scroll restoration. When the intercepted link
+// goes back to where the reader was (rask-back.ts), or stays. When the intercepted link
 // carried a "#fragment" matching an element, scroll there instead of the top.
 // Call this only after the new body has committed so the anchor target exists.
 function applyNavScroll(history: RaskFrameReply["history"]): void {
@@ -723,7 +724,7 @@ addressShown();
 window.addEventListener("popstate", () => {
     // A move between #fragments of this page is the browser's alone (rask-fragment.ts).
     if (onlyFragmentMoved()) return;
-    // Its page is announced when it arrives, though Back and Forward leave focus and scroll where they are.
+    // Its page is announced when it arrives, and the reader is where he was on it; focus stays where it is.
     backOrForward();
     send({type: "navigate", path: stripBase(location.pathname), query: location.search, replace: true});
 });

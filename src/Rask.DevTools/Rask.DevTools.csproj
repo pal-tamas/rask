@@ -191,10 +191,6 @@
     <RaskTailwindMinify>true</RaskTailwindMinify>
   </PropertyGroup>
 
-  <ItemGroup>
-    <RaskTailwindSource Include="..\Rask.Ui\Styles\**\*.css"/>
-  </ItemGroup>
-
   <Target Name="EmbedRaskDevToolsStylesheet"
           AfterTargets="_RaskTailwindBuild"
           BeforeTargets="PrepareResourceNames"

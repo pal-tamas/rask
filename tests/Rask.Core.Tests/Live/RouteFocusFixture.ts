@@ -57,6 +57,13 @@ const doc = {
     addEventListener: () => {},
 };
 
+// What a browser has of the reader's place (rask-back.ts): no entry here has one, so Back holds none. Where he is put: BackTests.
+Object.assign(globalThis, {
+    history: {state: null, replaceState(this: {state: unknown}, state: unknown) { this.state = state; }},
+    scrollX: 0, scrollY: 0,
+    addEventListener: () => {}, removeEventListener: () => {},
+});
+
 function el(id: string, tagName: string): El {
     const e: El = {
         id, tagName, textContent: "", className: "", style: {cssText: ""}, attributes: new Map(), isConnected: true,
