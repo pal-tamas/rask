@@ -413,6 +413,14 @@ listen("mouseout", e => {
     if (corner && !e.relatedTarget) hovers(corner, false);
 }, {capture: true, passive: true});
 
+/** Words that scroll in their toast are scrolled, not swiped. */
+function scrolls(target: Element, toast: Element): boolean {
+    for (let at: Element | null = target; at && at !== toast; at = at.parentElement) {
+        if (at.scrollHeight > at.clientHeight && getComputedStyle(at).overflowY === "auto") return true;
+    }
+    return false;
+}
+
 listen("pointerdown", e => {
     const corner = cornerOf(e.target);
     if (e.pointerType === "touch") {
@@ -427,7 +435,7 @@ listen("pointerdown", e => {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !corner.contains(active)) of(corner).from = active === document.body ? null : active;
     const toast = toastOf(e.target, corner);
-    if (!toast || e.button !== 0 || (e.target as Element).closest("button,a,input,textarea,[role=button],[data-swipe-ignore]")) return;
+    if (!toast || e.button !== 0 || (e.target as Element).closest("button,a,input,textarea,[role=button],[data-swipe-ignore]") || scrolls(e.target as Element, toast)) return;
     hovers(corner, true);
     const at = {x: e.clientX, y: e.clientY};
     swipe = {toast, corner, pointer: e.pointerId, start: null, turn: at, from: transformOf(toast), axis: null, way: null, furthest: 0, changedMind: false, by: {x: 0, y: 0}};
