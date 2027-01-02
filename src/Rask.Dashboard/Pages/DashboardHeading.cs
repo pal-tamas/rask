@@ -17,8 +17,8 @@ internal sealed partial class DashboardHeading : Component
     protected override Component? Render() =>
         Div.Class("flex flex-wrap items-end justify-between gap-4")[
             Div.Class("min-w-0")[
-                Ui.Heading.Level(1).Xl[Title],
-                Caption is null ? null : Ui.Text.Class("mt-1")[Caption]
+                H1.Class("text-xl font-semibold tracking-tight")[Title],
+                Caption is null ? null : P.Class("mt-1 text-sm text-muted-foreground")[Caption]
             ],
             Actions is null ? null : Div.Class("flex flex-wrap items-center gap-2")[Actions]
         ];

@@ -5,6 +5,8 @@ using Rask.Dashboard.Panels;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 ///     The event catalogue: every event the app hears, who raises it, who hears it and how — and for a durable handler its
 ///     outbox backlog: how many wait, how many are backing off, how many are dead letters, and how long the oldest has

@@ -50,13 +50,13 @@ public sealed partial class DashboardLayout(
         Title["Ops"],
         // An operator surface has no business in a search index, even behind a policy.
         Meta.Name("robots").Content("noindex, nofollow"),
-        // Flux's dark mode: the `dark` class on <html>, from the operator's stored appearance or the system's, put
+        // The `dark` class on <html>, from the operator's stored appearance or the system's, put
         // there before the first paint — so it goes ahead of the sheet.
         AppearanceScript,
         // Raw, because CSS is not HTML: encoding it would break every selector containing > or &.
         // ONE sheet: the console's own, with the kit compiled into it (Styles/dashboard.css) — so a
         // utility a page here writes and a class a kit component writes are ranked by Tailwind, in one
-        // build. The document reset travels with the kit, keyed to UiStylesheet.DocumentAttribute.
+        // build.
         // INLINED here, unlike the apps, and deliberately. The console is mounted into somebody else's host at
         // /_rask, and a <link> would point at a file nothing in that host's wwwroot produced.
         Style[Raw.Value(DashboardStylesheet.Css)],
@@ -85,39 +85,43 @@ public sealed partial class DashboardLayout(
     /// <inheritdoc />
     protected override Component? Render() =>
     [
-        // Flux's sidebar layout: the sections down the side, a header for what belongs to the page being read,
-        // the page in what is left. The three are siblings in the body, which is what makes it the grid.
-        // The grounds and the hairlines are the call site's, as in Flux's own layouts.
-        Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Always)
-            .Class("border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
-            Ui.SidebarHeader[
-                // The wordmark and the destination are the console's, not the kit's.
-                Ui.SidebarBrand.Name("Ops").Href(Routes.OverviewPage()),
-                Ui.SidebarCollapse
+        // The sections down the side, a header for what belongs to the page being read, the page in what is left.
+        Ui.SidebarProvider[
+            Ui.Sidebar.Collapsible(Ui.SidebarCollapsible.Icon)[
+                Ui.SidebarHeader[
+                    Ui.SidebarMenu[
+                        Ui.SidebarMenuItem[
+                            // The wordmark and the destination are the console's.
+                            Ui.SidebarMenuButton.Href(Routes.OverviewPage()).Tooltip("Ops").IsActive(false).Class("font-medium")[Lucide.Gauge, Span["Ops"]]
+                        ]
+                    ]
+                ],
+                Ui.SidebarContent[Ui.SidebarGroup[Ui.SidebarGroupContent[Ui.SidebarMenu[Sections()]]]],
+                Ui.SidebarRail
             ],
-            Ui.SidebarNav[Sections()]
-        ],
-        Ui.Header.Class("border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
-            Ui.SidebarToggle.Inset(Ui.Position.Left),
-            QueueCrumbs(),
-            Ui.Spacer,
-            Ui.Navbar[Ui.NavbarItem.Href("https://rask.sh/docs/")["Docs"]]
-        ],
-        // The landmark: where a screen reader jumps to, and where focus goes after a navigation.
-        Ui.Main[
-            UnsecuredWarning(),
-            Outlet
+            // The landmark: where a screen reader jumps to, and where focus goes after a navigation.
+            Ui.SidebarInset.Class("min-w-0")[
+                Header.Class("flex h-12 shrink-0 items-center gap-2 border-b px-4")[
+                    Ui.SidebarTrigger.Class("-ml-1"),
+                    QueueCrumbs(),
+                    Ui.Button.Ghost.Sm.Class("ml-auto").Href("https://rask.sh/docs/")["Docs"]
+                ],
+                Div.Class("flex flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6")[
+                    UnsecuredWarning(),
+                    Outlet
+                ]
+            ]
         ],
         // Where a page's Toast.Success("Evicted …") shows: the console is a mounted app with its own
         // document, so the host places none for it.
-        Ui.Toast
+        Ui.Toaster
     ];
 
     // ── Chrome ──────────────────────────────────────────────────────────────────────────────────────
 
     private IEnumerable<Component> Sections()
     {
-        yield return Section(Routes.OverviewPage(), "Overview", Ui.IconName.Home, exact: true);
+        yield return Section(Routes.OverviewPage(), "Overview", Lucide.House, exact: true);
 
         // One item for every queue. It keeps you on the queue you are already reading and otherwise lands on
         // the first — there is no memory of a previously-viewed queue, and claiming one would be a promise
@@ -126,23 +130,22 @@ public sealed partial class DashboardLayout(
         if (Available.Count > 0)
         {
             var target = CurrentQueue() ?? Available[0];
-            yield return Section(Routes.QueuePage(target.Slug), "Queues", Ui.IconName.QueueList, exact: false, prefix: QueuesPrefix);
+            yield return Section(Routes.QueuePage(target.Slug), "Queues", Lucide.ListOrdered, exact: false, prefix: QueuesPrefix);
         }
 
-        yield return Section(Routes.EventsPage(), "Events", Ui.IconName.Bolt, exact: false);
-        yield return Section(Routes.CachePage(), "Cache", Ui.IconName.CircleStack, exact: false);
-        yield return Section(Routes.StoragePage(), "Storage", Ui.IconName.ArchiveBox, exact: false);
-        yield return Section(Routes.LogsPage(), "Logs", Ui.IconName.DocumentText, exact: false);
-        yield return Section(Routes.SystemPage(), "System", Ui.IconName.ServerStack, exact: false);
+        yield return Section(Routes.EventsPage(), "Events", Lucide.Zap, exact: false);
+        yield return Section(Routes.CachePage(), "Cache", Lucide.Database, exact: false);
+        yield return Section(Routes.StoragePage(), "Storage", Lucide.Archive, exact: false);
+        yield return Section(Routes.LogsPage(), "Logs", Lucide.FileText, exact: false);
+        yield return Section(Routes.SystemPage(), "System", Lucide.Server, exact: false);
     }
 
     // Stated rather than left to the router: "Queues" is current on every queue's page, whichever one it links to.
-    private Component Section(RouteUrl url, string label, Ui.IconName icon, bool exact, string? prefix = null) =>
-        Ui.SidebarItem
-            .Href(url)
-            .Icon(icon)
-            .Tooltip(label)
-            .Current(IsActive(prefix ?? url.Path, exact))[label];
+    private Component Section(RouteUrl url, string label, LucideIcon icon, bool exact, string? prefix = null) =>
+        Ui.SidebarMenuItem.Key(label)[
+            Ui.SidebarMenuButton.Href(url).Tooltip(label).IsActive(IsActive(prefix ?? url.Path, exact))[icon, Span[label]]
+        ];
+
 
     private Component? QueueCrumbs()
     {
@@ -153,18 +156,20 @@ public sealed partial class DashboardLayout(
             return null;
         }
 
-        // Flux's breadcrumb with a dropdown in it: the trail says where you are, and its last step is the
-        // way to the queues beside this one. Links, so switching is a navigation and nothing round-trips.
-        return Ui.Breadcrumbs[
-            Ui.BreadcrumbsItem.Separator(Ui.IconName.Slash)["Queues"],
-            Ui.BreadcrumbsItem[
-                Ui.Dropdown[
-                    Ui.Button.Ghost.Sm.Icon(current.Icon).IconTrailing(Ui.IconName.ChevronUpDown)[current.Title],
-                    Ui.Navmenu[
-                        Available.Select(queue => Ui.NavmenuItem
-                            .Href(Routes.QueuePage(queue.Slug))
-                            .Key(queue.Slug)
-                            .Icon(queue.Icon)[queue.Title])
+        // The trail says where you are, and its last step is the way to the queues beside this one. Links, so
+        // switching is a navigation and nothing round-trips.
+        return Ui.Breadcrumb[
+            Ui.BreadcrumbList[
+                Ui.BreadcrumbItem["Queues"],
+                Ui.BreadcrumbSeparator,
+                Ui.BreadcrumbItem[
+                    Ui.DropdownMenu[
+                        Ui.DropdownMenuTrigger[Ui.Button.Ghost.Sm[current.Icon, current.Title, Lucide.ChevronsUpDown]],
+                        Ui.DropdownMenuContent.Align(Ui.Align.Start)[
+                            Available.Select(queue => Ui.DropdownMenuItem
+                                .Key(queue.Slug)
+                                .Href(Routes.QueuePage(queue.Slug))[queue.Icon, queue.Title])
+                        ]
                     ]
                 ]
             ]
@@ -199,11 +204,12 @@ public sealed partial class DashboardLayout(
     // only while it applies: an app that defined the policy has real access control and gets no banner.
     private Component? UnsecuredWarning() =>
         security.IsUnsecured
-            ? Ui.Callout.Warning.Icon(Ui.IconName.ShieldExclamation)[
-                Ui.CalloutHeading["Unsecured — anyone who can reach this URL can read job payloads, stored emails and logs."],
-                Ui.CalloutText[
+            ? Ui.Alert.Class("border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50")[
+                Lucide.ShieldAlert,
+                Ui.AlertTitle["Unsecured — anyone who can reach this URL can read job payloads, stored emails and logs."],
+                Ui.AlertDescription.Class("text-current")[
                     "Define the ",
-                    Code[RaskDashboardPolicies.Access],
+                    Code.Class("font-mono")[RaskDashboardPolicies.Access],
                     " authorization policy; without one the dashboard denies everyone outside Development."
                 ]
             ]

@@ -7,6 +7,8 @@ using Rask.Logging;
 
 namespace Rask.Dashboard.Pages;
 
+using Ui = Rask.Old.Ui;
+
 /// <summary>
 /// The application's log, in two modes.
 /// <para>
@@ -302,7 +304,7 @@ public sealed partial class LogsPage(
             // round trip to the server to decide where it goes. The store's page size, not the option: the store
             // caps it, and a pager counting in the option would offer pages past the rows the store can hand back.
             pager: Ui.Pagination
-                .Paginator(new UiPaginator
+                .Paginator(new Rask.Old.UiPaginator
                 {
                     Page = CurrentPage,
                     PerPage = _history.PageSize,
