@@ -51,6 +51,20 @@ internal sealed class RaskJSRuntime : RaskJSRuntimeBase
             "(OnMount, OnRendered) or event handler — not from a unit test or " +
             "app-level singleton.");
 
+    /// <inheritdoc />
+    protected override void BeginInvokeJS(
+        long taskId, string identifier, string? argsJson, JSCallResultType resultType, long targetInstanceId)
+    {
+        if (CurrentHost is LiveSession session && !session.Asked.Ask(taskId))
+        {
+            throw new JSDisconnectedException(PageGone.Told);
+        }
+
+#pragma warning disable BL0016 // this is how the call is made, not one of its callers
+        base.BeginInvokeJS(taskId, identifier, argsJson, resultType, targetInstanceId);
+#pragma warning restore BL0016
+    }
+
     // Server is frame-based even outside a render: queue the call and request a render so the next
     // outbound WS frame ships it; the mid-await render pump flushes that frame while a handler
     // awaits, so the awaiting ValueTask completes when the client's jsResult comes back.

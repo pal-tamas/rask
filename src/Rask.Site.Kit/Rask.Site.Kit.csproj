@@ -29,6 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Only for the Code Block page's examples: Recipes/Highlighter is the file a reader copies, and it colours with ColorCode, a package the reader installs. -->
+    <PackageReference Include="ColorCode.HTML"/>
     <PackageReference Include="Markdig"/>
   </ItemGroup>
 

@@ -61,6 +61,10 @@ The rest, by subject:
 
 [All guides](https://rask.sh/docs/)
 
+## Packages
+
+Every package, with its description, is listed in [NUGET.md](NUGET.md).
+
 ## License
 
 MIT License, © 2026 Tamas Pal and Rask contributors: see [LICENSE](LICENSE). To help, read [CONTRIBUTING](.github/CONTRIBUTING.md).
