@@ -1,0 +1,39 @@
+name: proof home page (never lands)
+on:
+  push:
+    branches: ['proof/home*']
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: site, filter: "" }
+          - { suite: server, filter: "FullyQualifiedName~OwnChoices|FullyQualifiedName~Select|FullyQualifiedName~Picker|FullyQualifiedName~CredentialChangedElsewhere|FullyQualifiedName~Reconnect" }
+    env:
+      RASK_E2E_SUITE: ${{ matrix.suite }}
+      RASK_E2E_FILTER: ${{ matrix.filter }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: scripts/run-e2e-local.sh
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { workloads: wasm-tools }
+      - run: dotnet run scripts/format.cs
+      - run: dotnet build src/Rask.Wasm -c Release -p:MinVerSkip=true -p:RunAnalyzers=false
+      - run: |
+          red=0
+          for p in Site Ui Core Wasm Generators; do dotnet test tests/Rask.$p.Tests/Rask.$p.Tests.csproj -c Release -p:MinVerSkip=true -p:RunAnalyzers=false || red=1; done
+          exit $red
