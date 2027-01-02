@@ -27,5 +27,5 @@ public sealed partial class UiInputOTP : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Ui.InputOTP.Value("").Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).MaxLength(MaxLength).Pattern(Pattern).Required(Required).OnComplete(OnComplete)[Children ?? []];
+        Ui.InputOTP.Value("").PostedUnder(Name).Id(Id).Class(Class).Data(Data).Aria(Aria).Attributes(Attributes).Disabled(Disabled).MaxLength(MaxLength).Pattern(Pattern).Required(Required).OnComplete(OnComplete)[Children ?? []];
 }
