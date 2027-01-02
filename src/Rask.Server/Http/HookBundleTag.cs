@@ -86,6 +86,8 @@ internal static class HookBundleTag
         ("messages", ["data-rask-messages"]),
         ("questionnaire", ["data-rask-questionnaire"]),
         ("chart", ["data-rask-chart"]),
+        ("dropzone", ["data-rask-dropzone"]),
+        ("shortcut", ["data-rask-shortcut"]),
         ("rows", []),
         // rask-hooks/alone/: no attribute's, and never written here. Named so that they are served.
         ("rtc", []),

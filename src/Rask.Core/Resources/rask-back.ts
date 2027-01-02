@@ -10,108 +10,89 @@
 // page grows, for its rows may come a moment after it. It is let go once the page has been still for a while, and at
 // once when the reader does something himself: where he goes then is his.
 //
-// The places outlive a reload (a deploy's) in sessionStorage. No DOM access at import.
+// The places outlive a reload (a deploy's) in sessionStorage. No DOM access at import. Every page downloads this.
 
 const KEPT = "rask-places";
 // How long a page that is at its place has to be still, and how long one that never gets there is waited for.
 const STILL_MS = 1000;
 const LONGEST_MS = 10000;
-// Entries remembered: a tab's history holds fifty.
-const MOST = 50;
 
-type Place = [x: number, y: number];
+let places: {[entry: string]: ScrollToOptions} = {};
 
-const places = new Map<string, Place>();
-let named = 0;
-
-function nameOf(state: unknown): string | null {
-    const name = (state as {rask?: unknown} | null)?.rask;
-    return typeof name === "string" ? name : null;
+function entry(): string {
+    return history.state?.raskEntry;
 }
 
 /** The state of an entry Rask writes: the name it has, or a new one for a `fresh` entry. */
-export function entryState(fresh: boolean): {rask: string} {
-    return {rask: (fresh ? null : nameOf(history.state)) ?? Date.now().toString(36) + "." + (named++).toString(36)};
+export function entryState(fresh: boolean): {raskEntry: string} {
+    return {raskEntry: !fresh && entry() || "" + Math.random()};
 }
 
-/** The page being come back to, from the press of Back until it is let go. */
-let coming: {place: Place | undefined; drawn: () => void; letGo: () => void} | null = null;
-
-function keep(): void {
-    if (coming) return;
-    // An entry the browser made itself, for a plain link to a #section, has no name yet.
-    if (nameOf(history.state) === null) history.replaceState(Object.assign({}, history.state, entryState(true)), "");
-    const name = nameOf(history.state)!;
-    places.delete(name); // the newest last
-    places.set(name, [scrollX, scrollY]);
-    if (places.size > MOST) places.delete(places.keys().next().value!);
-}
+// The page being come back to, from the press of Back until it is let go.
+let coming = false;
+let place: ScrollToOptions | undefined;
+let anchoring = "";
+let until = 0;
+let timer = 0;
+let grows: ResizeObserver | undefined;
 
 /** Starts keeping places. Each host calls it once, as it starts. */
 export function keepPlaces(): void {
     try {
-        for (const [name, place] of JSON.parse(sessionStorage.getItem(KEPT) || "[]") as [string, Place][]) places.set(name, place);
+        places = JSON.parse(sessionStorage.getItem(KEPT)!) || places;
     } catch {
-        // No storage, or not ours: the places of before are not known, and the browser does what it can.
+        // No storage: the places of before are not known, and the browser does what it can.
     }
-    addEventListener("scroll", keep, {passive: true});
+    addEventListener("scroll", () => {
+        if (coming) return;
+        // An entry the browser made itself, for a plain link to a #section, has no name yet.
+        if (!entry()) history.replaceState({...history.state, ...entryState(true)}, "");
+        places[entry()] = {left: scrollX, top: scrollY, behavior: "instant"};
+    }, {passive: true});
     addEventListener("pagehide", () => {
         try {
-            sessionStorage.setItem(KEPT, JSON.stringify([...places]));
+            sessionStorage.setItem(KEPT, JSON.stringify(places));
         } catch {
             // Full, or not allowed: a place is not worth an error.
         }
     });
+    for (const act of ["wheel", "touchstart", "mousedown", "keydown"]) addEventListener(act, letGo, {capture: true, passive: true});
 }
 
-const ACTS = ["wheel", "touchstart", "mousedown", "keydown"];
+/** The page come back to is the reader's again: he acted himself, it has settled, or another one is shown. */
+export function letGo(): void {
+    if (!coming) return;
+    coming = false;
+    clearTimeout(timer);
+    grows?.disconnect();
+    if (place) document.documentElement.style.overflowAnchor = anchoring;
+}
 
 /** Back or Forward was pressed, and its page is still to come. */
 export function comingBack(): void {
-    coming?.letGo();
-    const place = places.get(nameOf(history.state) ?? "");
-    const root = document.documentElement;
-    const anchored = root.style.overflowAnchor;
-    let still = 0;
-    let longest = 0;
-    let grows: ResizeObserver | null = null;
+    letGo();
+    coming = true;
+    place = places[entry()];
+    if (place) {
+        const {style} = document.documentElement;
+        anchoring = style.overflowAnchor;
+        style.overflowAnchor = "none";
+    }
+}
 
-    const letGo = (): void => {
-        for (const act of ACTS) removeEventListener(act, letGo, true);
-        clearTimeout(still);
-        clearTimeout(longest);
-        grows?.disconnect();
-        if (place) root.style.overflowAnchor = anchored;
-        coming = null;
-        keep();
-    };
-    const there = (): void => {
-        if (!place) return;
-        if (scrollX !== place[0] || scrollY !== place[1]) scrollTo({left: place[0], top: place[1], behavior: "instant"});
-        clearTimeout(still);
-        // At its place, give or take a pixel's fraction: the rest is for what is still to come above it.
-        if (Math.abs(scrollY - place[1]) < 1) still = setTimeout(letGo, STILL_MS);
-    };
-    const drawn = (): void => {
-        if (!place) return letGo();
-        there();
-        longest = setTimeout(letGo, LONGEST_MS);
-        if (typeof ResizeObserver !== "function") return;
-        grows = new ResizeObserver(there);
-        grows.observe(document.body);
-    };
-
-    for (const act of ACTS) addEventListener(act, letGo, {capture: true, passive: true});
-    if (place) root.style.overflowAnchor = "none";
-    coming = {place, drawn, letGo};
+function hold(): void {
+    scrollTo(place);
+    clearTimeout(timer);
+    // At its place, give or take a pixel's fraction: the rest is for what is still to come above it.
+    timer = window.setTimeout(letGo, Math.min(Math.abs(scrollY - place!.top!) < 1 ? STILL_MS : LONGEST_MS, until - Date.now()));
 }
 
 /** The page come back to is on the page. */
 export function cameBack(): void {
-    coming?.drawn();
-}
-
-/** Another page is shown: the one that was being come back to is not. */
-export function wentOn(): void {
-    coming?.letGo();
+    if (!coming) return;
+    if (!place) return letGo();
+    until = Date.now() + LONGEST_MS;
+    hold();
+    grows = new ResizeObserver(hold);
+    grows.observe(document.body);
 }

@@ -57,6 +57,17 @@ public sealed class BackTests(PlaywrightFixture playwright) : IClassFixture<Play
         await page.CloseAsync();
     }
 
+    [Fact]
+    public async Task Back_pressed_twice_in_a_row_finds_both_places()
+    {
+        await using var host = await LiveServerHost.StartAsync<BackApp>(blockWebSockets: false);
+        var page = await playwright.Browser.NewPageAsync(new() { ViewportSize = new() { Width = 1000, Height = 700 } });
+
+        await BackJourneys.GoesBackTwiceAsync(page, host.BaseUrl);
+
+        await page.CloseAsync();
+    }
+
     private sealed partial class BackApp : Component
     {
         protected override Component? Render() => Router;
