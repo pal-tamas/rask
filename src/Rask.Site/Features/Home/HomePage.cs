@@ -1,6 +1,7 @@
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Site.Frame;
+using Rask.Site.Kit;
 
 namespace Rask.Site.Pages;
 
@@ -15,5 +16,5 @@ public sealed partial class HomePage : Component
         Script.Src($"{LiveOptions.PathBase}/home.js?v={Uri.EscapeDataString(SiteIdentity.Version)}").Defer(true)
     ];
 
-    protected override Component? Render() => Div.Data("kit", "")[HomeView.Address(SiteRoutes.Of)];
+    protected override Component? Render() => Div.Data("kit", "")[FrontView.Address(SiteRoutes.Of)];
 }

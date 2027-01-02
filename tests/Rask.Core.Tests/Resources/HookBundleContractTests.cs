@@ -92,7 +92,7 @@ public partial class HookBundleContractTests
         ["data-rask-list-empty"] = "inside a data-rask-list",
         ["data-rask-list-group"] = "inside a data-rask-list",
         ["data-rask-list-remove"] = "inside a data-rask-list",
-        ["data-rask-list-value"] = "on a row of a data-rask-list",
+        ["data-rask-list-value"] = "on a row of a data-rask-list or a data-rask-list-own",
         ["data-rask-list-clear"] = "inside a data-rask-list",
         ["data-rask-list-shows"] = "inside a data-rask-list",
         ["data-rask-list-faces"] = "inside a data-rask-list",

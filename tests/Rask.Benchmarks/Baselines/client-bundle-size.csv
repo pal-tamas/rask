@@ -860,3 +860,7 @@ rask-hooks/dev.js,2373
 bundle,bytes
 rask-hooks.js,57778
 rask-hooks/mask.js,2841
+#
+# 2027-01-01, a select nobody listens to (rask-hooks/own-pick.ts, `data-rask-list-own`): what the reader picks in it is the browser's. A script of its own, only
+# on a page with such a select; rask.js and rask.wasm.js carry its one line of the hook table.
+rask-hooks/own-pick.js,1404

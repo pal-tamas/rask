@@ -78,6 +78,7 @@ The lines below are written by hand, for the commits up to the one named above. 
 
 ### Changed
 - A browser app no longer downloads every country, currency and culture, `System.Runtime.Numerics`, and the JSON metadata of every browser type: each comes with the page that uses it. An app of one page is about 180 KB smaller, compressed.
+- A `Ui.Select` of one answer and a `Ui.RadioGroup` of `Rask.Ui` with nothing bound and no `OnChange` send nothing: the browser keeps the choice, as it keeps an unbound checkbox's and a switch's, and a form reads it by its name. A page with only such controls never starts the app. A component test of such a pick has nothing to press; the browser does it.
 - A prerendered page is there to be read first: the .NET runtime is fetched once the page is painted and the browser idle, at low priority, or at once when the reader presses, types or tabs.
 - A browser app downloads the JSON metadata of the web types it uses, not of every one there is: an app with one call through `Navigator` or `Window` downloads 21 KB (compressed) for it, where it was 885.
 - A published browser app that calls no web API downloads 875 KB less (compressed).
